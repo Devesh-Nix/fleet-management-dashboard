@@ -42,6 +42,7 @@ export default function DashboardMain() {
   const filteredVehicles = vehicles.filter((veh) =>
     veh.vehicleNumber.toLowerCase().includes(searchTerm.toLowerCase())
   );
+  console.log("Filtered Vehicles:", filteredVehicles); // Debug: log filtered vehicles
 
   return (
     <div className="flex flex-col h-screen">
