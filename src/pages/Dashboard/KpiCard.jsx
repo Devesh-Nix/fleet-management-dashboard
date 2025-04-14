@@ -24,12 +24,12 @@ export default function KpiCard({
         </div>
         
         {/* Main Value */}
-        <Typography variant="h2" className="font-bold text-blue-gray-900 mb-2">
+        <Typography variant="h2" className="font-bold text-blue-gray-900">
           {value}
         </Typography>
         
         {/* Comparison Section */}
-        <div className="flex items-center gap-2">
+        {/* <div className="flex items-center gap-2">
           <ArrowIcon className={`w-4 h-4 ${arrowColor}`} />
           <Typography variant="small" className={`text-sm ${arrowColor}`}>
             {Math.abs(percentage)}%
@@ -37,7 +37,7 @@ export default function KpiCard({
           <Typography variant="small" className="text-blue-gray-500">
             vs {comparisonLabel}
           </Typography>
-        </div>
+        </div> */}
       </CardBody>
     </Card>
   );

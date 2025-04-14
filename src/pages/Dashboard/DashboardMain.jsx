@@ -17,7 +17,7 @@ export default function DashboardMain() {
   const [error, setError] = useState("");
   const [searchTerm, setSearchTerm] = useState("");
 
-  // Fetch vehicle data from the live-location API
+  // Fetch vehicle data from the get-live-location API
   useEffect(() => {
     async function fetchVehicles() {
       try {
@@ -38,11 +38,26 @@ export default function DashboardMain() {
     fetchVehicles();
   }, []);
 
-  // Filter vehicles by searchTerm
+  // Filter vehicles by search term
   const filteredVehicles = vehicles.filter((veh) =>
     veh.vehicleNumber.toLowerCase().includes(searchTerm.toLowerCase())
   );
-  console.log("Filtered Vehicles:", filteredVehicles); // Debug: log filtered vehicles
+  console.log("Filtered Vehicles:", filteredVehicles);
+
+  // Compute status counts based on the status field.
+  const allCount = vehicles.length;
+  const runningCount = vehicles.filter(
+    (veh) => veh.status.trim().toLowerCase() === "running"
+  ).length;
+  const stoppedCount = vehicles.filter(
+    (veh) => veh.status.trim().toLowerCase() === "parked"
+  ).length;
+  const idleCount = vehicles.filter(
+    (veh) => veh.status.trim().toLowerCase() === "idle"
+  ).length;
+  const disconnectedCount = vehicles.filter(
+    (veh) => veh.status.toLowerCase().includes("no data since")
+  ).length;
 
   return (
     <div className="flex flex-col h-screen">
@@ -51,40 +66,40 @@ export default function DashboardMain() {
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4 mb-4">
           <KpiCard
             title="All Vehicles"
-            value={vehicles.length.toString()}
-            percentage={5}
-            comparisonLabel="last month: 145"
+            value={allCount.toString()}
+            percentage={0}
+            comparisonLabel=""
           />
           <KpiCard
             title="Running"
-            value="85"
-            percentage={3}
-            comparisonLabel="last month: 82"
+            value={runningCount.toString()}
+            percentage={0}
+            comparisonLabel=""
           />
           <KpiCard
             title="Stopped"
-            value="50"
-            percentage={-2}
-            comparisonLabel="last month: 51"
+            value={stoppedCount.toString()}
+            percentage={0}
+            comparisonLabel=""
           />
           <KpiCard
             title="Idle"
-            value="18"
-            percentage={-2}
-            comparisonLabel="last month: 51"
+            value={idleCount.toString()}
+            percentage={0}
+            comparisonLabel=""
           />
           <KpiCard
             title="Disconnected"
-            value="9"
-            percentage={-1}
-            comparisonLabel="last month: 19"
+            value={disconnectedCount.toString()}
+            percentage={0}
+            comparisonLabel=""
           />
         </div>
       </div>
 
-      {/* BOTTOM: Two-column layout (Vehicles list on left, Map on right) */}
+      {/* BOTTOM: Two-column layout (Left: Vehicles list, Right: Map) */}
       <div className="flex flex-1">
-        {/* LEFT COLUMN */}
+        {/* LEFT COLUMN: List */}
         <div className="w-full md:w-1/4 border-r p-4 overflow-y-auto bg-white">
           {/* Search Bar */}
           <div className="mb-4">
@@ -96,12 +111,10 @@ export default function DashboardMain() {
             />
           </div>
 
-          {/* Heading */}
           <Typography variant="h6" className="mb-2">
             Vehicles
           </Typography>
 
-          {/* Loading / Error / List */}
           {loading ? (
             <Typography>Loading...</Typography>
           ) : error ? (
