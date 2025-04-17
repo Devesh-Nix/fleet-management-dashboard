@@ -1,3 +1,4 @@
+// src/pages/Administration/FleetPerformanceTabs.jsx
 import React, { useEffect, useState } from "react";
 import {
   Card,
@@ -12,7 +13,6 @@ import {
 
 // ---------------- Helper Functions ----------------
 
-// Group stops into three buckets based on totalTime (assumed in seconds converted to minutes)
 function groupStopsByDuration(stops = []) {
   const bucket1 = stops.filter((s) => (s.totalTime || 0) / 60 < 20).length;
   const bucket2 = stops.filter(
@@ -26,7 +26,6 @@ function groupStopsByDuration(stops = []) {
   ];
 }
 
-// Build main table data for one vehicle
 function buildMainDataForVehicle(vehicle) {
   const unschedStops = vehicle.unscheduledStops || [];
   const geoStops = vehicle.geoFenceStops || [];
@@ -34,11 +33,11 @@ function buildMainDataForVehicle(vehicle) {
   const dailyRunning = vehicle.dailyRunning || [];
   return {
     vehicleNumber: vehicle.vehicleNumber,
-    unschedStoppage: vehicle.unsheduledStoppageCount || unschedStops.length,
+    unschedStoppage: vehicle.unscheduledStopsCount ?? unschedStops.length,
     unschedTime: unschedStops.reduce((acc, s) => acc + (s.totalTime || 0), 0),
     gfStops: geoStops.length,
     gfTime: geoStops.reduce((acc, s) => acc + (s.totalTime || 0), 0),
-    idling: vehicle.idlingCount || idlingStops.length,
+    idling: vehicle.idlingCount ?? idlingStops.length,
     idlingTime: idlingStops.reduce((acc, s) => acc + (s.totalTime || 0), 0),
     dailyRunning: dailyRunning.length,
     km: dailyRunning.reduce((acc, d) => acc + (Number(d.distance) || 0), 0),
@@ -47,7 +46,6 @@ function buildMainDataForVehicle(vehicle) {
 
 // ---------------- Table Components ----------------
 
-// Renders a two-column summary table
 function SummaryTable({ summaryData = [] }) {
   return (
     <div className="overflow-x-auto mb-4">
@@ -64,7 +62,7 @@ function SummaryTable({ summaryData = [] }) {
         </thead>
         <tbody>
           {summaryData.map((row, i) => (
-            <tr key={`summary-row-${i}`} className="even:bg-blue-gray-50/50">
+            <tr key={i} className="even:bg-blue-gray-50/50">
               <td className="p-3">{row.duration}</td>
               <td className="p-3">{row.vehicles}</td>
             </tr>
@@ -75,7 +73,6 @@ function SummaryTable({ summaryData = [] }) {
   );
 }
 
-// Renders a main performance table (one row per vehicle)
 function MainTable({ mainData = [] }) {
   return (
     <div className="overflow-x-auto">
@@ -94,21 +91,21 @@ function MainTable({ mainData = [] }) {
           </tr>
         </thead>
         <tbody>
-          {mainData.map((vehicle, i) => {
-            const unschedMin = vehicle.unschedTime ? Math.floor(vehicle.unschedTime / 60) : 0;
-            const gfMin = vehicle.gfTime ? Math.floor(vehicle.gfTime / 60) : 0;
-            const idleMin = vehicle.idlingTime ? Math.floor(vehicle.idlingTime / 60) : 0;
+          {mainData.map((v, i) => {
+            const unschedMin = Math.floor((v.unschedTime || 0) / 60);
+            const gfMin = Math.floor((v.gfTime || 0) / 60);
+            const idleMin = Math.floor((v.idlingTime || 0) / 60);
             return (
-              <tr key={`main-row-${i}`} className="even:bg-blue-gray-50/50">
-                <td className="p-3">{vehicle.vehicleNumber}</td>
-                <td className="p-3">{vehicle.unschedStoppage}</td>
+              <tr key={i} className="even:bg-blue-gray-50/50">
+                <td className="p-3">{v.vehicleNumber}</td>
+                <td className="p-3">{v.unschedStoppage}</td>
                 <td className="p-3">{unschedMin} min</td>
-                <td className="p-3">{vehicle.gfStops}</td>
+                <td className="p-3">{v.gfStops}</td>
                 <td className="p-3">{gfMin} min</td>
-                <td className="p-3">{vehicle.idling}</td>
+                <td className="p-3">{v.idling}</td>
                 <td className="p-3">{idleMin} min</td>
-                <td className="p-3">{vehicle.dailyRunning}</td>
-                <td className="p-3">{vehicle.km} km</td>
+                <td className="p-3">{v.dailyRunning}</td>
+                <td className="p-3">{v.km} km</td>
               </tr>
             );
           })}
@@ -128,131 +125,99 @@ export default function FleetPerformanceTabs() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
-  // Fetch raw API data (assumed to return an array of vehicles)
+  // Fetch raw API data
   useEffect(() => {
     const fetchData = async () => {
       try {
-        setLoading(true);
-        const response = await fetch("https://api.veyza.in/veyza-api/v0/dailyStatus", {
+        const res = await fetch("https://api.veyza.in/veyza-api/v0/dailyStatus", {
           headers: { "Content-Type": "application/json" },
         });
-        if (!response.ok) throw new Error("Failed to fetch data");
-        const data = await response.json();
-        console.log("Fetched vehicles array:", data);
-        setVehicles(data);
-        setLoading(false);
+        if (!res.ok) throw new Error("Failed to fetch data");
+        const json = await res.json();
+        setVehicles(json);
       } catch (err) {
         setError(err.message);
+      } finally {
         setLoading(false);
       }
     };
     fetchData();
   }, []);
 
-  // Once vehicles data is fetched, aggregate data across vehicles
+  // Aggregate when vehicles arrive
   useEffect(() => {
-    if (!vehicles || vehicles.length === 0) return;
+    if (!vehicles.length) return;
 
-    // Build main table: one row per vehicle
-    const main = vehicles.map((vehicle) => buildMainDataForVehicle(vehicle));
+    // Build per-vehicle main table
+    const main = vehicles.map(buildMainDataForVehicle);
     setMainData(main);
 
-    // For distribution, combine stops from all vehicles
-    const unschedStops = vehicles.flatMap((v) => v.unscheduledStops || []);
-    const geoStops = vehicles.flatMap((v) => v.geoFenceStops || []);
-    const idlingStops = vehicles.flatMap((v) => v.idlingStops || []);
-    const dailyRunning = vehicles.flatMap((v) => v.dailyRunning || []);
+    // Collect all stop/events across all vehicles
+    const unschedAll = vehicles.flatMap((v) => v.unscheduledStops || []);
+    const geoAll = vehicles.flatMap((v) => v.geoFenceStops || []);
+    const idleAll = vehicles.flatMap((v) => v.idlingStops || []);
+    const runningAll = vehicles.flatMap((v) => v.dailyRunning || []);
 
-    const unschedDist = groupStopsByDuration(unschedStops);
-    const geofenceDist = groupStopsByDuration(geoStops);
-    const idlingDist = groupStopsByDuration(idlingStops);
-    const dailyRunningDist = [
-      {
-        duration: "0-100 km",
-        vehicles: dailyRunning.filter((d) => Number(d.distance) < 100).length,
-      },
-      {
-        duration: "100-200 km",
-        vehicles: dailyRunning.filter(
-          (d) => Number(d.distance) >= 100 && Number(d.distance) <= 200
-        ).length,
-      },
-      {
-        duration: ">200 km",
-        vehicles: dailyRunning.filter((d) => Number(d.distance) > 200).length,
-      },
+    // Build distribution buckets
+    const unschedDist = groupStopsByDuration(unschedAll);
+    const geoDist = groupStopsByDuration(geoAll);
+    const idleDist = groupStopsByDuration(idleAll);
+    const runningDist = [
+      { duration: "0-100 km", vehicles: runningAll.filter((d) => Number(d.distance) < 100).length },
+      { duration: "100-200 km", vehicles: runningAll.filter((d) => {
+        const km = Number(d.distance);
+        return km >= 100 && km <= 200;
+      }).length },
+      { duration: ">200 km", vehicles: runningAll.filter((d) => Number(d.distance) > 200).length },
     ];
 
-    // Build tabs data (always include all four tabs)
-    const tabs = [
+    // Prepare tab definitions
+    setTabsData([
       {
         label: "Unscheduled Stoppage",
         value: "unscheduled-stoppage",
-        summaryHeaders: ["Time Duration", "Vehicles"],
         summaryData: unschedDist,
-        detailHeaders: ["Start Time", "End Time", "Total Time (min)"],
-        detailData: unschedStops.map((s) => ({
-          "Start Time": new Date(s.startingTime).toLocaleString(),
-          "End Time": s.endingTime ? new Date(s.endingTime).toLocaleString() : "Ongoing",
-          "Total Time (min)": s.totalTime,
-        })),
+        detailData: unschedAll,
       },
       {
         label: "Geofence Stoppage",
         value: "geofence-stoppage",
-        summaryHeaders: ["Time Duration", "Vehicles"],
-        summaryData: geofenceDist,
-        detailHeaders: ["Start Time", "End Time", "Total Time (min)"],
-        detailData: geoStops.map((s) => ({
-          "Start Time": new Date(s.startingTime).toLocaleString(),
-          "End Time": s.endingTime ? new Date(s.endingTime).toLocaleString() : "Ongoing",
-          "Total Time (min)": s.totalTime,
-        })),
+        summaryData: geoDist,
+        detailData: geoAll,
       },
       {
         label: "Idling",
         value: "idling",
-        summaryHeaders: ["Time Duration", "Vehicles"],
-        summaryData: idlingDist,
-        detailHeaders: ["Start Time", "End Time", "Total Time (min)"],
-        detailData: idlingStops.map((s) => ({
-          "Start Time": new Date(s.startingTime).toLocaleString(),
-          "End Time": s.endingTime ? new Date(s.endingTime).toLocaleString() : "Ongoing",
-          "Total Time (min)": s.totalTime,
-        })),
+        summaryData: idleDist,
+        detailData: idleAll,
       },
       {
         label: "Daily Running Km",
         value: "daily-running-km",
-        summaryHeaders: ["Distance Range", "Vehicles"],
-        summaryData: dailyRunningDist,
-        detailHeaders: ["Date", "Distance (km)"],
-        detailData: dailyRunning.map((d) => ({
-          Date: new Date(d.date).toLocaleDateString(),
-          "Distance (km)": d.distance,
-        })),
+        summaryData: runningDist,
+        detailData: runningAll,
       },
-    ];
-
-    setTabsData(tabs);
-    setActiveTab(tabs[0].value);
+      {
+        label: "Driver Behavior",
+        value: "driver-behavior",
+        // no summaryData / detailData needed here
+      },
+    ]);
   }, [vehicles]);
 
-  if (loading) return <Typography variant="h6">Loading...</Typography>;
-  if (error) return <Typography variant="h6" color="red">{error}</Typography>;
-  if (!vehicles || vehicles.length === 0)
-    return <Typography variant="h6">No data available</Typography>;
-  if (tabsData.length === 0)
-    return <Typography variant="h6">No data available</Typography>;
+  if (loading) return <Typography>Loading...</Typography>;
+  if (error)   return <Typography color="red">{error}</Typography>;
+  if (!tabsData.length) return <Typography>No data available</Typography>;
 
   return (
-    <div className="">
+    <div>
       <Typography variant="h4" className="mb-4">
         Fleet Performance
       </Typography>
+
       <Card className="rounded-xl shadow-sm mb-6">
         <CardBody>
-          <Tabs value={activeTab} onChange={(value) => setActiveTab(value)}>
+          <Tabs value={activeTab} onChange={setActiveTab}>
             <TabsHeader>
               {tabsData.map((tab) => (
                 <Tab key={tab.value} value={tab.value}>
@@ -263,8 +228,16 @@ export default function FleetPerformanceTabs() {
             <TabsBody>
               {tabsData.map((tab) => (
                 <TabPanel key={tab.value} value={tab.value}>
-                  <SummaryTable summaryData={tab.summaryData} />
-                  <MainTable mainData={mainData} />
+                  {tab.value === "driver-behavior" ? (
+                    <div className="flex items-center justify-center h-64">
+                      <Typography variant="h5">Coming Soon</Typography>
+                    </div>
+                  ) : (
+                    <>
+                      <SummaryTable summaryData={tab.summaryData} />
+                      <MainTable mainData={mainData} />
+                    </>
+                  )}
                 </TabPanel>
               ))}
             </TabsBody>

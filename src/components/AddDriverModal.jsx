@@ -97,7 +97,7 @@ export default function AddDriverModal({ open, handleClose, onDriverAdded, curre
         assignedUsers: currentUserId ? [currentUserId] : [],
       };
 
-      const response = await fetch("http://localhost:4000/veyza-api/v0/create-driver", {
+      const response = await fetch("https://api.veyza.in/veyza-api/v0/create-driver", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
