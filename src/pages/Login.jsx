@@ -31,15 +31,20 @@ export default function Login() {
       return;
     }
 
-    try {
-      const response = await fetch(
-        "https://api.veyza.in/veyza-api/v0/account/login",
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ email, password }),
-        }
-      );
+   try {
+  const response = await fetch(
+    "https://api.veyza.in/veyza-api/v0/account/login",
+    {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "Authorization": `Bearer ${token}` // @Gau
+      },
+      credentials: "include", // @gau
+      body: JSON.stringify({ email, password }),
+    }
+  );
+
 
       if (!response.ok) {
         throw new Error("Invalid credentials");
