@@ -62,7 +62,7 @@ export default function MapView() {
         map,
         title: location.vehicleNumber,
         icon: {
-          url: "https://img.icons8.com/fluency/48/000000/truck.png", // Replace with your truck icon URL if needed
+          url: "https://cdn-icons-png.flaticon.com/128/3988/3988259.png", // Replace with your truck icon URL if needed
           scaledSize: new window.google.maps.Size(32, 32),
         },
       });

@@ -65,7 +65,7 @@ const Topbar = () => {
       </div>
 
       {/* Row 2: Main Navigation */}
-      <nav className="flex items-center space-x-8 px-16 py-4 border-t">
+      <nav className="flex items-center space-x-9 px-15 py-4 border-t ml-6">
         {menuConfig.map((item) => (
           <Link
             key={item.route}

@@ -2,10 +2,12 @@
 import {
   MdMap,
   MdOutlineDashboard,
+  MdAddAlert,
   MdBuild,
   MdAdminPanelSettings,
   MdSubscriptions,
-  MdContactSupport
+  MdReport,
+  MdContactSupport,
 } from "react-icons/md";
 import { FaGears } from "react-icons/fa6";
 
@@ -38,18 +40,23 @@ const menuConfig = [
   },
   {
     name: "Reports",
-    icon: <MdSubscriptions className="w-5 h-5" />,
+    icon: <MdReport className="w-5 h-5" />,
     route: "/reports",
   },
   {
     name: "Alerts",
-    icon: <MdSubscriptions className="w-5 h-5" />,
+    icon: <MdAddAlert className="w-5 h-5" />,
     route: "/alerts",
   },
   {
     name: "Support",
     icon: <MdContactSupport className="w-5 h-5" />,
     route: "/support",
+  },
+  {
+    name: "Subscription",
+    icon: <MdSubscriptions className="w-5 h-5" />,
+    route: "/subscription",
   }
 ];
 
