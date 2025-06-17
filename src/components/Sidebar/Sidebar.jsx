@@ -114,17 +114,36 @@ const Sidebar = () => {
             // If no children => direct link or plain button
             return item.route ? (
               <li key={item.name} className="mb-2">
-                <Link to={item.route}>
-                  <Button
-                    color="light"
-                    variant="text"
-                    fullWidth
-                    className="flex items-center gap-2 justify-start text-blue-gray-700 normal-case px-4 py-2"
+                {item.route.startsWith('http') ? (
+                  <a
+                    href={item.route}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="block"
                   >
-                    {item.icon}
-                    <span>{item.name}</span>
-                  </Button>
-                </Link>
+                    <Button
+                      color="light"
+                      variant="text"
+                      fullWidth
+                      className="flex items-center gap-2 justify-start text-blue-gray-700 normal-case px-4 py-2"
+                    >
+                      {item.icon}
+                      <span>{item.name}</span>
+                    </Button>
+                  </a>
+                ) : (
+                  <Link to={item.route}>
+                    <Button
+                      color="light"
+                      variant="text"
+                      fullWidth
+                      className="flex items-center gap-2 justify-start text-blue-gray-700 normal-case px-4 py-2"
+                    >
+                      {item.icon}
+                      <span>{item.name}</span>
+                    </Button>
+                  </Link>
+                )}
               </li>
             ) : (
               <li key={item.name} className="mb-2">
