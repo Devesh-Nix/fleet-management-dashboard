@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { BellIcon, UserIcon } from "@heroicons/react/24/outline";
 import { MdKeyboardArrowDown, MdDownload } from "react-icons/md";
@@ -10,6 +10,10 @@ const Topbar = () => {
   const [countryDropdownOpen, setCountryDropdownOpen] = useState(false);
   const [selectedCountry, setSelectedCountry] = useState("in");
   const navigate = useNavigate();
+
+  // Refs for click-outside detection
+  const accountDropdownRef = useRef(null);
+  const countryDropdownRef = useRef(null);
 
   // Countries configuration
   const countries = [
@@ -34,6 +38,29 @@ const Topbar = () => {
     setCountryDropdownOpen(false);
   };
 
+  // Handle click outside dropdowns
+  useEffect(() => {
+    const handleClickOutside = (event) => {
+      if (
+        accountDropdownRef.current &&
+        !accountDropdownRef.current.contains(event.target)
+      ) {
+        setDropdownOpen(false);
+      }
+      if (
+        countryDropdownRef.current &&
+        !countryDropdownRef.current.contains(event.target)
+      ) {
+        setCountryDropdownOpen(false);
+      }
+    };
+
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => {
+      document.removeEventListener("mousedown", handleClickOutside);
+    };
+  }, []);
+
   return (
     <div className="w-full bg-white border-b border-gray-200 shadow-sm">
       {/* Row 1: Logo and Right-side Controls */}
@@ -44,7 +71,7 @@ const Topbar = () => {
         {/* Right-side Controls */}
         <div className="flex items-center space-x-6">
           {/* Country Selector */}
-          <div className="relative">
+          <div className="relative" ref={countryDropdownRef}>
             <button
               onClick={() => setCountryDropdownOpen(!countryDropdownOpen)}
               className="flex items-center space-x-2 border rounded px-2 py-1 cursor-pointer hover:bg-gray-50"
@@ -83,7 +110,7 @@ const Topbar = () => {
           </button>
 
           {/* Account Button with Dropdown */}
-          <div className="relative">
+          <div className="relative" ref={accountDropdownRef}>
             <button
               onClick={() => setDropdownOpen(!dropdownOpen)}
               className="flex items-center space-x-1 hover:text-black"
