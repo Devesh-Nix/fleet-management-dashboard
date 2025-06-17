@@ -8,6 +8,7 @@ import {
   MdSubscriptions,
   MdReport,
   MdContactSupport,
+  MdDownload,
 } from "react-icons/md";
 import { FaGears } from "react-icons/fa6";
 
@@ -39,6 +40,11 @@ const menuConfig = [
     route: "/administration"
   },
   {
+    name: "Subscription",
+    icon: <MdSubscriptions className="w-5 h-5" />,
+    route: "/subscription",
+  },
+  {
     name: "Reports",
     icon: <MdReport className="w-5 h-5" />,
     route: "/reports",
@@ -52,11 +58,6 @@ const menuConfig = [
     name: "Support",
     icon: <MdContactSupport className="w-5 h-5" />,
     route: "/support",
-  },
-  {
-    name: "Subscription",
-    icon: <MdSubscriptions className="w-5 h-5" />,
-    route: "/subscription",
   }
 ];
 
