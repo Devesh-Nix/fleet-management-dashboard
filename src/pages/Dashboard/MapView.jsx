@@ -79,7 +79,7 @@ export default function MapView() {
         map,
         title: location.vehicleNumber,
         icon: {
-          url: "https://img.icons8.com/fluency/48/000000/truck.png",
+          url: "https://cdn-icons-png.flaticon.com/512/3448/3448339.png", // Blue truck icon URL
           scaledSize: new window.google.maps.Size(32, 32),
         },
       });

@@ -31,15 +31,20 @@ export default function Login() {
       return;
     }
 
-    try {
-      const response = await fetch(
-        "https://api.veyza.in/veyza-api/v0/account/login",
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ email, password }),
-        }
-      );
+   try {
+  const response = await fetch(
+    "https://api.veyza.in/veyza-api/v0/account/login",
+    {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json"
+        // Removed Authorization header here, as token is not available yet
+      },
+      credentials: "include", // @gau
+      body: JSON.stringify({ email, password }),
+    }
+  );
+
 
       if (!response.ok) {
         throw new Error("Invalid credentials");
@@ -49,9 +54,9 @@ export default function Login() {
       const data = await response.json();
       const { token } = data;
 
-      if (!token) {
-        throw new Error("No token found in response");
-      }
+      // if (!token) {
+      //   throw new Error("No token found in response");
+      // }
 
       // Store token in localStorage for subsequent requests
       localStorage.setItem("authToken", token);
