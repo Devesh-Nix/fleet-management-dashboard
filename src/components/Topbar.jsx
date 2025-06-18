@@ -60,7 +60,7 @@ const Topbar = () => {
     document.addEventListener("mousedown", handleClickOutside);
     return () => {
       document.removeEventListener("mousedown", handleClickOutside);
-    };
+    }; 
   }, []);
 
   return (
