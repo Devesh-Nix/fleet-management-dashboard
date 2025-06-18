@@ -194,5 +194,5 @@ export default function DashboardMain() {
         </div>
       </div>
     </div>
-  );
+  ); 
 }

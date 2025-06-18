@@ -4,11 +4,13 @@ import { BellIcon, UserIcon } from "@heroicons/react/24/outline";
 import { MdKeyboardArrowDown, MdDownload } from "react-icons/md";
 import logo from "../assets/logo.svg"; // Adjust the path if needed
 import menuConfig from "./Sidebar/MenuConfig";
+import ResetPasswordModal from "./ResetPasswordModal";
 
 const Topbar = () => {
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const [countryDropdownOpen, setCountryDropdownOpen] = useState(false);
   const [selectedCountry, setSelectedCountry] = useState("in");
+  const [showResetModal, setShowResetModal] = useState(false);
   const navigate = useNavigate();
 
   // Refs for click-outside detection
@@ -133,8 +135,8 @@ const Topbar = () => {
                 </a>
                 <button
                   onClick={() => {
-                    // TODO: Add password reset functionality
-                    console.log("Password reset clicked");
+                    setShowResetModal(true);
+                    setDropdownOpen(false);
                   }}
                   className="block w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-100"
                 >
@@ -165,6 +167,12 @@ const Topbar = () => {
           </Link>
         ))}
       </nav>
+
+      {/* Reset Password Modal */}
+      <ResetPasswordModal
+        open={showResetModal}
+        handleClose={() => setShowResetModal(false)}
+      />
     </div>
   );
 };
