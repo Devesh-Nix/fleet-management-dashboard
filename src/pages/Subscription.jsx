@@ -25,7 +25,7 @@ export default function Subscription() {
                 <CardBody>
                     <Tabs value={activeTab} onChange={(val) => setActiveTab(val)}>
                         <TabsHeader>
-                            <Tab value="manage-subscription">Manage Subscription</Tab>
+                            <Tab value="manage-subscription">Order Subscription</Tab>
                             <Tab value="payments">Payments</Tab>
                             <Tab value="payout">Payout</Tab>
                         </TabsHeader>

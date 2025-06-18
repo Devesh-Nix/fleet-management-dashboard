@@ -62,8 +62,8 @@ export default function DashboardMain() {
   return (
     <div className="flex flex-col h-screen">
       {/* TOP: KPI Indicators */}
-      <div className="p-4">
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4 mb-4">
+      <div className="p-2">
+        <div className="grid grid-cols-7 gap-4 mb-4">
           <KpiCard
             title="All Vehicles"
             value={allCount.toString()}
@@ -94,7 +94,21 @@ export default function DashboardMain() {
             percentage={0}
             comparisonLabel=""
           />
+          <KpiCard
+            title="Drivers online"
+            value={disconnectedCount.toString()}
+            percentage={0}
+            comparisonLabel=""
+          />
+          <KpiCard
+            title="Drivers offline"
+            value={idleCount.toString()}
+            percentage={0}
+            comparisonLabel=""
+          />
         </div>
+
+
       </div>
 
       {/* BOTTOM: Two-column layout (Left: Vehicles list, Right: Map) */}
