@@ -1,6 +1,6 @@
 // src/pages/Administration/TripReport.jsx
 import React, { useState, useEffect } from "react";
-import { Card, CardBody, Typography, Button, IconButton } from "@material-tailwind/react";
+import { Card, CardBody, Typography, Button, IconButton, Tabs, TabsHeader, TabsBody, Tab, TabPanel } from "@material-tailwind/react";
 import { ChevronLeftIcon, ChevronRightIcon } from "@heroicons/react/24/outline";
 import { useNavigate } from "react-router-dom";
 import * as XLSX from "xlsx";
@@ -18,6 +18,7 @@ export default function TripReport() {
   const [columns, setColumns] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [activeTab, setActiveTab] = useState("overview");
 
   // Pagination state
   const [page, setPage] = useState(1);
@@ -91,6 +92,25 @@ export default function TripReport() {
   const totalPages = Math.ceil(data.length / PAGE_SIZE);
   const paginatedData = data.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
 
+  const tabsData = [
+    {
+      label: "Trip Report",
+      value: "report-trip",
+    },
+    {
+      label: "Summary Report",
+      value: "summary-report",
+    },
+    {
+      label: "Geofence Report",
+      value: "geofence-report",
+    },
+    {
+      label: "Custom",
+      value: "custom",
+    },
+  ];
+
   if (loading) {
     return (
       <div className="p-4">
@@ -129,54 +149,117 @@ export default function TripReport() {
 
       <Card className="rounded-xl shadow-sm">
         <CardBody>
-          {columns.length > 0 && data.length >= 0 ? (
-            <>
-              <SimpleTable
-                title="Trip Detail Report"
-                columns={columns}
-                data={paginatedData}
-              />
-              {/* Pagination controls */}
-              <div className="flex items-center justify-between mt-4">
-                <Typography variant="small" color="gray">
-                  Showing {paginatedData.length} of {data.length} trip record(s)
-                </Typography>
-                <div className="flex items-center gap-2">
-                  <IconButton
-                    variant="outlined"
-                    size="sm"
-                    onClick={() => setPage(p => Math.max(1, p - 1))}
-                    disabled={page === 1}
-                  >
-                    <ChevronLeftIcon className="w-4 h-4" />
-                  </IconButton>
-                  <Typography variant="small" className="mx-2">
-                    Page {page} of {totalPages}
+          <Tabs value={activeTab} onChange={setActiveTab}>
+            <TabsHeader>
+              {tabsData.map(({ label, value }) => (
+                <Tab key={value} value={value}>
+                  {label}
+                </Tab>
+              ))}
+            </TabsHeader>
+            <TabsBody>
+              <TabPanel value="overview" className="p-0 pt-4">
+                <div className="text-center py-8">
+                  <Typography variant="h6" color="blue-gray" className="mb-2">
+                    Trip Report Dashboard
                   </Typography>
-                  <IconButton
-                    variant="outlined"
-                    size="sm"
-                    onClick={() => setPage(p => Math.min(totalPages, p + 1))}
-                    disabled={page === totalPages}
-                  >
-                    <ChevronRightIcon className="w-4 h-4" />
-                  </IconButton>
+                  <Typography color="gray" className="mb-4">
+                    Welcome to the Trip Detail Report system. Click on the "Report Trip" tab to view the detailed trip data.
+                  </Typography>
+                  <Typography variant="small" color="gray">
+                    Total Records Available: {data.length}
+                  </Typography>
                 </div>
-              </div>
-            </>
-          ) : (
-            <div className="text-center py-8">
-              <Typography color="gray">
-                No data available.
-              </Typography>
-            </div>
-          )}
+              </TabPanel>
+              
+              <TabPanel value="report-trip" className="p-0 pt-4">
+                {columns.length > 0 && data.length >= 0 ? (
+                  <>
+                    <SimpleTable
+                      title="Trip Detail Report"
+                      columns={columns}
+                      data={paginatedData}
+                    />
+                    {/* Pagination controls */}
+                    <div className="flex items-center justify-between mt-4">
+                      <Typography variant="small" color="gray">
+                        Showing {paginatedData.length} of {data.length} trip record(s)
+                      </Typography>
+                      <div className="flex items-center gap-2">
+                        <IconButton
+                          variant="outlined"
+                          size="sm"
+                          onClick={() => setPage(p => Math.max(1, p - 1))}
+                          disabled={page === 1}
+                        >
+                          <ChevronLeftIcon className="w-4 h-4" />
+                        </IconButton>
+                        <Typography variant="small" className="mx-2">
+                          Page {page} of {totalPages}
+                        </Typography>
+                        <IconButton
+                          variant="outlined"
+                          size="sm"
+                          onClick={() => setPage(p => Math.min(totalPages, p + 1))}
+                          disabled={page === totalPages}
+                        >
+                          <ChevronRightIcon className="w-4 h-4" />
+                        </IconButton>
+                      </div>
+                    </div>
+                  </>
+                ) : (
+                  <div className="text-center py-8">
+                    <Typography color="gray">
+                      No trip data available.
+                    </Typography>
+                  </div>
+                )}
+              </TabPanel>
 
-          <div className="mt-4 flex gap-2">
-            <Button color="blue" onClick={() => navigate("/reports")}>
-              Back to Reports Dashboard
-            </Button>
-          </div>
+              <TabPanel value="summary-report" className="p-0 pt-4">
+                <div className="text-center py-12">
+                  <Typography variant="h6" color="blue-gray" className="mb-2">
+                    Summary Report
+                  </Typography>
+                  <Typography color="gray" className="mb-4">
+                    This section will display summary statistics and analytics for trip data.
+                  </Typography>
+                  <Typography variant="small" color="gray">
+                    Content coming soon...
+                  </Typography>
+                </div>
+              </TabPanel>
+
+              <TabPanel value="geofence-report" className="p-0 pt-4">
+                <div className="text-center py-12">
+                  <Typography variant="h6" color="blue-gray" className="mb-2">
+                    Geofence Report
+                  </Typography>
+                  <Typography color="gray" className="mb-4">
+                    This section will display geofence violations and location-based analytics.
+                  </Typography>
+                  <Typography variant="small" color="gray">
+                    Content coming soon...
+                  </Typography>
+                </div>
+              </TabPanel>
+
+              <TabPanel value="custom" className="p-0 pt-4">
+                <div className="text-center py-12">
+                  <Typography variant="h6" color="blue-gray" className="mb-2">
+                    Custom Reports
+                  </Typography>
+                  <Typography color="gray" className="mb-4">
+                    This section will allow you to create and view custom reports based on your specific requirements.
+                  </Typography>
+                  <Typography variant="small" color="gray">
+                    Content coming soon...
+                  </Typography>
+                </div>
+              </TabPanel>
+            </TabsBody>
+          </Tabs>
         </CardBody>
       </Card>
     </div>

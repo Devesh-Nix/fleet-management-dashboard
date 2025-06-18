@@ -19,13 +19,13 @@ export default function Subscription() {
     return (
         <div>
             <Typography variant="h4" className="mb-4">
-                Subscription
+                Finance
             </Typography>
             <Card className="rounded-xl shadow-sm">
                 <CardBody>
                     <Tabs value={activeTab} onChange={(val) => setActiveTab(val)}>
                         <TabsHeader>
-                            <Tab value="manage-subscription">Manage Subscription</Tab>
+                            <Tab value="manage-subscription">Order Subscription</Tab>
                             <Tab value="payments">Payments</Tab>
                             <Tab value="payout">Payout</Tab>
                         </TabsHeader>
