@@ -6,7 +6,7 @@ import {
   DialogFooter,
   Input,
   Button,
-  Typography,
+  Typography, 
 } from "@material-tailwind/react";
 
 export default function ResetPasswordModal({ open, handleClose }) {

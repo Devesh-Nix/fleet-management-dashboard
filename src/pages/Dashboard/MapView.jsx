@@ -60,7 +60,7 @@ export default function MapView() {
     const mapContainer = document.getElementById("map-container");
     if (!mapContainer) {
       console.error('Map container with id "map-container" not found.');
-      return;
+      return; 
     }
 
     const map = new window.google.maps.Map(mapContainer, {
