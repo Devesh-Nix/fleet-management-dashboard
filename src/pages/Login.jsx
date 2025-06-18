@@ -10,6 +10,7 @@ import {
 } from "@material-tailwind/react";
 import logo from "../assets/logo-dark.svg"; // adjust path as needed
 import { useNavigate } from "react-router-dom";
+import ResetPasswordModal from "../components/ResetPasswordModal";
 
 const backgroundImageUrl =
   "https://images.unsplash.com/photo-1526666923127-b2970f64b422?q=80&w=2072&auto=format&fit=crop&ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D";
@@ -21,6 +22,7 @@ export default function Login() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
+  const [showResetModal, setShowResetModal] = useState(false);
 
   const handleLogin = async (event) => {
     event.preventDefault();
@@ -123,15 +125,24 @@ export default function Login() {
                 required
               />
 
-              {/* Remember Me */}
-              <div className="flex items-center">
-                <Checkbox id="rememberMe" containerProps={{ className: "p-0" }} />
-                <label
-                  htmlFor="rememberMe"
-                  className="text-sm text-blue-gray-500 ml-1 cursor-pointer"
+              {/* Remember Me and Forgot Password */}
+              <div className="flex items-center justify-between">
+                <div className="flex items-center">
+                  <Checkbox id="rememberMe" containerProps={{ className: "p-0" }} />
+                  <label
+                    htmlFor="rememberMe"
+                    className="text-sm text-blue-gray-500 ml-1 cursor-pointer"
+                  >
+                    Remember Me
+                  </label>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setShowResetModal(true)}
+                  className="text-sm text-blue-600 hover:text-blue-800 cursor-pointer"
                 >
-                  Remember Me
-                </label>
+                  Forgot Password?
+                </button>
               </div>
 
               {/* Login Button */}
@@ -147,6 +158,12 @@ export default function Login() {
           </CardBody>
         </Card>
       </div>
+
+      {/* Reset Password Modal */}
+      <ResetPasswordModal
+        open={showResetModal}
+        handleClose={() => setShowResetModal(false)}
+      />
     </div>
   );
 }

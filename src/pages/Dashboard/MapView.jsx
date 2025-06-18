@@ -53,7 +53,7 @@ export default function MapView() {
 
   // Initialize Google Map and add markers when vehicleLocations are available
   useEffect(() => {
-    if (!window.google) {
+    if (!window.google) { 
       console.error("Google Maps API is not loaded");
       return;
     }
