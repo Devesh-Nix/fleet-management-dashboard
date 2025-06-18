@@ -63,52 +63,13 @@ export default function DashboardMain() {
     <div className="flex flex-col h-screen">
       {/* TOP: KPI Indicators */}
       <div className="p-2">
-        <div className="grid grid-cols-7 gap-4 mb-4">
-          <KpiCard
-            title="All Vehicles"
-            value={allCount.toString()}
-            percentage={0}
-            comparisonLabel=""
-          />
-          <KpiCard
-            title="Running"
-            value={runningCount.toString()}
-            percentage={0}
-            comparisonLabel=""
-          />
-          <KpiCard
-            title="Stopped"
-            value={stoppedCount.toString()}
-            percentage={0}
-            comparisonLabel=""
-          />
-          <KpiCard
-            title="Idle"
-            value={idleCount.toString()}
-            percentage={0}
-            comparisonLabel=""
-          />
-          <KpiCard
-            title="Disconnected"
-            value={disconnectedCount.toString()}
-            percentage={0}
-            comparisonLabel=""
-          />
-          <KpiCard
-            title="Drivers online"
-            value={disconnectedCount.toString()}
-            percentage={0}
-            comparisonLabel=""
-          />
-          <KpiCard
-            title="Drivers offline"
-            value={idleCount.toString()}
-            percentage={0}
-            comparisonLabel=""
-          />
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4 mb-4">
+          <KpiCard title="All Vehicles" value={allCount.toString()} percentage={0} />
+          <KpiCard title="Running" value={runningCount.toString()} percentage={0} />
+          <KpiCard title="Stopped" value={stoppedCount.toString()} percentage={0} />
+          <KpiCard title="Idle" value={idleCount.toString()} percentage={0} />
+          <KpiCard title="Disconnected" value={disconnectedCount.toString()} percentage={0} />
         </div>
-
-
       </div>
 
       {/* BOTTOM: Two-column layout (Left: Vehicles list, Right: Map) */}

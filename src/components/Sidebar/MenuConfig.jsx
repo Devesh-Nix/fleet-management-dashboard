@@ -5,7 +5,7 @@ import {
   MdAddAlert,
   MdBuild,
   MdAdminPanelSettings,
-  MdMoney,
+  MdAttachMoney,
   MdReport,
   MdContactSupport,
 } from "react-icons/md";
@@ -40,8 +40,8 @@ const menuConfig = [
   },
   {
     name: "Finance",
-    icon: <MdMoney className="w-5 h-5" />,
-    route: "/subscription",
+    icon: <MdAttachMoney className="w-5 h-5" />,
+    route: "/subscription"
   },
   {
     name: "Reports",

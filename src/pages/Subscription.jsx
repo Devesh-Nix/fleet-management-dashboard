@@ -19,7 +19,7 @@ export default function Subscription() {
     return (
         <div>
             <Typography variant="h4" className="mb-4">
-                Subscription
+                Finance
             </Typography>
             <Card className="rounded-xl shadow-sm">
                 <CardBody>
