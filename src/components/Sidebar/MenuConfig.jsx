@@ -5,10 +5,9 @@ import {
   MdAddAlert,
   MdBuild,
   MdAdminPanelSettings,
-  MdSubscriptions,
+  MdAttachMoney,
   MdReport,
   MdContactSupport,
-  MdDownload,
 } from "react-icons/md";
 import { FaGears } from "react-icons/fa6";
 
@@ -35,14 +34,14 @@ const menuConfig = [
     route: "/fleet-maintenance", // Single route
   },
   {
-    name: "Administration",
+    name: "Management",
     icon: <MdAdminPanelSettings className="w-5 h-5" />,
     route: "/administration"
   },
   {
-    name: "Subscription",
-    icon: <MdSubscriptions className="w-5 h-5" />,
-    route: "/subscription",
+    name: "Finance",
+    icon: <MdAttachMoney className="w-5 h-5" />,
+    route: "/subscription"
   },
   {
     name: "Reports",

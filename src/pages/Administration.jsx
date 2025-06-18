@@ -57,7 +57,7 @@ export default function Administration() {
   return (
     <div className="">
       <Typography variant="h4" className="mb-4">
-        Administration
+        Management
       </Typography>
       <Card className="rounded-xl shadow-sm">
         <CardBody>
@@ -65,13 +65,17 @@ export default function Administration() {
             <TabsHeader>
               <Tab value="vehicle">Vehicle</Tab>
               {/* <Tab value="user">User</Tab> */}
-              <Tab value="driver">Driver</Tab>
               <Tab value="vehicle-document">Vehicle Document</Tab>
+              <Tab value="driver">Driver</Tab>
+              <Tab value="driver-document">Driver Document</Tab>
+              <Tab value="expense">Expense</Tab>
+              <Tab value="users">Users</Tab>
+
             </TabsHeader>
             <TabsBody>
               {/* Vehicle Tab */}
               <TabPanel value="vehicle">
-                <VehicleTab/>
+                <VehicleTab />
               </TabPanel>
 
               {/* User Tab */}
@@ -85,14 +89,25 @@ export default function Administration() {
               </TabPanel> */}
 
               {/* Driver Tab */}
+              <TabPanel value="vehicle-document">
+                <DocumentTab />
+              </TabPanel>
+
               <TabPanel value="driver">
-                <DriverTab/>
+                <DriverTab />
+              </TabPanel>
+
+              <TabPanel value="driver-document">
+              </TabPanel>
+
+              <TabPanel value="expense">
+              </TabPanel>
+
+              <TabPanel value="users">
               </TabPanel>
 
               {/* Vehicle Document Tab */}
-              <TabPanel value="vehicle-document">
-                <DocumentTab/>
-              </TabPanel>
+
             </TabsBody>
           </Tabs>
         </CardBody>
