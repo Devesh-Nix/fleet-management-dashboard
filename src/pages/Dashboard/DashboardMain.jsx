@@ -7,6 +7,7 @@ import {
   Tabs,
   TabsHeader,
   Tab,
+  Button,
 } from "@material-tailwind/react";
 import { MagnifyingGlassIcon } from "@heroicons/react/24/outline";
 import KpiCard from "./KpiCard";
@@ -20,6 +21,7 @@ export default function DashboardMain() {
   const [error, setError] = useState("");
   const [searchTerm, setSearchTerm] = useState("");
   const [activeTab, setActiveTab] = useState("vehicles");
+  const [activeFilter, setActiveFilter] = useState("all");
   const mapRef = useRef(null);
   const vehicleMarkersRef = useRef(new Map());
   const driverMarkersRef = useRef(new Map());
@@ -73,14 +75,44 @@ export default function DashboardMain() {
     veh.status?.toLowerCase().includes("no data since")
   ).length;
 
-  // Search filters
-  const filteredVehicles = vehicles.filter((veh) =>
-    veh.vehicleNumber?.toLowerCase().includes(searchTerm.toLowerCase())
-  );
+  // Filter vehicles based on status and search term
+  const getFilteredVehicles = () => {
+    let filtered = vehicles;
+    
+    // Apply status filter
+    if (activeFilter !== "all") {
+      filtered = vehicles.filter((veh) => {
+        const status = veh.status?.trim().toLowerCase();
+        switch (activeFilter) {
+          case "running":
+            return status === "running";
+          case "stopped":
+            return status === "parked";
+          case "idle":
+            return status === "idle";
+          case "disconnected":
+            return status?.includes("no data since");
+          default:
+            return true;
+        }
+      });
+    }
+    
+    // Apply search filter
+    return filtered.filter((veh) =>
+      veh.vehicleNumber?.toLowerCase().includes(searchTerm.toLowerCase())
+    );
+  };
 
+  const filteredVehicles = getFilteredVehicles();
   const filteredDrivers = drivers.filter((driver) =>
     driver.driverName?.toLowerCase().includes(searchTerm.toLowerCase())
   );
+
+  // Handle KPI card clicks
+  const handleKpiClick = (filterType) => {
+    setActiveFilter(activeFilter === filterType ? "all" : filterType);
+  };
 
   // Handle vehicle tile click - zoom to vehicle location and show InfoWindow
   const handleVehicleClick = (vehicle) => {
@@ -133,11 +165,41 @@ export default function DashboardMain() {
       {/* TOP: KPI Indicators */}
       <div className="p-2">
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4 mb-4">
-          <KpiCard title="All Vehicles" value={allCount.toString()} percentage={0} />
-          <KpiCard title="Running" value={runningCount.toString()} percentage={0} />
-          <KpiCard title="Stopped" value={stoppedCount.toString()} percentage={0} />
-          <KpiCard title="Idle" value={idleCount.toString()} percentage={0} />
-          <KpiCard title="Disconnected" value={disconnectedCount.toString()} percentage={0} />
+          <KpiCard 
+            title="All Vehicles" 
+            value={allCount.toString()} 
+            percentage={0} 
+            onClick={() => handleKpiClick("all")}
+            isActive={activeFilter === "all"}
+          />
+          <KpiCard 
+            title="Running" 
+            value={runningCount.toString()} 
+            percentage={0} 
+            onClick={() => handleKpiClick("running")}
+            isActive={activeFilter === "running"}
+          />
+          <KpiCard 
+            title="Stopped" 
+            value={stoppedCount.toString()} 
+            percentage={0} 
+            onClick={() => handleKpiClick("stopped")}
+            isActive={activeFilter === "stopped"}
+          />
+          <KpiCard 
+            title="Idle" 
+            value={idleCount.toString()} 
+            percentage={0} 
+            onClick={() => handleKpiClick("idle")}
+            isActive={activeFilter === "idle"}
+          />
+          <KpiCard 
+            title="Disconnected" 
+            value={disconnectedCount.toString()} 
+            percentage={0} 
+            onClick={() => handleKpiClick("disconnected")}
+            isActive={activeFilter === "disconnected"}
+          />
         </div>
       </div>
 
@@ -165,10 +227,17 @@ export default function DashboardMain() {
             />
           </div>
 
-          {/* List Heading */}
-          <Typography variant="h6" className="mb-2">
-            {activeTab === "vehicles" ? "Vehicles" : "Drivers"}
-          </Typography>
+          {/* List Heading with filter info */}
+          <div className="flex justify-between items-center mb-2">
+            <Typography variant="h6">
+              {activeTab === "vehicles" ? "Vehicles" : "Drivers"}
+            </Typography>
+            {activeFilter !== "all" && (
+              <Typography variant="small" className="text-blue-500 capitalize">
+                {activeFilter} ({filteredVehicles.length})
+              </Typography>
+            )}
+          </div>
 
           {/* Conditionally Render List */}
           {activeTab === "vehicles" ? (
@@ -243,7 +312,7 @@ export default function DashboardMain() {
         {/* Right Map Panel */}
         <div className="flex-1 relative">
           <MapView 
-            vehicles={vehicles} 
+            vehicles={filteredVehicles} 
             drivers={drivers.slice(0, 5)} 
             mapRef={mapRef} 
             activeTab={activeTab}
