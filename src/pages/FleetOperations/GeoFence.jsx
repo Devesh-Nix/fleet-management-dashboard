@@ -1,4 +1,4 @@
-import React, { Fragment, useEffect, useState, useRef } from "react";
+import React, { Fragment, useEffect, useState } from "react";
 import {
   Button,
   Input,
@@ -8,8 +8,8 @@ import {
   DialogFooter,
 } from "@material-tailwind/react";
 import { GoogleMap, Polygon, InfoWindow } from "@react-google-maps/api";
+import { useNavigate } from "react-router-dom";
 
-// ----- CONFIGURATION -----
 const containerStyle = {
   width: "100%",
   height: "100%",
@@ -17,9 +17,6 @@ const containerStyle = {
 
 const defaultCenter = { lat: 20.5937, lng: 78.9629 };
 
-// ----- HELPER FUNCTION -----
-// Create a circular polygon (an array of {lat, lng}) for the given center and radius (in km).
-// Expects center as an object: { lat, lng }.
 const createCircle = (center, radiusInKm, numPoints = 64) => {
   if (
     window.google &&
@@ -34,15 +31,14 @@ const createCircle = (center, radiusInKm, numPoints = 64) => {
       const heading = i * (360 / numPoints);
       const point = window.google.maps.geometry.spherical.computeOffset(
         centerLatLng,
-        radiusInKm * 1000, // convert km to meters
+        radiusInKm * 1000,
         heading
       );
       points.push({ lat: point.lat(), lng: point.lng() });
     }
     return points;
   } else {
-    // Fallback approximate conversion
-    const earthRadius = 6371; // km
+    const earthRadius = 6371;
     const points = [];
     for (let i = 0; i <= numPoints; i++) {
       const angle = (i * 360) / numPoints;
@@ -61,23 +57,16 @@ const createCircle = (center, radiusInKm, numPoints = 64) => {
 
 export default function GeofenceScreenGoogleMaps() {
   const [geofencesData, setGeofencesData] = useState([]);
-  // const [searchTerm, setSearchTerm] = useState("");
   const [selectedInfo, setSelectedInfo] = useState(null);
-
-  // Modal state for "Create New Geofence"
   const [openCreateModal, setOpenCreateModal] = useState(false);
   const [newGeofenceName, setNewGeofenceName] = useState("");
   const [newGeofenceLatitude, setNewGeofenceLatitude] = useState("");
   const [newGeofenceLongitude, setNewGeofenceLongitude] = useState("");
   const [newGeofenceRadius, setNewGeofenceRadius] = useState("");
-
-  // Ref for the hidden Bulk Upload input
-  const bulkUploadRef = useRef(null);
-
-  // Reference to the map so we can pan/zoom programmatically.
   const [mapRef, setMapRef] = useState(null);
+  const [searchTerm, setSearchTerm] = useState("");
+  const navigate = useNavigate();
 
-  // ----- FETCH GEOFENCES -----
   useEffect(() => {
     const fetchGeofences = async () => {
       try {
@@ -97,7 +86,7 @@ export default function GeofenceScreenGoogleMaps() {
             _id: gf._id,
             name: gf.name,
             lat: Number(gf.lat),
-            lng: Number(gf.long), // Assumes backend returns "long"
+            lng: Number(gf.long),
             radius: Number(gf.radius),
             distance_unit: gf.distance_unit,
           }));
@@ -112,7 +101,6 @@ export default function GeofenceScreenGoogleMaps() {
     fetchGeofences();
   }, []);
 
-  // ----- CREATE NEW GEOFENCE HANDLER -----
   const handleCreateGeofence = async () => {
     if (
       !newGeofenceName ||
@@ -169,75 +157,20 @@ export default function GeofenceScreenGoogleMaps() {
     }
   };
 
-  // ----- BULK UPLOAD HANDLER -----
-  const handleBulkUpload = async (event) => {
-    const file = event.target.files[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = async (e) => {
-      try {
-        const data = JSON.parse(e.target.result);
-        if (!Array.isArray(data)) {
-          alert("Invalid file format. Expected an array of geofences.");
-          return;
-        }
-        const token = localStorage.getItem("authToken");
-        for (const gf of data) {
-          const response = await fetch(
-            `${import.meta.env.VITE_SERVER_URL}/v0/geofences`,
-            {
-              method: "POST",
-              headers: {
-                "Content-Type": "application/json",
-                Authorization: `Bearer ${token}`,
-              },
-              credentials: "include",
-              body: JSON.stringify(gf),
-            }
-          );
-          if (!response.ok) {
-            console.error("Failed to upload geofence:", gf);
-          } else {
-            const createdGf = await response.json();
-            setGeofencesData((prev) => [
-              ...prev,
-              {
-                _id: createdGf._id,
-                name: createdGf.name,
-                lat: Number(createdGf.lat),
-                lng: Number(createdGf.long),
-                radius: Number(createdGf.radius),
-                distance_unit: createdGf.distance_unit,
-              },
-            ]);
-          }
-        }
-      } catch (err) {
-        console.error("Error processing bulk upload file:", err);
-      }
-    };
-    reader.readAsText(file);
-  };
-
-  // ----- PAN & ZOOM ON CARD CLICK -----
   const handleCardClick = (gf) => {
     if (mapRef) {
       mapRef.panTo({ lat: gf.lat, lng: gf.lng });
-      mapRef.setZoom(12); // adjust zoom level as desired
+      mapRef.setZoom(12);
     }
   };
 
-  // ----- FILTER GEOfENCES BASED ON SEARCH -----
-  const [searchTerm, setSearchTerm] = useState("");
   const filteredGeofences = geofencesData.filter((gf) =>
     gf.name.toLowerCase().includes(searchTerm.toLowerCase())
   );
 
   return (
     <Fragment>
-      {/* Main container: Left (list/controls) and Right (map) columns */}
       <div className="flex h-screen w-full overflow-hidden">
-        {/* Left column: Geofence list & controls */}
         <div className="w-full md:w-1/3 lg:w-1/4 border-r p-4 overflow-y-auto">
           <div className="flex flex-col gap-2 mb-4">
             <Input
@@ -248,19 +181,8 @@ export default function GeofenceScreenGoogleMaps() {
               onChange={(e) => setSearchTerm(e.target.value)}
             />
             <div className="flex gap-2">
-              <Button color="blue" onClick={() => bulkUploadRef.current.click()}>
-                Bulk Upload
-              </Button>
-              <Button color="green" onClick={() => setOpenCreateModal(true)}>
-                Create new Geofence
-              </Button>
-              <input
-                type="file"
-                ref={bulkUploadRef}
-                style={{ display: "none" }}
-                accept=".json"
-                onChange={handleBulkUpload}
-              />
+              <Button color="blue" onClick={() => navigate("/bulk-upload-geofences")}>Bulk Upload</Button>
+              <Button color="green" onClick={() => setOpenCreateModal(true)}>Create new Geofence</Button>
             </div>
           </div>
           {filteredGeofences.length === 0 ? (
@@ -286,7 +208,6 @@ export default function GeofenceScreenGoogleMaps() {
           )}
         </div>
 
-        {/* Right column: Map */}
         <div className="flex-1 relative">
           <GoogleMap
             mapContainerStyle={containerStyle}
@@ -294,9 +215,8 @@ export default function GeofenceScreenGoogleMaps() {
             zoom={6}
             onLoad={(map) => setMapRef(map)}
           >
-            {/* Render a Polygon for each geofence */}
             {geofencesData.map((gf) => {
-              const displayScaleFactor = 3; // adjust as desired
+              const displayScaleFactor = 3;
               const radiusInKm =
                 gf.distance_unit === "m" ? gf.radius / 1000 : gf.radius;
               const displayRadiusInKm = radiusInKm * displayScaleFactor;
@@ -337,8 +257,7 @@ export default function GeofenceScreenGoogleMaps() {
                   <h3>{selectedInfo.name}</h3>
                   <p>Lat: {selectedInfo.lat}, Lng: {selectedInfo.lng}</p>
                   <p>
-                    Radius: {selectedInfo.radius}{" "}
-                    {selectedInfo.distance_unit || "km"}
+                    Radius: {selectedInfo.radius} {selectedInfo.distance_unit || "km"}
                   </p>
                 </div>
               </InfoWindow>
@@ -347,40 +266,19 @@ export default function GeofenceScreenGoogleMaps() {
         </div>
       </div>
 
-      {/* Create New Geofence Modal */}
       <Dialog open={openCreateModal} handler={setOpenCreateModal}>
         <DialogHeader>Create New Geofence</DialogHeader>
         <DialogBody divider>
           <div className="flex flex-col gap-4">
-            <Input
-              label="Geofence Name"
-              value={newGeofenceName}
-              onChange={(e) => setNewGeofenceName(e.target.value)}
-            />
-            <Input
-              label="Latitude"
-              value={newGeofenceLatitude}
-              onChange={(e) => setNewGeofenceLatitude(e.target.value)}
-            />
-            <Input
-              label="Longitude"
-              value={newGeofenceLongitude}
-              onChange={(e) => setNewGeofenceLongitude(e.target.value)}
-            />
-            <Input
-              label="Radius"
-              value={newGeofenceRadius}
-              onChange={(e) => setNewGeofenceRadius(e.target.value)}
-            />
+            <Input label="Geofence Name" value={newGeofenceName} onChange={(e) => setNewGeofenceName(e.target.value)} />
+            <Input label="Latitude" value={newGeofenceLatitude} onChange={(e) => setNewGeofenceLatitude(e.target.value)} />
+            <Input label="Longitude" value={newGeofenceLongitude} onChange={(e) => setNewGeofenceLongitude(e.target.value)} />
+            <Input label="Radius" value={newGeofenceRadius} onChange={(e) => setNewGeofenceRadius(e.target.value)} />
           </div>
         </DialogBody>
         <DialogFooter>
-          <Button color="green" onClick={handleCreateGeofence}>
-            Create
-          </Button>
-          <Button color="red" onClick={() => setOpenCreateModal(false)}>
-            Cancel
-          </Button>
+          <Button color="green" onClick={handleCreateGeofence}>Create</Button>
+          <Button color="red" onClick={() => setOpenCreateModal(false)}>Cancel</Button>
         </DialogFooter>
       </Dialog>
     </Fragment>
