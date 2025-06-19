@@ -30,7 +30,8 @@ export default function DashboardMain() {
         });
         if (!response.ok) throw new Error("Failed to fetch vehicle data");
         const data = await response.json();
-        setVehicles(data);
+        // Limit to first 5 vehicles
+        setVehicles(data.slice(0, 5));
       } catch (err) {
         setError(err.message);
       } finally {
@@ -60,7 +61,7 @@ export default function DashboardMain() {
     fetchDrivers();
   }, []);
 
-  // Derived counts
+  // Derived counts (based on first 5 vehicles only)
   const allCount = vehicles.length;
   const runningCount = vehicles.filter((veh) => veh.status?.trim().toLowerCase() === "running").length;
   const stoppedCount = vehicles.filter((veh) => veh.status?.trim().toLowerCase() === "parked").length;
@@ -68,7 +69,6 @@ export default function DashboardMain() {
   const disconnectedCount = vehicles.filter((veh) =>
     veh.status?.toLowerCase().includes("no data since")
   ).length;
-
 
   // Search filters
   const filteredVehicles = vehicles.filter((veh) =>
@@ -185,7 +185,7 @@ export default function DashboardMain() {
 
         {/* Right Map Panel */}
         <div className="flex-1 relative">
-          <MapView />
+          <MapView vehicles={vehicles} drivers={drivers.slice(0, 5)} />
         </div>
       </div>
     </div>

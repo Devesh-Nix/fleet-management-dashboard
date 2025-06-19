@@ -28,11 +28,7 @@ const menuConfig = [
     icon: <FaGears className="w-5 h-5" />,
     route: "/fleet-operations", // Single route for the consolidated page
   },
-  {
-    name: "Fleet Maintenance",
-    icon: <MdBuild className="w-5 h-5" />,
-    route: "/fleet-maintenance", // Single route
-  },
+
   {
     name: "Management",
     icon: <MdAdminPanelSettings className="w-5 h-5" />,
