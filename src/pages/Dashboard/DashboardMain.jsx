@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import {
   Input,
   Typography,
@@ -20,6 +20,9 @@ export default function DashboardMain() {
   const [error, setError] = useState("");
   const [searchTerm, setSearchTerm] = useState("");
   const [activeTab, setActiveTab] = useState("vehicles");
+  const mapRef = useRef(null);
+  const vehicleMarkersRef = useRef(new Map());
+  const driverMarkersRef = useRef(new Map());
 
   // Fetch vehicle data
   useEffect(() => {
@@ -79,6 +82,52 @@ export default function DashboardMain() {
     driver.driverName?.toLowerCase().includes(searchTerm.toLowerCase())
   );
 
+  // Handle vehicle tile click - zoom to vehicle location and show InfoWindow
+  const handleVehicleClick = (vehicle) => {
+    if (mapRef.current && vehicle.latitude && vehicle.longitude) {
+      const lat = parseFloat(vehicle.latitude);
+      const lng = parseFloat(vehicle.longitude);
+      if (!isNaN(lat) && !isNaN(lng)) {
+        mapRef.current.panTo({ lat, lng });
+        mapRef.current.setZoom(15);
+
+        // Open InfoWindow if marker exists
+        const markerData = vehicleMarkersRef.current.get(vehicle.vehicleNumber);
+        if (markerData) {
+          markerData.infoWindow.open(mapRef.current, markerData.marker);
+        }
+      }
+    }
+  };
+
+  // Handle driver tile click - zoom to driver location and show InfoWindow
+  const handleDriverClick = (driver) => {
+    if (mapRef.current && driver.lastKnownLocation) {
+      const lat = parseFloat(driver.lastKnownLocation.latitude);
+      const lng = parseFloat(driver.lastKnownLocation.longitude);
+      if (!isNaN(lat) && !isNaN(lng)) {
+        mapRef.current.panTo({ lat, lng });
+        mapRef.current.setZoom(15);
+
+        // Open InfoWindow if marker exists
+        const markerData = driverMarkersRef.current.get(driver._id);
+        if (markerData) {
+          markerData.infoWindow.open(mapRef.current, markerData.marker);
+        }
+      }
+    }
+  };
+
+  // Callback when vehicle markers are ready
+  const handleVehicleMarkersReady = (markers) => {
+    vehicleMarkersRef.current = markers;
+  };
+
+  // Callback when driver markers are ready
+  const handleDriverMarkersReady = (markers) => {
+    driverMarkersRef.current = markers;
+  };
+
   return (
     <div className="flex flex-col h-screen">
       {/* TOP: KPI Indicators */}
@@ -132,7 +181,11 @@ export default function DashboardMain() {
             ) : (
               <div className="space-y-2">
                 {filteredVehicles.map((veh) => (
-                  <Card key={veh._id} className="shadow-sm hover:shadow-md cursor-pointer">
+                  <Card 
+                    key={veh._id} 
+                    className="shadow-sm hover:shadow-md cursor-pointer"
+                    onClick={() => handleVehicleClick(veh)}
+                  >
                     <CardBody className="p-3">
                       <Typography className="font-semibold">{veh.vehicleNumber}</Typography>
                       <Typography variant="small" className="text-gray-600">
@@ -159,7 +212,11 @@ export default function DashboardMain() {
             ) : (
               <div className="space-y-2">
                 {filteredDrivers.map((driver) => (
-                  <Card key={driver._id} className="shadow-sm hover:shadow-md cursor-pointer">
+                  <Card 
+                    key={driver._id} 
+                    className="shadow-sm hover:shadow-md cursor-pointer"
+                    onClick={() => handleDriverClick(driver)}
+                  >
                     <CardBody className="p-3">
                       <Typography className="font-semibold">{driver.driverName}</Typography>
                       <Typography variant="small" className="text-gray-600">
@@ -185,7 +242,14 @@ export default function DashboardMain() {
 
         {/* Right Map Panel */}
         <div className="flex-1 relative">
-          <MapView vehicles={vehicles} drivers={drivers.slice(0, 5)} />
+          <MapView 
+            vehicles={vehicles} 
+            drivers={drivers.slice(0, 5)} 
+            mapRef={mapRef} 
+            activeTab={activeTab}
+            onVehicleMarkerReady={handleVehicleMarkersReady}
+            onDriverMarkerReady={handleDriverMarkersReady}
+          />
         </div>
       </div>
     </div>
