@@ -75,31 +75,14 @@ export default function DashboardMain() {
     veh.vehicleNumber?.toLowerCase().includes(searchTerm.toLowerCase())
   );
 
-  return (
-    <div className="flex flex-col h-screen">
-      {/* TOP: KPI Indicators */}
-      <div className="p-2">
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4 mb-4">
-          <KpiCard title="All Vehicles" value={allCount.toString()} percentage={0} />
-          <KpiCard title="Running" value={runningCount.toString()} percentage={0} />
-          <KpiCard title="Stopped" value={stoppedCount.toString()} percentage={0} />
-          <KpiCard title="Idle" value={idleCount.toString()} percentage={0} />
-          <KpiCard title="Disconnected" value={disconnectedCount.toString()} percentage={0} />
-        </div>
-      </div>
-    const filteredDrivers = drivers.filter((driver) =>
-      driver.driverName?.toLowerCase().includes(searchTerm.toLowerCase())
-    );
-
-
   const filteredDrivers = drivers.filter((driver) =>
     driver.driverName?.toLowerCase().includes(searchTerm.toLowerCase())
   );
 
   return (
     <div className="flex flex-col h-screen">
-      {/* KPI Cards */}
-      <div className="p-4">
+      {/* TOP: KPI Indicators */}
+      <div className="p-2">
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4 mb-4">
           <KpiCard title="All Vehicles" value={allCount.toString()} percentage={0} />
           <KpiCard title="Running" value={runningCount.toString()} percentage={0} />
