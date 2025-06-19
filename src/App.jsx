@@ -15,6 +15,8 @@ import Support from "./pages/Support";
 import Login from "./pages/Login";
 import Alerts from "./pages/Alerts";
 import Reports from "./pages/Reports";
+import BulkUploadGeofences from "./pages/FleetOperations/BulkUploadGeofences";
+
 // Import the ProtectedRoute component
 import ProtectedRoute from "./pages/ProtectedRoute";
 
@@ -24,7 +26,7 @@ export default function App() {
       {/* Public Route */}
       <Route path="/login" element={<Login />} />
 
-      {/* All other routes are protected */}
+      {/* Protected Routes */}
       <Route
         path="/*"
         element={
@@ -33,7 +35,7 @@ export default function App() {
           </ProtectedRoute>
         }
       >
-        {/* Index route -> Dashboard */}
+        {/* Dashboard as index route */}
         <Route index element={<Dashboard />} />
         <Route path="dashboard" element={<Dashboard />} />
         <Route path="fleet-utilization" element={<FleetUtilization />} />
@@ -45,6 +47,9 @@ export default function App() {
         <Route path="support" element={<Support />} />
         <Route path="reports" element={<Reports />} />
         <Route path="alerts" element={<Alerts />} />
+
+        {/* ✅ Fixed: Use relative path for nested route */}
+        <Route path="bulk-upload-geofences" element={<BulkUploadGeofences />} />
       </Route>
     </Routes>
   );
