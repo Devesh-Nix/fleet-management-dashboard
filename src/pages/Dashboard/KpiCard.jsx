@@ -6,7 +6,9 @@ export default function KpiCard({
   title, 
   value, 
   percentage, 
-  comparisonLabel 
+  comparisonLabel,
+  onClick,
+  isActive
 }) {
   // Determine arrow and text color based on percentage sign
   const isPositive = percentage >= 0;
@@ -14,7 +16,12 @@ export default function KpiCard({
   const arrowColor = isPositive ? "text-green-500" : "text-red-500";
 
   return (
-    <Card className="shadow-sm">
+    <Card 
+      className={`shadow-sm cursor-pointer transition-all duration-200 ${
+        isActive ? 'ring-2 ring-blue-500 bg-blue-50' : 'hover:shadow-md'
+      }`}
+      onClick={onClick}
+    >
       <CardBody>
         {/* Title and Menu */}
         <div className="flex items-center justify-between mb-2">
