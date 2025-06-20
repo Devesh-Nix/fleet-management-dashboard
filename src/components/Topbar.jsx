@@ -160,7 +160,7 @@ const Topbar = () => {
           <Link
             key={item.route}
             to={item.route}
-            className="flex items-center gap-x-2 text-gray-700 hover:text-blue-600"
+            className="flex items-center gap-x-0.5 text-gray-700 hover:text-blue-600"
           >
             {item.icon}
             <span>{item.name}</span>

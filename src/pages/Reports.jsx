@@ -114,9 +114,6 @@ export default function TripReport() {
   if (loading) {
     return (
       <div className="p-4">
-        <Typography variant="h4" className="mb-4">
-          Trip Detail Report
-        </Typography>
         <Card className="rounded-xl shadow-sm">
           <CardBody>
             <div className="flex justify-center items-center h-32">
