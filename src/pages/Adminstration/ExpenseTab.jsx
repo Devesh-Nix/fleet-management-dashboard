@@ -1,4 +1,3 @@
-// Full ExpenseTabs component with Add Expense form, summary cards, and approval logic
 import React, { useState, useEffect } from "react";
 import {
   Card,
@@ -11,12 +10,18 @@ import {
   Typography,
   Button,
   Input,
+  Dialog,
 } from "@material-tailwind/react";
 
 export default function ExpenseTabs() {
   const [vehicles, setVehicles] = useState([]);
   const [activeTab, setActiveTab] = useState("add-expense");
   const [expenses, setExpenses] = useState([]);
+  const [editingExpenseId, setEditingExpenseId] = useState(null);
+  const [editData, setEditData] = useState({ amount: "", remarks: "" });
+  const [previewOpen, setPreviewOpen] = useState(false);
+  const [previewFile, setPreviewFile] = useState(null);
+
   const [formData, setFormData] = useState({
     selectedVehicle: "",
     expenseType: "",
@@ -40,7 +45,11 @@ export default function ExpenseTabs() {
 
   const handleFileUpload = (e) => {
     const file = e.target.files[0];
-    if (file && file.size <= 5 * 1024 * 1024 && ["image/jpeg", "image/png", "image/jpg", "application/pdf"].includes(file.type)) {
+    if (
+      file &&
+      file.size <= 5 * 1024 * 1024 &&
+      ["image/jpeg", "image/png", "image/jpg", "application/pdf"].includes(file.type)
+    ) {
       setFormData((prev) => ({ ...prev, uploadedFile: file }));
     } else {
       alert("Invalid file. Max 5MB. Allowed: JPEG, PNG, PDF.");
@@ -58,12 +67,53 @@ export default function ExpenseTabs() {
         approvalStatus: null,
       };
       setExpenses((prev) => [...prev, newExpense]);
-      setFormData({ selectedVehicle: "", expenseType: "", expenseDate: "", expenseAmount: "", remarks: "", uploadedFile: null });
+      setFormData({
+        selectedVehicle: "",
+        expenseType: "",
+        expenseDate: "",
+        expenseAmount: "",
+        remarks: "",
+        uploadedFile: null,
+      });
     }
   };
 
   const updateApprovalStatus = (id, status) => {
-    setExpenses((prev) => prev.map((exp) => (exp.id === id ? { ...exp, approvalStatus: status } : exp)));
+    setExpenses((prev) =>
+      prev.map((exp) => (exp.id === id ? { ...exp, approvalStatus: status } : exp))
+    );
+  };
+
+  const handlePartialClick = (expense) => {
+    setEditingExpenseId(expense.id);
+    setEditData({ amount: expense.amount.toFixed(2), remarks: expense.remarks || "" });
+  };
+
+  const savePartialUpdate = (id) => {
+    setExpenses((prev) =>
+      prev.map((exp) =>
+        exp.id === id
+          ? {
+            ...exp,
+            amount: parseFloat(editData.amount),
+            remarks: editData.remarks,
+            approvalStatus: "Partially Approved",
+          }
+          : exp
+      )
+    );
+    setEditingExpenseId(null);
+    setEditData({ amount: "", remarks: "" });
+  };
+
+  const handleEditChange = (e) => {
+    const { name, value } = e.target;
+    setEditData((prev) => ({ ...prev, [name]: value }));
+  };
+
+  const handlePreview = (file) => {
+    setPreviewFile(file);
+    setPreviewOpen(true);
   };
 
   const getExpenseCounts = () => {
@@ -92,7 +142,9 @@ export default function ExpenseTabs() {
           >
             <option value="">Select Vehicle</option>
             {vehicles.map((vehicle, index) => (
-              <option key={index} value={vehicle.vehicleNumber}>{vehicle.vehicleNumber}</option>
+              <option key={index} value={vehicle.vehicleNumber}>
+                {vehicle.vehicleNumber}
+              </option>
             ))}
           </select>
         </div>
@@ -105,21 +157,26 @@ export default function ExpenseTabs() {
             className="w-full p-3 border border-gray-300 rounded-lg"
           >
             <option value="">Select Expense Type</option>
+            {/* Add options here as needed */}
             <option value="maintenance">Maintenance</option>
             <option value="repair">Repair</option>
             <option value="service">Service</option>
-            <option value="toll">Toll tax or Green Tax</option>
+             <option value="toll">Toll tax or Green Tax</option>
             <option value="fuel">CNG or Diesel</option>
             <option value="labour">Labour Charges</option>
             <option value="conveyance">Conveyance</option>
             <option value="fine">Police Challan</option>
-            <option value="parking">Parking Charges</option>
+        
             <option value="pass">Monthly Entry Pass</option>
             <option value="insurance">Insurance</option>
             <option value="food">Food</option>
+            <option value="fuel">Fuel</option>
             <option value="salary">Salary</option>
-            <option value="advance">Advance Payment</option>
+            <option value="parking">Parking</option>
+            <option value="fine">Fine</option>
+             <option value="advance">Advance Payment</option>
             <option value="tyre">Tyre</option>
+
           </select>
         </div>
       </div>
@@ -212,7 +269,7 @@ export default function ExpenseTabs() {
                         <th className="px-4 py-3 text-left">Expense Type</th>
                         <th className="px-4 py-3 text-left">Amount (₹)</th>
                         <th className="px-4 py-3 text-left">Remarks</th>
-                        <th className="px-4 py-3 text-left">Image</th>
+                        <th className="px-4 py-3 text-left">File</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -223,17 +280,38 @@ export default function ExpenseTabs() {
                               <div className="text-green-700 font-medium flex items-center gap-1">
                                 ✅ {expense.approvalStatus}
                               </div>
+                            ) : editingExpenseId === expense.id ? (
+                              <div className="flex flex-col gap-2">
+                                <Input
+                                  type="number"
+                                  name="amount"
+                                  value={editData.amount}
+                                  onChange={handleEditChange}
+                                  size="sm"
+                                  placeholder="Edit amount"
+                                />
+                                <Input
+                                  type="text"
+                                  name="remarks"
+                                  value={editData.remarks}
+                                  onChange={handleEditChange}
+                                  size="sm"
+                                  placeholder="Edit remarks"
+                                />
+                                <Button
+                                  size="sm"
+                                  color="amber"
+                                  className="text-xs capitalize mt-1"
+                                  onClick={() => savePartialUpdate(expense.id)}
+                                >
+                                  Save
+                                </Button>
+                              </div>
                             ) : (
                               <div className="flex flex-wrap gap-2">
-                                <Button size="sm" variant="outlined" color="green" className="text-xs capitalize" onClick={() => updateApprovalStatus(expense.id, "Approved")}>
-                                  Approve
-                                </Button>
-                                <Button size="sm" variant="outlined" color="red" className="text-xs capitalize" onClick={() => updateApprovalStatus(expense.id, "Rejected")}>
-                                  Reject
-                                </Button>
-                                <Button size="sm" variant="outlined" color="amber" className="text-xs capitalize" onClick={() => updateApprovalStatus(expense.id, "Partially Approved")}>
-                                  Partial
-                                </Button>
+                                <Button size="sm" variant="outlined" color="green" className="text-xs" onClick={() => updateApprovalStatus(expense.id, "Approved")}>Approve</Button>
+                                <Button size="sm" variant="outlined" color="red" className="text-xs" onClick={() => updateApprovalStatus(expense.id, "Rejected")}>Reject</Button>
+                                <Button size="sm" variant="outlined" color="amber" className="text-xs" onClick={() => handlePartialClick(expense)}>Partial</Button>
                               </div>
                             )}
                           </td>
@@ -243,13 +321,12 @@ export default function ExpenseTabs() {
                           <td className="px-4 py-3">{expense.remarks || "-"}</td>
                           <td className="px-4 py-3">
                             {expense.uploadedFile ? (
-                              expense.uploadedFile.type.startsWith("image/") ? (
-                                <img src={URL.createObjectURL(expense.uploadedFile)} alt="Uploaded" className="h-10 w-10 object-cover rounded" />
-                              ) : (
-                                <a href={URL.createObjectURL(expense.uploadedFile)} target="_blank" rel="noopener noreferrer" className="text-blue-600 underline text-sm">
-                                  View PDF
-                                </a>
-                              )
+                              <button
+                                onClick={() => handlePreview(expense.uploadedFile)}
+                                className="text-blue-600 underline text-sm"
+                              >
+                                {expense.uploadedFile.type.startsWith("image/") ? "View Image" : "View PDF"}
+                              </button>
                             ) : (
                               "-"
                             )}
@@ -264,6 +341,36 @@ export default function ExpenseTabs() {
           </Tabs>
         </CardBody>
       </Card>
+
+      {/* File Preview Modal */}
+      <Dialog open={previewOpen} size="lg" handler={() => setPreviewOpen(false)}>
+        <div className="flex justify-between items-center px-4 py-2 border-b">
+          <Typography variant="h6">File Preview</Typography>
+          <Button size="sm" variant="text" color="red" onClick={() => setPreviewOpen(false)}>
+            Close
+          </Button>
+        </div>
+        <div className="p-4">
+          {previewFile && previewFile instanceof File ? (
+            previewFile.type.startsWith("image/") ? (
+              <img
+                src={URL.createObjectURL(previewFile)}
+                alt="Preview"
+                className="w-full max-h-[70vh] object-contain rounded"
+              />
+            ) : (
+              <iframe
+                src={URL.createObjectURL(previewFile)}
+                title="PDF Preview"
+                className="w-full h-[70vh] border rounded"
+              />
+            )
+          ) : (
+            <Typography className="text-center">Invalid or missing file</Typography>
+          )}
+
+        </div>
+      </Dialog>
     </div>
   );
-} 
+}

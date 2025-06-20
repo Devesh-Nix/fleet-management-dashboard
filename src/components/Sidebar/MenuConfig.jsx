@@ -36,7 +36,7 @@ const menuConfig = [
   },
   {
     name: "Finance",
-    icon: <MdAttachMoney className="w-5 h-5" />,
+    icon: <MdAttachMoney className="w-6 h-6" />,
     route: "/subscription"
   },
   {
