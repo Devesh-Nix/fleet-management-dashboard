@@ -127,10 +127,6 @@ export default function TripReport() {
 
   return (
     <div className="p-4">
-      <Typography variant="h4" className="mb-4">
-        Trip Detail Report
-      </Typography>
-
       {error && (
         <Card className="rounded-xl shadow-sm mb-4 bg-red-50">
           <CardBody>
