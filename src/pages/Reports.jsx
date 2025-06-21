@@ -19,6 +19,7 @@ export default function TripReport() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [activeTab, setActiveTab] = useState("overview");
+  const [activeGeofenceTab, setActiveGeofenceTab] = useState("vehicle-no");
 
   // Pagination state
   const [page, setPage] = useState(1);
@@ -108,6 +109,37 @@ export default function TripReport() {
     {
       label: "Custom",
       value: "custom",
+    },
+  ];
+
+  const geofenceTabsData = [
+    {
+      label: "Vehicle No",
+      value: "vehicle-no",
+    },
+    {
+      label: "Geofence Name",
+      value: "geofence-name",
+    },
+    {
+      label: "Entry Date",
+      value: "entry-date",
+    },
+    {
+      label: "Entry Time",
+      value: "entry-time",
+    },
+    {
+      label: "Exit Date",
+      value: "exit-date",
+    },
+    {
+      label: "Exit Time",
+      value: "exit-time",
+    },
+    {
+      label: "Stop Duration",
+      value: "stop-duration",
     },
   ];
 
@@ -225,16 +257,117 @@ export default function TripReport() {
               </TabPanel>
 
               <TabPanel value="geofence-report" className="p-0 pt-4">
-                <div className="text-center py-12">
-                  <Typography variant="h6" color="blue-gray" className="mb-2">
-                    Geofence Report
-                  </Typography>
-                  <Typography color="gray" className="mb-4">
-                    This section will display geofence violations and location-based analytics.
-                  </Typography>
-                  <Typography variant="small" color="gray">
-                    Content coming soon...
-                  </Typography>
+                <div className="mb-4">
+                
+                  
+                  <Tabs value={activeGeofenceTab} onChange={setActiveGeofenceTab}>
+                    <TabsHeader className="bg-blue-gray-50 mt-3">
+                      {geofenceTabsData.map(({ label, value }) => (
+                        <Tab key={value} value={value} className="text-xs">
+                          {label}
+                        </Tab>
+                      ))}
+                    </TabsHeader>
+                    <TabsBody>
+                      <TabPanel value="vehicle-no" className="p-0 pt-4">
+                        <div className="text-center py-8">
+                          <Typography variant="h6" color="blue-gray" className="mb-2">
+                            Vehicle No Report
+                          </Typography>
+                          <Typography color="gray" className="mb-4">
+                            Vehicle-wise geofence data will be displayed here.
+                          </Typography>
+                          <Typography variant="small" color="gray">
+                            Content coming soon...
+                          </Typography>
+                        </div>
+                      </TabPanel>
+
+                      <TabPanel value="geofence-name" className="p-0 pt-4">
+                        <div className="text-center py-8">
+                          <Typography variant="h6" color="blue-gray" className="mb-2">
+                            Geofence Name Report
+                          </Typography>
+                          <Typography color="gray" className="mb-4">
+                            Geofence name-wise data will be displayed here.
+                          </Typography>
+                          <Typography variant="small" color="gray">
+                            Content coming soon...
+                          </Typography>
+                        </div>
+                      </TabPanel>
+
+                      <TabPanel value="entry-date" className="p-0 pt-4">
+                        <div className="text-center py-8">
+                          <Typography variant="h6" color="blue-gray" className="mb-2">
+                            Entry Date Report
+                          </Typography>
+                          <Typography color="gray" className="mb-4">
+                            Entry date-wise geofence data will be displayed here.
+                          </Typography>
+                          <Typography variant="small" color="gray">
+                            Content coming soon...
+                          </Typography>
+                        </div>
+                      </TabPanel>
+
+                      <TabPanel value="entry-time" className="p-0 pt-4">
+                        <div className="text-center py-8">
+                          <Typography variant="h6" color="blue-gray" className="mb-2">
+                            Entry Time Report
+                          </Typography>
+                          <Typography color="gray" className="mb-4">
+                            Entry time-wise geofence data will be displayed here.
+                          </Typography>
+                          <Typography variant="small" color="gray">
+                            Content coming soon...
+                          </Typography>
+                        </div>
+                      </TabPanel>
+
+                      <TabPanel value="exit-date" className="p-0 pt-4">
+                        <div className="text-center py-8">
+                          <Typography variant="h6" color="blue-gray" className="mb-2">
+                            Exit Date Report
+                          </Typography>
+                          <Typography color="gray" className="mb-4">
+                            Exit date-wise geofence data will be displayed here.
+                          </Typography>
+                          <Typography variant="small" color="gray">
+                            Content coming soon...
+                          </Typography>
+                        </div>
+                      </TabPanel>
+
+                      <TabPanel value="exit-time" className="p-0 pt-4">
+                        <div className="text-center py-8">
+                          <Typography variant="h6" color="blue-gray" className="mb-2">
+                            Exit Time Report
+                          </Typography>
+                          <Typography color="gray" className="mb-4">
+                            Exit time-wise geofence data will be displayed here.
+                          </Typography>
+                          <Typography variant="small" color="gray">
+                            Content coming soon...
+                          </Typography>
+                        </div>
+                      </TabPanel>
+
+                      <TabPanel value="stop-duration" className="p-0 pt-4">
+                        <div className="text-center py-8">
+                          <Typography variant="h6" color="blue-gray" className="mb-2">
+                            Stop Duration Report
+                          </Typography>
+                          <Typography color="gray" className="mb-4">
+                            Stop duration-wise geofence data will be displayed here.
+                          </Typography>
+                          <Typography variant="small" color="gray">
+                            Content coming soon...
+                          </Typography>
+                        </div>
+                      </TabPanel>
+                    </TabsBody>
+                  </Tabs>
                 </div>
               </TabPanel>
 
