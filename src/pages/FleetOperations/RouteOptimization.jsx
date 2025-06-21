@@ -19,7 +19,7 @@ const containerStyle = {
 
 const defaultCenter = { lat: 20.5937, lng: 78.9629 };
 
-// ----- HELPER FUNCTION -----
+// ----- HELPER FUNCTIONS -----
 // Create a circular polygon for given center and radius (in km).
 const createCircle = (center, radiusInKm, numPoints = 64) => {
     if (
@@ -56,6 +56,13 @@ const createCircle = (center, radiusInKm, numPoints = 64) => {
         }
         return points;
     }
+};
+
+// Helper function to get geofence name
+const getGeofenceName = (geofence) => {
+    if (!geofence) return "Unknown";
+    if (typeof geofence === 'string') return geofence;
+    return geofence.name || geofence.group_name || "Unnamed Geofence";
 };
 
 export default function RouteOptimization() {
@@ -416,7 +423,7 @@ export default function RouteOptimization() {
                         <tbody>
                             {routes.length === 0 ? (
                                 <tr>
-                                    <td colSpan="5" className="p-3 text-center">
+                                    <td colSpan="4" className="p-3 text-center">
                                         No routes available
                                     </td>
                                 </tr>
@@ -425,13 +432,13 @@ export default function RouteOptimization() {
                                     <tr key={idx} className={idx % 2 === 1 ? "bg-blue-gray-50/50" : ""}>
                                         <td className="p-3">{route.name}</td>
                                         <td className="p-3">
-                                            {route.source
-                                                ? route.source.name
+                                            {route.source && typeof route.source === 'object'
+                                                ? route.source.name || route.source.group_name || "Unnamed Source"
                                                 : getGeofenceName(route.source)}
                                         </td>
                                         <td className="p-3">
-                                            {route.destination
-                                                ? route.destination.name
+                                            {route.destination && typeof route.destination === 'object'
+                                                ? route.destination.name || route.destination.group_name || "Unnamed Destination"
                                                 : getGeofenceName(route.destination)}
                                         </td>
                                         <td className="p-3">
