@@ -5,8 +5,7 @@ export default function MapView({ vehicles = [], drivers = [], mapRef, activeTab
   const driverLocations = drivers;
   const vehicleMarkersRef = useRef(new Map());
   const driverMarkersRef = useRef(new Map());
-  
-  // State to store delay history for each vehicle
+    // State to store delay history for each vehicle
   const [delayHistory, setDelayHistory] = useState({});
 
   // Function to send delay reason for driver
@@ -15,9 +14,8 @@ export default function MapView({ vehicles = [], drivers = [], mapRef, activeTab
       alert("Please select a delay reason");
       return;
     }
-    
-    try {
-      // Try the new API endpoint first
+      try {
+      // Try the new API endpoint first (404 expected until deployed)
       const response = await fetch("https://api.veyza.in/veyza-api/v0/vehicle/report-delay", {
         method: "POST",
         headers: { 
@@ -30,18 +28,20 @@ export default function MapView({ vehicles = [], drivers = [], mapRef, activeTab
           timestamp: new Date().toISOString()
         })
       });      if (response.ok) {
-        const result = await response.json();
-        // Update local delay history
+        const result = await response.json();        // Update local delay history
         const newReport = {
           reason: delayReason,
           timestamp: new Date().toISOString(),
           id: Date.now()
-        };        setDelayHistory(prev => ({
-          ...prev,
-          [vehicleNumber]: [...(prev[vehicleNumber] || []), newReport]
-        }));
-        alert(`Delay reason "${delayReason}" successfully reported for vehicle ${vehicleNumber}\n\nTip: Close and reopen this card to see the updated delay history.`);
-        console.log("Delay report submitted:", result);
+        };        setDelayHistory(prev => {
+          const updated = {
+            ...prev,
+            [vehicleNumber]: [...(prev[vehicleNumber] || []), newReport]
+          };
+          // Refresh InfoWindow content after state update with the new data
+          setTimeout(() => refreshInfoWindow(vehicleNumber, updated), 100);
+          return updated;        });
+        alert(`Delay reason "${delayReason}" successfully reported for vehicle ${vehicleNumber}`);
       } else if (response.status === 404) {
         // Fallback: If route doesn't exist yet, log locally and notify user
         const newReport = {
@@ -49,24 +49,18 @@ export default function MapView({ vehicles = [], drivers = [], mapRef, activeTab
           timestamp: new Date().toISOString(),
           id: Date.now(),
           local: true
-        };
-        setDelayHistory(prev => ({
-          ...prev,
-          [vehicleNumber]: [...(prev[vehicleNumber] || []), newReport]
-        }));
-        console.log("API endpoint not deployed yet. Logging delay report locally:");
-        console.log({
-          vehicleNumber,
-          delayReason,
-          timestamp: new Date().toISOString(),
-          note: "This will be sent to server once the API is deployed"
-        });
-        alert(`Delay reason "${delayReason}" recorded for vehicle ${vehicleNumber}\n(Note: API will be deployed soon for full functionality)\n\nTip: Close and reopen this card to see the updated delay history.`);
+        };        setDelayHistory(prev => {
+          const updated = {
+            ...prev,
+            [vehicleNumber]: [...(prev[vehicleNumber] || []), newReport]
+          };
+          // Refresh InfoWindow content after state update with the new data
+          setTimeout(() => refreshInfoWindow(vehicleNumber, updated), 100);
+          return updated;        });
+        alert(`✅ Delay reason "${delayReason}" recorded for vehicle ${vehicleNumber}\n📝 Note: Stored locally until API is deployed\n🔄 Check the "See Delay Reasons" section below!`);
       } else {
         throw new Error(`Server error: ${response.status}`);
-      }
-    } catch (error) {
-      console.error("Error reporting delay:", error);
+      }    } catch (error) {
       // Fallback for network errors - still save locally
       const newReport = {
         reason: delayReason,
@@ -74,31 +68,127 @@ export default function MapView({ vehicles = [], drivers = [], mapRef, activeTab
         id: Date.now(),
         local: true,
         error: error.message
-      };
-      setDelayHistory(prev => ({
-        ...prev,
-        [vehicleNumber]: [...(prev[vehicleNumber] || []), newReport]
-      }));
-      console.log("Fallback: Logging delay report locally:");
-      console.log({
-        vehicleNumber,
-        delayReason,
-        timestamp: new Date().toISOString(),
-        error: error.message
-      });
-      alert(`Delay reason "${delayReason}" recorded locally for vehicle ${vehicleNumber}\nAPI connection will be established soon.\n\nTip: Close and reopen this card to see the updated delay history.`);
+      };      setDelayHistory(prev => {
+        const updated = {
+          ...prev,
+          [vehicleNumber]: [...(prev[vehicleNumber] || []), newReport]
+        };
+        // Refresh InfoWindow content after state update with the new data
+        setTimeout(() => refreshInfoWindow(vehicleNumber, updated), 100);
+        return updated;      });
+      alert(`Delay reason "${delayReason}" recorded locally for vehicle ${vehicleNumber}\nAPI connection will be established soon.`);
     }
-  };
+  };  // Function to refresh InfoWindow content with updated delay history
+  const refreshInfoWindow = (vehicleNumber, updatedDelayHistory = null) => {
+    // Use provided delay history or current state
+    const currentDelayHistory = updatedDelayHistory || delayHistory;
+    
+    const markerData = vehicleMarkersRef.current.get(vehicleNumber);
+    if (!markerData) {
+      return;
+    }
 
+    const { infoWindow } = markerData;
+    const vehicleLocation = vehicleLocations.find(v => v.vehicleNumber === vehicleNumber);
+    if (!vehicleLocation) {
+      return;
+    }    const lat = parseFloat(vehicleLocation.latitude);
+    const lng = parseFloat(vehicleLocation.longitude);
+    const lastPacketTime = new Date(vehicleLocation.lastPacketReceivedAt).toLocaleString();
+    const vehicleDelayHistory = currentDelayHistory[vehicleNumber] || [];
+
+    // Generate updated InfoWindow content
+    const updatedContent = `
+      <div style="min-width: 300px; max-width: 400px;">
+        <div style="margin-bottom: 12px;">
+          <strong>Vehicle:</strong> ${vehicleLocation.vehicleNumber}<br>
+          <strong>Status:</strong> ${vehicleLocation.status || "Unknown"}<br>          <strong>Address:</strong> ${vehicleLocation.location || "Location not available"}<br>
+          <strong>Latitude:</strong> ${lat}<br>
+          <strong>Longitude:</strong> ${lng}<br>
+          <strong>Last Updated:</strong> ${lastPacketTime}<br>
+          <small style="color: #10b981; font-weight: bold;">🔄 Updated: ${new Date().toLocaleTimeString()}</small>
+        </div>
+        <div style="border-top: 1px solid #e5e7eb; padding-top: 12px;">
+          <div style="font-weight: bold; margin-bottom: 8px; color: #1f2937;">
+            🚨 Driver Delay Reason
+          </div>
+          <select 
+            id="delay-reason-${vehicleLocation.vehicleNumber}" 
+            style="width: 100%; padding: 8px; border: 1px solid #d1d5db; border-radius: 4px; font-family: inherit; font-size: 14px; background-color: white;"
+          >
+            <option value="">Select delay reason...</option>
+            <option value="Mechanical issue">Mechanical issue</option>
+            <option value="Electrical issue">Electrical issue</option>
+            <option value="Tyre Puncture">Tyre Puncture</option>
+            <option value="Driver At Home">Driver At Home</option>
+            <option value="Driver on Rest">Driver on Rest</option>
+            <option value="Accident">Accident</option>
+            <option value="Waiting for fuel">Waiting for fuel</option>
+            <option value="Waiting for load">Waiting for load</option>
+            <option value="Waiting for unload">Waiting for unload</option>
+            <option value="Waiting for loading Documents">Waiting for loading Documents</option>
+            <option value="Waiting for POD">Waiting for POD</option>
+            <option value="RTO">RTO</option>
+            <option value="Police Station">Police Station</option>
+            <option value="Driver Left">Driver Left</option>
+            <option value="Waiting for fuel theft">Waiting for fuel theft</option>
+            <option value="Driver Waiting for Payment">Driver Waiting for Payment</option>
+            <option value="Other">Other</option>
+          </select>
+          <div style="margin-top: 8px; text-align: right;">
+            <button 
+              onclick="sendDelayReason('${vehicleLocation.vehicleNumber}')"
+              style="background-color: #dc2626; color: white; padding: 6px 12px; border: none; border-radius: 4px; cursor: pointer; font-size: 14px; font-weight: 500;"
+              onmouseover="this.style.backgroundColor='#b91c1c'"
+              onmouseout="this.style.backgroundColor='#dc2626'"
+            >
+              Report Delay
+            </button>
+          </div>
+        </div>
+        
+        <!-- Collapsible Delay History Section -->
+        <div style="border-top: 1px solid #e5e7eb; margin-top: 12px; padding-top: 12px;">
+          <div 
+            onclick="toggleDelayHistory('${vehicleLocation.vehicleNumber}')"
+            style="cursor: pointer; font-weight: bold; color: #1f2937; display: flex; align-items: center; gap: 8px; margin-bottom: 8px;"
+          >
+            <span id="delay-history-icon-${vehicleLocation.vehicleNumber}">▶️</span>
+            📋 See Delay Reasons ${vehicleDelayHistory.length > 0 ? `(${vehicleDelayHistory.length})` : ''}
+          </div>
+          <div 
+            id="delay-history-content-${vehicleLocation.vehicleNumber}" 
+            style="display: none; max-height: 200px; overflow-y: auto; background-color: #f9fafb; border-radius: 4px; padding: 8px;"
+          >
+            ${vehicleDelayHistory.length > 0 ? 
+              vehicleDelayHistory.map(report => `
+                <div style="margin-bottom: 8px; padding: 8px; background-color: white; border-radius: 4px; border-left: 3px solid ${report.local ? '#f59e0b' : '#10b981'};">
+                  <div style="font-weight: 500; color: #1f2937;">
+                    ${report.reason}
+                    ${report.local ? ' <span style="color: #f59e0b; font-size: 12px;">(Local)</span>' : ''}
+                  </div>
+                  <div style="font-size: 12px; color: #6b7280; margin-top: 4px;">
+                    ${new Date(report.timestamp).toLocaleString()}
+                  </div>
+                </div>
+              `).join('') 
+              : 
+              '<div style="text-align: center; color: #6b7280; font-style: italic; padding: 16px;">No delay reasons reported yet</div>'
+            }
+          </div>
+        </div>
+      </div>    `;
+
+    // Update the InfoWindow content
+    infoWindow.setContent(updatedContent);
+  };
   useEffect(() => {
     if (!window.google) {
-      console.error("Google Maps API is not loaded");
       return;
     }
 
     const mapContainer = document.getElementById("map-container");
     if (!mapContainer) {
-      console.error('Map container with id "map-container" not found.');
       return;
     }
 
