@@ -5,8 +5,46 @@ export default function MapView({ vehicles = [], drivers = [], mapRef, activeTab
   const driverLocations = drivers;
   const vehicleMarkersRef = useRef(new Map());
   const driverMarkersRef = useRef(new Map());
-    // State to store delay history for each vehicle
+  // State to store delay history for each vehicle
   const [delayHistory, setDelayHistory] = useState({});
+
+  // Fetch delay reports from database on component mount
+  useEffect(() => {
+    const fetchDelayReports = async () => {
+      try {
+        const response = await fetch("https://api.veyza.in/veyza-api/v0/vehicle-delay-reports", {
+          headers: {
+            "Authorization": `Bearer ${localStorage.getItem("authToken")}`
+          }
+        });
+        
+        if (response.ok) {
+          const result = await response.json();
+          if (result.success) {
+            // Group delay reports by vehicle number
+            const groupedReports = result.data.reduce((acc, report) => {
+              if (!acc[report.vehicleNumber]) {
+                acc[report.vehicleNumber] = [];
+              }
+              acc[report.vehicleNumber].push({
+                reason: report.delayReason,
+                timestamp: report.reportedAt,
+                id: report._id,
+                resolved: report.resolved
+              });
+              return acc;
+            }, {});
+            setDelayHistory(groupedReports);
+          }
+        }
+      } catch (error) {
+        console.log("Could not fetch delay reports:", error.message);
+        // Silently fail, will work with empty state
+      }
+    };
+
+    fetchDelayReports();
+  }, []);
 
   // Function to send delay reason for driver
   const sendDelayReasonToDriver = async (vehicleNumber, delayReason) => {
@@ -14,9 +52,10 @@ export default function MapView({ vehicles = [], drivers = [], mapRef, activeTab
       alert("Please select a delay reason");
       return;
     }
-      try {
-      // Try the new API endpoint first (404 expected until deployed)
-      const response = await fetch("https://api.veyza.in/veyza-api/v0/vehicle/report-delay", {
+
+    try {
+      // Use the new database API endpoint
+      const response = await fetch("https://api.veyza.in/veyza-api/v0/vehicle-delay-reports", {
         method: "POST",
         headers: { 
           "Content-Type": "application/json",
@@ -24,61 +63,50 @@ export default function MapView({ vehicles = [], drivers = [], mapRef, activeTab
         },
         body: JSON.stringify({ 
           vehicleNumber, 
-          delayReason, 
-          timestamp: new Date().toISOString()
+          delayReason,
+          location: {
+            // Try to get current location from vehicle data
+            latitude: vehicleLocations.find(v => v.vehicleNumber === vehicleNumber)?.latitude,
+            longitude: vehicleLocations.find(v => v.vehicleNumber === vehicleNumber)?.longitude,
+            address: vehicleLocations.find(v => v.vehicleNumber === vehicleNumber)?.location
+          }
         })
-      });      if (response.ok) {
-        const result = await response.json();        // Update local delay history
-        const newReport = {
-          reason: delayReason,
-          timestamp: new Date().toISOString(),
-          id: Date.now()
-        };        setDelayHistory(prev => {
-          const updated = {
-            ...prev,
-            [vehicleNumber]: [...(prev[vehicleNumber] || []), newReport]
+      });
+
+      if (response.ok) {
+        const result = await response.json();
+        if (result.success) {
+          // Update local delay history with the new report from database
+          const newReport = {
+            reason: result.data.delayReason,
+            timestamp: result.data.reportedAt,
+            id: result.data._id,
+            resolved: result.data.resolved
           };
-          // Refresh InfoWindow content after state update with the new data
-          setTimeout(() => refreshInfoWindow(vehicleNumber, updated), 100);
-          return updated;        });
-        alert(`Delay reason "${delayReason}" successfully reported for vehicle ${vehicleNumber}`);
-      } else if (response.status === 404) {
-        // Fallback: If route doesn't exist yet, log locally and notify user
-        const newReport = {
-          reason: delayReason,
-          timestamp: new Date().toISOString(),
-          id: Date.now(),
-          local: true
-        };        setDelayHistory(prev => {
-          const updated = {
-            ...prev,
-            [vehicleNumber]: [...(prev[vehicleNumber] || []), newReport]
-          };
-          // Refresh InfoWindow content after state update with the new data
-          setTimeout(() => refreshInfoWindow(vehicleNumber, updated), 100);
-          return updated;        });
-        alert(`✅ Delay reason "${delayReason}" recorded for vehicle ${vehicleNumber}\n📝 Note: Stored locally until API is deployed\n🔄 Check the "See Delay Reasons" section below!`);
+
+          setDelayHistory(prev => {
+            const updated = {
+              ...prev,
+              [vehicleNumber]: [...(prev[vehicleNumber] || []), newReport]
+            };
+            // Refresh InfoWindow content after state update with the new data
+            setTimeout(() => refreshInfoWindow(vehicleNumber, updated), 100);
+            return updated;
+          });
+          
+          alert(`✅ Delay reason "${delayReason}" successfully reported for vehicle ${vehicleNumber}`);
+        } else {
+          throw new Error(result.message || "Failed to save delay report");
+        }
       } else {
         throw new Error(`Server error: ${response.status}`);
-      }    } catch (error) {
-      // Fallback for network errors - still save locally
-      const newReport = {
-        reason: delayReason,
-        timestamp: new Date().toISOString(),
-        id: Date.now(),
-        local: true,
-        error: error.message
-      };      setDelayHistory(prev => {
-        const updated = {
-          ...prev,
-          [vehicleNumber]: [...(prev[vehicleNumber] || []), newReport]
-        };
-        // Refresh InfoWindow content after state update with the new data
-        setTimeout(() => refreshInfoWindow(vehicleNumber, updated), 100);
-        return updated;      });
-      alert(`Delay reason "${delayReason}" recorded locally for vehicle ${vehicleNumber}\nAPI connection will be established soon.`);
+      }
+    } catch (error) {
+      console.error("Error reporting delay:", error);
+      alert(`❌ Failed to report delay: ${error.message}\nPlease try again.`);
     }
-  };  // Function to refresh InfoWindow content with updated delay history
+  };
+  // Function to refresh InfoWindow content with updated delay history
   const refreshInfoWindow = (vehicleNumber, updatedDelayHistory = null) => {
     // Use provided delay history or current state
     const currentDelayHistory = updatedDelayHistory || delayHistory;
@@ -157,15 +185,14 @@ export default function MapView({ vehicles = [], drivers = [], mapRef, activeTab
             📋 See Delay Reasons ${vehicleDelayHistory.length > 0 ? `(${vehicleDelayHistory.length})` : ''}
           </div>
           <div 
-            id="delay-history-content-${vehicleLocation.vehicleNumber}" 
-            style="display: none; max-height: 200px; overflow-y: auto; background-color: #f9fafb; border-radius: 4px; padding: 8px;"
+            id="delay-history-content-${vehicleLocation.vehicleNumber}"            style="display: none; max-height: 200px; overflow-y: auto; background-color: #f9fafb; border-radius: 4px; padding: 8px;"
           >
             ${vehicleDelayHistory.length > 0 ? 
               vehicleDelayHistory.map(report => `
-                <div style="margin-bottom: 8px; padding: 8px; background-color: white; border-radius: 4px; border-left: 3px solid ${report.local ? '#f59e0b' : '#10b981'};">
+                <div style="margin-bottom: 8px; padding: 8px; background-color: white; border-radius: 4px; border-left: 3px solid ${report.resolved ? '#10b981' : '#f59e0b'};">
                   <div style="font-weight: 500; color: #1f2937;">
                     ${report.reason}
-                    ${report.local ? ' <span style="color: #f59e0b; font-size: 12px;">(Local)</span>' : ''}
+                    ${report.resolved ? ' <span style="color: #10b981; font-size: 12px;">(Resolved)</span>' : ' <span style="color: #f59e0b; font-size: 12px;">(Active)</span>'}
                   </div>
                   <div style="font-size: 12px; color: #6b7280; margin-top: 4px;">
                     ${new Date(report.timestamp).toLocaleString()}
@@ -288,13 +315,12 @@ export default function MapView({ vehicles = [], drivers = [], mapRef, activeTab
               <div 
                 id="delay-history-content-${location.vehicleNumber}" 
                 style="display: none; max-height: 200px; overflow-y: auto; background-color: #f9fafb; border-radius: 4px; padding: 8px;"
-              >
-                ${vehicleDelayHistory.length > 0 ? 
+              >                ${vehicleDelayHistory.length > 0 ? 
                   vehicleDelayHistory.map(report => `
-                    <div style="margin-bottom: 8px; padding: 8px; background-color: white; border-radius: 4px; border-left: 3px solid ${report.local ? '#f59e0b' : '#10b981'};">
+                    <div style="margin-bottom: 8px; padding: 8px; background-color: white; border-radius: 4px; border-left: 3px solid ${report.resolved ? '#10b981' : '#f59e0b'};">
                       <div style="font-weight: 500; color: #1f2937;">
                         ${report.reason}
-                        ${report.local ? ' <span style="color: #f59e0b; font-size: 12px;">(Local)</span>' : ''}
+                        ${report.resolved ? ' <span style="color: #10b981; font-size: 12px;">(Resolved)</span>' : ' <span style="color: #f59e0b; font-size: 12px;">(Active)</span>'}
                       </div>
                       <div style="font-size: 12px; color: #6b7280; margin-top: 4px;">
                         ${new Date(report.timestamp).toLocaleString()}
@@ -307,11 +333,11 @@ export default function MapView({ vehicles = [], drivers = [], mapRef, activeTab
               </div>
             </div>
           </div>
-        `;
-
-        const infoWindow = new window.google.maps.InfoWindow({
+        `;        const infoWindow = new window.google.maps.InfoWindow({
           content: infoWindowContent,
-        });        // Make sendDelayReason function globally available for this InfoWindow
+        });
+
+        // Make sendDelayReason function globally available for this InfoWindow
         window.sendDelayReason = (vehicleNumber) => {
           const dropdown = document.getElementById(`delay-reason-${vehicleNumber}`);
           if (dropdown) {
@@ -395,8 +421,7 @@ export default function MapView({ vehicles = [], drivers = [], mapRef, activeTab
       // Notify parent component that driver markers are ready
       if (onDriverMarkerReady) {
         onDriverMarkerReady(driverMarkersRef.current);
-      }
-    }
+      }    }
   }, [vehicleLocations, driverLocations, mapRef, activeTab, onVehicleMarkerReady, onDriverMarkerReady]);
 
   return <div id="map-container" style={{ height: "100vh", width: "100%" }}></div>;
