@@ -1,4 +1,4 @@
-import React, { Fragment, useEffect, useState } from "react";
+import React, { Fragment, useEffect, useState, useCallback } from "react";
 import {
   Button,
   Input,
@@ -6,8 +6,17 @@ import {
   DialogHeader,
   DialogBody,
   DialogFooter,
+  Tabs,
+  TabsHeader,
+  Tab,
+  Typography,
+  Card,
+  CardBody,
+  CardHeader,
+  Select,
+  Option,
 } from "@material-tailwind/react";
-import { GoogleMap, Polygon, InfoWindow } from "@react-google-maps/api";
+import { GoogleMap, Polygon, InfoWindow, Marker } from "@react-google-maps/api";
 import { useNavigate } from "react-router-dom";
 
 const containerStyle = {
@@ -55,9 +64,81 @@ const createCircle = (center, radiusInKm, numPoints = 64) => {
   }
 };
 
-export default function GeofenceScreenGoogleMaps() {
+// Function to check if a point is inside a circle
+const isPointInGeofence = (vehicleLat, vehicleLng, geofenceLat, geofenceLng, radiusKm) => {
+  const R = 6371; // Earth's radius in km
+  const dLat = ((geofenceLat - vehicleLat) * Math.PI) / 180;
+  const dLng = ((geofenceLng - vehicleLng) * Math.PI) / 180;
+  const a =
+    Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+    Math.cos((vehicleLat * Math.PI) / 180) *
+      Math.cos((geofenceLat * Math.PI) / 180) *
+      Math.sin(dLng / 2) *
+      Math.sin(dLng / 2);
+  const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+  const distance = R * c;
+  return distance <= radiusKm;
+};
+
+// Function to get vehicle icon based on status
+const getVehicleIcon = (status, isInGeofence = false) => {
+  const statusLower = status?.trim().toLowerCase();
+  let color = "gray";
+  
+  switch (statusLower) {
+    case "running":
+      color = isInGeofence ? "lime" : "green";
+      break;
+    case "parked":
+      color = isInGeofence ? "pink" : "red";
+      break;
+    case "idle":
+      color = isInGeofence ? "yellow" : "orange";
+      break;
+    default:
+      color = isInGeofence ? "lightblue" : "gray";
+  }
+
+  return {
+    url: "data:image/svg+xml;charset=UTF-8," + encodeURIComponent(
+      `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="${color}" stroke="black" stroke-width="1"><circle cx="12" cy="12" r="8"/></svg>`
+    ),
+    scaledSize: new window.google.maps.Size(24, 24),
+  };
+};
+
+// Function to calculate stop duration
+const calculateDuration = (entryTime, exitTime) => {
+  if (!entryTime || !exitTime) return "N/A";
+  const diffMs = new Date(exitTime) - new Date(entryTime);
+  const diffHrs = Math.floor(diffMs / (1000 * 60 * 60));
+  const diffMins = Math.floor((diffMs % (1000 * 60 * 60)) / (1000 * 60));
+  const diffSecs = Math.floor((diffMs % (1000 * 60)) / 1000);
+  return `${diffHrs}h ${diffMins}m ${diffSecs}s`;
+};
+
+// Function to format date
+const formatDate = (date) => {
+  return date.toLocaleDateString('en-GB'); // DD/MM/YYYY format
+};
+
+// Function to format time
+const formatTime = (date) => {
+  return date.toLocaleTimeString('en-GB', { 
+    hour12: false, 
+    hour: '2-digit', 
+    minute: '2-digit', 
+    second: '2-digit' 
+  });
+};
+
+export default function GeofenceTrackingSystem() {
   const [geofencesData, setGeofencesData] = useState([]);
+  const [vehicles, setVehicles] = useState([]);
+  const [geofenceEvents, setGeofenceEvents] = useState([]);
+  const [vehicleGeofenceStatus, setVehicleGeofenceStatus] = useState(new Map());
   const [selectedInfo, setSelectedInfo] = useState(null);
+  const [selectedVehicleInfo, setSelectedVehicleInfo] = useState(null);
   const [openCreateModal, setOpenCreateModal] = useState(false);
   const [newGeofenceName, setNewGeofenceName] = useState("");
   const [newGeofenceLatitude, setNewGeofenceLatitude] = useState("");
@@ -65,8 +146,213 @@ export default function GeofenceScreenGoogleMaps() {
   const [newGeofenceRadius, setNewGeofenceRadius] = useState("");
   const [mapRef, setMapRef] = useState(null);
   const [searchTerm, setSearchTerm] = useState("");
+  const [activeTab, setActiveTab] = useState("geofences");
+  const [loadingVehicles, setLoadingVehicles] = useState(true);
+  const [vehicleFilter, setVehicleFilter] = useState("all");
+  const [eventFilter, setEventFilter] = useState("all");
   const navigate = useNavigate();
 
+  // Enhanced geofence event handler
+  const handleGeofenceEvent = useCallback((vehicleNumber, geofenceName, geofenceId, eventType, timestamp) => {
+    const eventData = {
+      vehicleNumber,
+      geofenceName,
+      geofenceId,
+      eventType, // 'entry' or 'exit'
+      timestamp,
+      entryDate: eventType === 'entry' ? formatDate(timestamp) : null,
+      entryTime: eventType === 'entry' ? formatTime(timestamp) : null,
+      exitDate: eventType === 'exit' ? formatDate(timestamp) : null,
+      exitTime: eventType === 'exit' ? formatTime(timestamp) : null,
+    };
+
+    // Log the event data (you can replace this with API call to save to database)
+    console.log('Geofence Event:', eventData);
+    
+    // You can also send this data to your backend API
+    // sendGeofenceEventToAPI(eventData);
+    
+    return eventData;
+  }, []);
+
+  // Function to send geofence event to API (implement as needed)
+  const sendGeofenceEventToAPI = async (eventData) => {
+    try {
+      const token = localStorage.getItem("authToken");
+      const response = await fetch(
+        `https://api.veyza.in/veyza-api/v0/geofence-events`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify(eventData),
+        }
+      );
+      
+      if (!response.ok) {
+        throw new Error("Failed to save geofence event");
+      }
+      
+      console.log("Geofence event saved successfully");
+    } catch (error) {
+      console.error("Error saving geofence event:", error);
+    }
+  };
+
+  // Fix: Avoid infinite update loop by using functional updates and removing vehicleGeofenceStatus from checkGeofenceStatus dependencies.
+  const checkGeofenceStatus = useCallback(() => {
+    setVehicleGeofenceStatus(prevStatus => {
+      const newStatus = new Map(prevStatus);
+      const currentTime = new Date();
+      let eventsToAdd = [];
+      let eventsToUpdate = [];
+
+      vehicles.forEach(vehicle => {
+        if (!vehicle.latitude || !vehicle.longitude) return;
+        const vehicleLat = parseFloat(vehicle.latitude);
+        const vehicleLng = parseFloat(vehicle.longitude);
+        if (isNaN(vehicleLat) || isNaN(vehicleLng)) return;
+
+        geofencesData.forEach(geofence => {
+          const radiusKm = geofence.distance_unit === "m" ? geofence.radius / 1000 : geofence.radius;
+          const isInside = isPointInGeofence(vehicleLat, vehicleLng, geofence.lat, geofence.lng, radiusKm);
+
+          const statusKey = `${vehicle.vehicleNumber}-${geofence._id}`;
+          const previousStatus = prevStatus.get(statusKey);
+
+          if (isInside && (!previousStatus || !previousStatus.isInside)) {
+            // Vehicle entered geofence
+            const entryEventData = handleGeofenceEvent(
+              vehicle.vehicleNumber,
+              geofence.name,
+              geofence._id,
+              'entry',
+              currentTime
+            );
+            const entryEvent = {
+              id: Date.now() + Math.random(),
+              vehicleNumber: vehicle.vehicleNumber,
+              geofenceName: geofence.name,
+              geofenceId: geofence._id,
+              entryDate: entryEventData.entryDate,
+              entryTime: entryEventData.entryTime,
+              exitDate: null,
+              exitTime: null,
+              stopDuration: null,
+              status: 'active'
+            };
+            eventsToAdd.push(entryEvent);
+            newStatus.set(statusKey, {
+              isInside: true,
+              entryTime: currentTime,
+              eventId: entryEvent.id
+            });
+          } else if (!isInside && previousStatus?.isInside) {
+            // Vehicle exited geofence
+            const exitEventData = handleGeofenceEvent(
+              vehicle.vehicleNumber,
+              geofence.name,
+              geofence._id,
+              'exit',
+              currentTime
+            );
+            const duration = calculateDuration(previousStatus.entryTime, currentTime);
+            eventsToUpdate.push({
+              eventId: previousStatus.eventId,
+              exitDate: exitEventData.exitDate,
+              exitTime: exitEventData.exitTime,
+              stopDuration: duration
+            });
+            newStatus.set(statusKey, { isInside: false, entryTime: null, eventId: null });
+          } else if (isInside && previousStatus?.isInside) {
+            newStatus.set(statusKey, previousStatus);
+          }
+        });
+      });
+
+      // Batch update geofenceEvents only once
+      if (eventsToAdd.length > 0 || eventsToUpdate.length > 0) {
+        setGeofenceEvents(prevEvents => {
+          let updatedEvents = prevEvents;
+          if (eventsToAdd.length > 0) {
+            updatedEvents = [...updatedEvents, ...eventsToAdd];
+          }
+          if (eventsToUpdate.length > 0) {
+            updatedEvents = updatedEvents.map(event => {
+              const update = eventsToUpdate.find(eu => eu.eventId === event.id);
+              if (update) {
+                return {
+                  ...event,
+                  exitDate: update.exitDate,
+                  exitTime: update.exitTime,
+                  stopDuration: update.stopDuration,
+                  status: 'completed'
+                };
+              }
+              return event;
+            });
+          }
+          return updatedEvents;
+        });
+      }
+
+      return newStatus;
+    });
+  // Remove vehicleGeofenceStatus from dependency array to avoid infinite loop
+  }, [vehicles, geofencesData, handleGeofenceEvent]);
+
+  // Function to get geofence event data for export/API
+  const getGeofenceEventData = (vehicleNumber, geofenceName) => {
+    const event = geofenceEvents.find(e => 
+      e.vehicleNumber === vehicleNumber && e.geofenceName === geofenceName
+    );
+    
+    if (event) {
+      return {
+        vehicleNumber: event.vehicleNumber,
+        geofenceName: event.geofenceName,
+        entryDate: event.entryDate,
+        entryTime: event.entryTime,
+        exitDate: event.exitDate,
+        exitTime: event.exitTime,
+        stopDuration: event.stopDuration
+      };
+    }
+    return null;
+  };
+
+  // Function to export all geofence events
+  const exportGeofenceEvents = () => {
+    const eventsData = geofenceEvents.map(event => ({
+      vehicleNumber: event.vehicleNumber,
+      geofenceName: event.geofenceName,
+      entryDate: event.entryDate,
+      entryTime: event.entryTime,
+      exitDate: event.exitDate || 'Still Inside',
+      exitTime: event.exitTime || 'Still Inside',
+      stopDuration: event.stopDuration || 'Ongoing'
+    }));
+    
+    console.log('All Geofence Events:', eventsData);
+    return eventsData;
+  };
+
+  // Check if vehicle is currently in any geofence
+  const isVehicleInAnyGeofence = (vehicle) => {
+    if (!vehicle.latitude || !vehicle.longitude) return false;
+    
+    const vehicleLat = parseFloat(vehicle.latitude);
+    const vehicleLng = parseFloat(vehicle.longitude);
+    
+    return geofencesData.some(geofence => {
+      const radiusKm = geofence.distance_unit === "m" ? geofence.radius / 1000 : geofence.radius;
+      return isPointInGeofence(vehicleLat, vehicleLng, geofence.lat, geofence.lng, radiusKm);
+    });
+  };
+
+  // Fetch geofences
   useEffect(() => {
     const fetchGeofences = async () => {
       try {
@@ -91,8 +377,6 @@ export default function GeofenceScreenGoogleMaps() {
             distance_unit: gf.distance_unit,
           }));
           setGeofencesData(formatted);
-        } else {
-          console.error("API response is not an array:", geofences);
         }
       } catch (error) {
         console.error("Failed to fetch geofences:", error);
@@ -100,6 +384,35 @@ export default function GeofenceScreenGoogleMaps() {
     };
     fetchGeofences();
   }, []);
+
+  // Fetch vehicle data
+  useEffect(() => {
+    async function fetchVehicles() {
+      try {
+        const response = await fetch("https://api.veyza.in/veyza-api/v0/get-live-location", {
+          headers: { "Content-Type": "application/json" },
+        });
+        if (!response.ok) throw new Error("Failed to fetch vehicle data");
+        const data = await response.json();
+        setVehicles(data);
+      } catch (err) {
+        console.error("Error fetching vehicles:", err);
+      } finally {
+        setLoadingVehicles(false);
+      }
+    }
+    fetchVehicles();
+    // Refresh vehicle data every 30 seconds
+    const interval = setInterval(fetchVehicles, 30000);
+    return () => clearInterval(interval);
+  }, []);
+
+  // Check geofence status when vehicles or geofences change
+  useEffect(() => {
+    if (vehicles.length > 0 && geofencesData.length > 0) {
+      checkGeofenceStatus();
+    }
+  }, [vehicles, geofencesData, checkGeofenceStatus]);
 
   const handleCreateGeofence = async () => {
     if (
@@ -157,107 +470,418 @@ export default function GeofenceScreenGoogleMaps() {
     }
   };
 
-  const handleCardClick = (gf) => {
+  const handleGeofenceCardClick = (gf) => {
     if (mapRef) {
       mapRef.panTo({ lat: gf.lat, lng: gf.lng });
       mapRef.setZoom(12);
     }
   };
 
+  const handleVehicleCardClick = (vehicle) => {
+    if (mapRef && vehicle.latitude && vehicle.longitude) {
+      const lat = parseFloat(vehicle.latitude);
+      const lng = parseFloat(vehicle.longitude);
+      if (!isNaN(lat) && !isNaN(lng)) {
+        mapRef.panTo({ lat, lng });
+        mapRef.setZoom(15);
+      }
+    }
+  };
+
+  // Filter functions
   const filteredGeofences = geofencesData.filter((gf) =>
     gf.name.toLowerCase().includes(searchTerm.toLowerCase())
   );
 
+  const getFilteredVehicles = () => {
+    let filtered = vehicles;
+    
+    if (vehicleFilter !== "all") {
+      filtered = vehicles.filter((veh) => {
+        const status = veh.status?.trim().toLowerCase();
+        switch (vehicleFilter) {
+          case "running":
+            return status === "running";
+          case "stopped":
+            return status === "parked";
+          case "idle":
+            return status === "idle";
+          case "disconnected":
+            return status?.includes("no data since");
+          case "in-geofence":
+            return isVehicleInAnyGeofence(veh);
+          case "out-geofence":
+            return !isVehicleInAnyGeofence(veh);
+          default:
+            return true;
+        }
+      });
+    }
+    
+    return filtered.filter((veh) =>
+      veh.vehicleNumber?.toLowerCase().includes(searchTerm.toLowerCase())
+    );
+  };
+
+  const filteredVehicles = getFilteredVehicles();
+
+  const getFilteredEvents = () => {
+    let filtered = geofenceEvents;
+    
+    if (eventFilter !== "all") {
+      filtered = geofenceEvents.filter(event => {
+        switch (eventFilter) {
+          case "active":
+            return event.status === "active";
+          case "completed":
+            return event.status === "completed";
+          case "today":
+            const today = new Date().toDateString();
+            return event.entryDate === formatDate(new Date());
+          default:
+            return true;
+        }
+      });
+    }
+    
+    return filtered.filter(event =>
+      event.vehicleNumber?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      event.geofenceName?.toLowerCase().includes(searchTerm.toLowerCase())
+    );
+  };
+
+  const filteredEvents = getFilteredEvents();
+
+  // Vehicle status counts
+  const runningCount = vehicles.filter((veh) => veh.status?.trim().toLowerCase() === "running").length;
+  const stoppedCount = vehicles.filter((veh) => veh.status?.trim().toLowerCase() === "parked").length;
+  const idleCount = vehicles.filter((veh) => veh.status?.trim().toLowerCase() === "idle").length;
+  const inGeofenceCount = vehicles.filter(veh => isVehicleInAnyGeofence(veh)).length;
+  const outGeofenceCount = vehicles.length - inGeofenceCount;
+
   return (
     <Fragment>
       <div className="flex h-screen w-full overflow-hidden">
-        <div className="w-full md:w-1/3 lg:w-1/4 border-r p-4 overflow-y-auto">
-          <div className="flex flex-col gap-2 mb-4">
+        <div className="w-full md:w-1/3 lg:w-1/4 border-r p-2 overflow-y-auto">
+          {/* Tabs */}
+          <div className="mb-6">
+            <Tabs value={activeTab}>
+              <TabsHeader>
+                <Tab value="geofences" onClick={() => setActiveTab("geofences")}>
+                  Geofences ({geofencesData.length})
+                </Tab>
+                <Tab value="vehicles" onClick={() => setActiveTab("vehicles")}>
+                  Vehicles ({vehicles.length})
+                </Tab>
+                <Tab value="events" onClick={() => setActiveTab("events")}>
+                  Events ({geofenceEvents.length})
+                </Tab>
+              </TabsHeader>
+            </Tabs>
+          </div>
+
+          {/* Search Input */}
+          <div className="mb-6">
             <Input
               type="text"
-              placeholder="Search for Geofences"
+              placeholder={`Search for ${activeTab}`}
               className="w-full"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
             />
-            <div className="flex gap-2">
-              <Button color="blue" onClick={() => navigate("/bulk-upload-geofences")}>Bulk Upload</Button>
-              <Button color="green" onClick={() => setOpenCreateModal(true)}>Create new Geofence</Button>
-            </div>
           </div>
-          {filteredGeofences.length === 0 ? (
-            <p className="text-gray-500">No Geofences present</p>
-          ) : (
-            <div className="space-y-2">
-              {filteredGeofences.map((gf) => (
-                <div
-                  key={gf._id}
-                  className="border rounded p-2 shadow-sm hover:bg-gray-50 cursor-pointer"
-                  onClick={() => handleCardClick(gf)}
-                >
-                  <p className="font-semibold">{gf.name}</p>
-                  <p className="text-sm text-gray-600">
-                    Lat: {gf.lat}, Lng: {gf.lng}
-                  </p>
-                  <p className="text-sm text-gray-600">
-                    Radius: {gf.radius} {gf.distance_unit || "km"}
-                  </p>
-                </div>
-              ))}
+
+          {/* Export Events Button */}
+          {activeTab === "events" && (
+            <div className="mb-6">
+              <Button 
+                color="purple" 
+                size="sm" 
+                onClick={exportGeofenceEvents}
+                className="w-full"
+              >
+                Export Events Data
+              </Button>
             </div>
           )}
+
+          {/* Tab Content */}
+          <div className="space-y-8">
+            {activeTab === "geofences" ? (
+              <>
+                <div className="flex gap-2 mb-6">
+                  <Button color="blue" onClick={() => navigate("/bulk-upload-geofences")}>
+                    Bulk Upload
+                  </Button>
+                  <Button color="green" onClick={() => setOpenCreateModal(true)}>
+                    Create new Geofence
+                  </Button>
+                </div>
+                {filteredGeofences.length === 0 ? (
+                  <p className="text-gray-500">No Geofences present</p>
+                ) : (
+                  <div className="space-y-2">
+                    {filteredGeofences.map((gf) => (
+                      <div
+                        key={gf._id}
+                        className="border rounded p-2 shadow-sm hover:bg-gray-50 cursor-pointer"
+                        onClick={() => handleGeofenceCardClick(gf)}
+                      >
+                        <div className="flex flex-col gap-1">
+                          <span className="font-semibold">{gf.name}</span>
+                          <div className="flex flex-wrap gap-2 text-sm text-gray-600">
+                            <span>Lat: {gf.lat}</span>
+                            <span>Lng: {gf.lng}</span>
+                            <span>
+                              Radius: {gf.radius} {gf.distance_unit || "km"}
+                            </span>
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </>
+            ) : activeTab === "vehicles" ? (
+              <>
+                <div className="grid grid-cols-2 gap-2 mb-6 text-xs">
+                  <Button
+                    size="sm"
+                    variant={vehicleFilter === "all" ? "filled" : "outlined"}
+                    onClick={() => setVehicleFilter("all")}
+                  >
+                    All ({vehicles.length})
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant={vehicleFilter === "running" ? "filled" : "outlined"}
+                    color="green"
+                    onClick={() => setVehicleFilter("running")}
+                  >
+                    Running ({runningCount})
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant={vehicleFilter === "stopped" ? "filled" : "outlined"}
+                    color="red"
+                    onClick={() => setVehicleFilter("stopped")}
+                  >
+                    Stopped ({stoppedCount})
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant={vehicleFilter === "idle" ? "filled" : "outlined"}
+                    color="orange"
+                    onClick={() => setVehicleFilter("idle")}
+                  >
+                    Idle ({idleCount})
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant={vehicleFilter === "in-geofence" ? "filled" : "outlined"}
+                    color="blue"
+                    onClick={() => setVehicleFilter("in-geofence")}
+                  >
+                    In Zone ({inGeofenceCount})
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant={vehicleFilter === "out-geofence" ? "filled" : "outlined"}
+                    color="gray"
+                    onClick={() => setVehicleFilter("out-geofence")}
+                  >
+                    Out Zone ({outGeofenceCount})
+                  </Button>
+                </div>
+
+                {loadingVehicles ? (
+                  <Typography>Loading vehicles...</Typography>
+                ) : filteredVehicles.length === 0 ? (
+                  <p className="text-gray-500">No vehicles found</p>
+                ) : (
+                  <div className="space-y-2">
+                    {filteredVehicles.map((vehicle) => {
+                      const inGeofence = isVehicleInAnyGeofence(vehicle);
+                      return (
+                        <div
+                          key={vehicle._id}
+                          className={`border rounded p-2 shadow-sm hover:bg-gray-50 cursor-pointer ${
+                            inGeofence ? "border-blue-300 bg-blue-50" : ""
+                          }`}
+                          onClick={() => handleVehicleCardClick(vehicle)}
+                        >
+                          <div className="flex flex-col gap-1">
+                            <div className="flex justify-between items-center">
+                              <span className="font-semibold">{vehicle.vehicleNumber}</span>
+                              {inGeofence && (
+                                <span className="text-xs bg-blue-500 text-white px-1 rounded">
+                                  IN ZONE
+                                </span>
+                              )}
+                            </div>
+                            <div className="flex flex-wrap gap-2 text-sm">
+                              <span
+                                className={`font-medium ${
+                                  vehicle.status?.toLowerCase() === "running"
+                                    ? "text-green-600"
+                                    : vehicle.status?.toLowerCase() === "parked"
+                                    ? "text-red-600"
+                                    : vehicle.status?.toLowerCase() === "idle"
+                                    ? "text-orange-600"
+                                    : "text-gray-600"
+                                }`}
+                              >
+                                {vehicle.status || "Unknown"}
+                              </span>
+                              <span className="text-gray-600">
+                                {vehicle.location || "No location"}
+                              </span>
+                            </div>
+                            <span className="text-xs text-gray-400">
+                              Last: {new Date(vehicle.lastPacketReceivedAt).toLocaleString()}
+                            </span>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </>
+            ) : (
+              <>
+                <div className="mb-6">
+                  <Select
+                    label="Filter Events"
+                    value={eventFilter}
+                    onChange={(value) => setEventFilter(value)}
+                  >
+                    <Option value="all">All Events</Option>
+                    <Option value="active">Active (In Zone)</Option>
+                    <Option value="completed">Completed</Option>
+                    <Option value="today">Today's Events</Option>
+                  </Select>
+                </div>
+
+                {filteredEvents.length === 0 ? (
+                  <p className="text-gray-500">No geofence events</p>
+                ) : (
+                  <div className="space-y-2">
+                    {filteredEvents.map((event) => (
+                      <Card
+                        key={event.id}
+                        className="shadow-sm cursor-pointer"
+                        onClick={() => {
+                          // Enable mapping: center map on geofence and show vehicle info
+                          const gf = geofencesData.find(g => g._id === event.geofenceId);
+                          const veh = vehicles.find(v => v.vehicleNumber === event.vehicleNumber);
+                          if (mapRef && gf) {
+                            mapRef.panTo({ lat: gf.lat, lng: gf.lng });
+                            mapRef.setZoom(14);
+                          }
+                          if (veh) {
+                            setSelectedVehicleInfo(veh);
+                          }
+                        }}
+                      >
+                        <CardBody className="p-3">
+                          <div className="flex flex-col gap-1">
+                            <div className="flex justify-between items-center mb-1">
+                              <Typography className="font-semibold text-sm">
+                                {event.vehicleNumber}
+                              </Typography>
+                              <span
+                                className={`text-xs px-2 py-1 rounded ${
+                                  event.status === "active"
+                                    ? "bg-green-100 text-green-700"
+                                    : "bg-gray-100 text-gray-700"
+                                }`}
+                              >
+                                {event.status === "active" ? "IN ZONE" : "COMPLETED"}
+                              </span>
+                            </div>
+                            <Typography variant="small" className="text-blue-600 font-medium">
+                              {event.geofenceName}
+                            </Typography>
+                            <div className="flex flex-wrap gap-4 text-xs text-gray-600 mt-1">
+                              <span>Entry: {event.entryDate} at {event.entryTime}</span>
+                              {event.exitDate && (
+                                <span>Exit: {event.exitDate} at {event.exitTime}</span>
+                              )}
+                              {event.stopDuration && (
+                                <span>Stop Duration: {event.stopDuration}</span>
+                              )}
+                            </div>
+                          </div>
+                        </CardBody>
+                      </Card>
+                    ))}
+                  </div>
+                )}
+              </>
+            )}
+          </div>
         </div>
 
-        <div className="flex-1 relative">
+        {/* Google Map */}
+        <div className="w-full md:w-2/3 lg:w-3/4 h-full relative">
           <GoogleMap
             mapContainerStyle={containerStyle}
             center={defaultCenter}
-            zoom={6}
+            zoom={5}
             onLoad={(map) => setMapRef(map)}
           >
-            {geofencesData.map((gf) => {
-              const displayScaleFactor = 3;
-              const radiusInKm =
-                gf.distance_unit === "m" ? gf.radius / 1000 : gf.radius;
-              const displayRadiusInKm = radiusInKm * displayScaleFactor;
-              const path = createCircle({ lat: gf.lat, lng: gf.lng }, displayRadiusInKm);
+            {/* Render Geofences */}
+            {geofencesData.map((gf) => (
+              <Polygon
+                key={gf._id}
+                paths={createCircle(
+                  { lat: gf.lat, lng: gf.lng },
+                  gf.distance_unit === "m" ? gf.radius / 1000 : gf.radius
+                )}
+                options={{
+                  strokeColor: "#FF0000", // red
+                  strokeOpacity: 0.9,
+                  strokeWeight: 2,
+                  fillColor: "#FF0000",
+                  fillOpacity: 0.08,
+                }}
+              />
+            ))}
+
+            {/* Render Vehicles */}
+            {vehicles.map((vehicle) => {
+              const lat = parseFloat(vehicle.latitude);
+              const lng = parseFloat(vehicle.longitude);
+              if (isNaN(lat) || isNaN(lng)) return null;
+
+              const inGeofence = isVehicleInAnyGeofence(vehicle);
+
               return (
-                <Polygon
-                  key={gf._id}
-                  path={path}
-                  options={{
-                    strokeColor: "#FF0000",
-                    strokeOpacity: 1.0,
-                    strokeWeight: 3,
-                    fillColor: "#FF0000",
-                    fillOpacity: 0.2,
-                  }}
-                  onMouseOver={(e) =>
-                    setSelectedInfo({
-                      ...gf,
-                      position: e.latLng.toJSON(),
-                    })
-                  }
-                  onMouseOut={() => setSelectedInfo(null)}
-                  onClick={(e) =>
-                    setSelectedInfo({
-                      ...gf,
-                      position: e.latLng.toJSON(),
-                    })
-                  }
+                <Marker
+                  key={vehicle._id}
+                  position={{ lat, lng }}
+                  icon={getVehicleIcon(vehicle.status, inGeofence)}
+                  onClick={() => setSelectedVehicleInfo(vehicle)}
                 />
               );
             })}
-            {selectedInfo && (
+
+            {/* Vehicle InfoWindow */}
+            {selectedVehicleInfo && (
               <InfoWindow
-                position={selectedInfo.position}
-                onCloseClick={() => setSelectedInfo(null)}
+                position={{
+                  lat: parseFloat(selectedVehicleInfo.latitude),
+                  lng: parseFloat(selectedVehicleInfo.longitude),
+                }}
+                onCloseClick={() => setSelectedVehicleInfo(null)}
               >
                 <div>
-                  <h3>{selectedInfo.name}</h3>
-                  <p>Lat: {selectedInfo.lat}, Lng: {selectedInfo.lng}</p>
+                  <h3 className="font-semibold">{selectedVehicleInfo.vehicleNumber}</h3>
+                  <p>Status: {selectedVehicleInfo.status || "Unknown"}</p>
+                  <p>Location: {selectedVehicleInfo.location || "Unknown"}</p>
                   <p>
-                    Radius: {selectedInfo.radius} {selectedInfo.distance_unit || "km"}
+                    Last Packet:{" "}
+                    {new Date(selectedVehicleInfo.lastPacketReceivedAt).toLocaleString()}
                   </p>
                 </div>
               </InfoWindow>
@@ -266,19 +890,43 @@ export default function GeofenceScreenGoogleMaps() {
         </div>
       </div>
 
+      {/* Create Geofence Modal */}
       <Dialog open={openCreateModal} handler={setOpenCreateModal}>
         <DialogHeader>Create New Geofence</DialogHeader>
-        <DialogBody divider>
-          <div className="flex flex-col gap-4">
-            <Input label="Geofence Name" value={newGeofenceName} onChange={(e) => setNewGeofenceName(e.target.value)} />
-            <Input label="Latitude" value={newGeofenceLatitude} onChange={(e) => setNewGeofenceLatitude(e.target.value)} />
-            <Input label="Longitude" value={newGeofenceLongitude} onChange={(e) => setNewGeofenceLongitude(e.target.value)} />
-            <Input label="Radius" value={newGeofenceRadius} onChange={(e) => setNewGeofenceRadius(e.target.value)} />
+        <DialogBody>
+          <div className="space-y-4">
+            <Input
+              label="Geofence Name"
+              value={newGeofenceName}
+              onChange={(e) => setNewGeofenceName(e.target.value)}
+            />
+            <Input
+              label="Latitude"
+              type="number"
+              value={newGeofenceLatitude}
+              onChange={(e) => setNewGeofenceLatitude(e.target.value)}
+            />
+            <Input
+              label="Longitude"
+              type="number"
+              value={newGeofenceLongitude}
+              onChange={(e) => setNewGeofenceLongitude(e.target.value)}
+            />
+            <Input
+              label="Radius (in meters)"
+              type="number"
+              value={newGeofenceRadius}
+              onChange={(e) => setNewGeofenceRadius(e.target.value)}
+            />
           </div>
         </DialogBody>
         <DialogFooter>
-          <Button color="green" onClick={handleCreateGeofence}>Create</Button>
-          <Button color="red" onClick={() => setOpenCreateModal(false)}>Cancel</Button>
+          <Button variant="text" color="red" onClick={() => setOpenCreateModal(false)}>
+            Cancel
+          </Button>
+          <Button color="green" onClick={handleCreateGeofence}>
+            Save
+          </Button>
         </DialogFooter>
       </Dialog>
     </Fragment>
