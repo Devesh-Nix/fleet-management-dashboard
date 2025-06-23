@@ -325,17 +325,21 @@ export default function GeofenceTrackingSystem() {
 
   // Function to export all geofence events
   const exportGeofenceEvents = () => {
-    const eventsData = geofenceEvents.map(event => ({
-      vehicleNumber: event.vehicleNumber,
-      geofenceName: event.geofenceName,
-      entryDate: event.entryDate,
-      entryTime: event.entryTime,
-      exitDate: event.exitDate || 'Still Inside',
-      exitTime: event.exitTime || 'Still Inside',
-      stopDuration: event.stopDuration || 'Ongoing'
-    }));
-    
-    console.log('All Geofence Events:', eventsData);
+    // Only use events for the first 5 vehicles
+    const vehicleNumbers = firstFiveVehicles.map(v => v.vehicleNumber);
+    const eventsData = geofenceEvents
+      .filter(event => vehicleNumbers.includes(event.vehicleNumber))
+      .map(event => ({
+        vehicleNumber: event.vehicleNumber,
+        geofenceName: event.geofenceName,
+        entryDate: event.entryDate,
+        entryTime: event.entryTime,
+        exitDate: event.exitDate || 'Still Inside',
+        exitTime: event.exitTime || 'Still Inside',
+        stopDuration: event.stopDuration || 'Ongoing'
+      }));
+
+    console.log('All Geofence Events :', eventsData);
     return eventsData;
   };
 
@@ -493,11 +497,14 @@ export default function GeofenceTrackingSystem() {
     gf.name.toLowerCase().includes(searchTerm.toLowerCase())
   );
 
+  // Only use the first 5 vehicles for vehicles and events tabs
+  const firstFiveVehicles = vehicles.slice(0, 5);
+
+  // Helper to get filtered vehicles for each tab
   const getFilteredVehicles = () => {
-    let filtered = vehicles;
-    
+    let filtered = firstFiveVehicles;
     if (vehicleFilter !== "all") {
-      filtered = vehicles.filter((veh) => {
+      filtered = firstFiveVehicles.filter((veh) => {
         const status = veh.status?.trim().toLowerCase();
         switch (vehicleFilter) {
           case "running":
@@ -517,33 +524,42 @@ export default function GeofenceTrackingSystem() {
         }
       });
     }
-    
     return filtered.filter((veh) =>
       veh.vehicleNumber?.toLowerCase().includes(searchTerm.toLowerCase())
     );
   };
 
+  // Counts for each filter, only for first 5 vehicles
+  const allCount = firstFiveVehicles.length;
+  const runningCount = firstFiveVehicles.filter((veh) => veh.status?.trim().toLowerCase() === "running").length;
+  const stoppedCount = firstFiveVehicles.filter((veh) => veh.status?.trim().toLowerCase() === "parked").length;
+  const idleCount = firstFiveVehicles.filter((veh) => veh.status?.trim().toLowerCase() === "idle").length;
+  const inGeofenceCount = firstFiveVehicles.filter(veh => isVehicleInAnyGeofence(veh)).length;
+  const outGeofenceCount = allCount - inGeofenceCount;
+
   const filteredVehicles = getFilteredVehicles();
 
   const getFilteredEvents = () => {
-    let filtered = geofenceEvents;
-    
+    // Only use events for the first 5 vehicles
+    const vehicleNumbers = firstFiveVehicles.map(v => v.vehicleNumber);
+    let filtered = geofenceEvents.filter(event =>
+      vehicleNumbers.includes(event.vehicleNumber)
+    );
+
     if (eventFilter !== "all") {
-      filtered = geofenceEvents.filter(event => {
+      filtered = filtered.filter(event => {
         switch (eventFilter) {
           case "active":
             return event.status === "active";
           case "completed":
             return event.status === "completed";
           case "today":
-            const today = new Date().toDateString();
             return event.entryDate === formatDate(new Date());
           default:
             return true;
         }
       });
     }
-    
     return filtered.filter(event =>
       event.vehicleNumber?.toLowerCase().includes(searchTerm.toLowerCase()) ||
       event.geofenceName?.toLowerCase().includes(searchTerm.toLowerCase())
@@ -551,13 +567,6 @@ export default function GeofenceTrackingSystem() {
   };
 
   const filteredEvents = getFilteredEvents();
-
-  // Vehicle status counts
-  const runningCount = vehicles.filter((veh) => veh.status?.trim().toLowerCase() === "running").length;
-  const stoppedCount = vehicles.filter((veh) => veh.status?.trim().toLowerCase() === "parked").length;
-  const idleCount = vehicles.filter((veh) => veh.status?.trim().toLowerCase() === "idle").length;
-  const inGeofenceCount = vehicles.filter(veh => isVehicleInAnyGeofence(veh)).length;
-  const outGeofenceCount = vehicles.length - inGeofenceCount;
 
   return (
     <Fragment>
@@ -571,10 +580,10 @@ export default function GeofenceTrackingSystem() {
                   Geofences ({geofencesData.length})
                 </Tab>
                 <Tab value="vehicles" onClick={() => setActiveTab("vehicles")}>
-                  Vehicles ({vehicles.length})
+                  Vehicles ({filteredVehicles.length})
                 </Tab>
                 <Tab value="events" onClick={() => setActiveTab("events")}>
-                  Events ({geofenceEvents.length})
+                  Events ({filteredEvents.length})
                 </Tab>
               </TabsHeader>
             </Tabs>
@@ -644,13 +653,14 @@ export default function GeofenceTrackingSystem() {
               </>
             ) : activeTab === "vehicles" ? (
               <>
+                {/* Vehicle Status Filter Buttons */}
                 <div className="grid grid-cols-2 gap-2 mb-6 text-xs">
                   <Button
                     size="sm"
                     variant={vehicleFilter === "all" ? "filled" : "outlined"}
                     onClick={() => setVehicleFilter("all")}
                   >
-                    All ({vehicles.length})
+                    All ({allCount})
                   </Button>
                   <Button
                     size="sm"
@@ -694,6 +704,7 @@ export default function GeofenceTrackingSystem() {
                   </Button>
                 </div>
 
+                {/* Vehicles List */}
                 {loadingVehicles ? (
                   <Typography>Loading vehicles...</Typography>
                 ) : filteredVehicles.length === 0 ? (
@@ -762,6 +773,7 @@ export default function GeofenceTrackingSystem() {
                   </Select>
                 </div>
 
+                {/* Events List */}
                 {filteredEvents.length === 0 ? (
                   <p className="text-gray-500">No geofence events</p>
                 ) : (
@@ -849,7 +861,7 @@ export default function GeofenceTrackingSystem() {
             ))}
 
             {/* Render Vehicles */}
-            {vehicles.map((vehicle) => {
+            {vehicles.slice(0, 5).map((vehicle) => {
               const lat = parseFloat(vehicle.latitude);
               const lng = parseFloat(vehicle.longitude);
               if (isNaN(lat) || isNaN(lng)) return null;
