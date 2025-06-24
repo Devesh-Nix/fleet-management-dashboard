@@ -8,36 +8,299 @@ export default function Trips() {
   // Static column headers for all trip sections
   const columns = [
     "Vehicle No",
-    "Vendor",
+    "Driver Name",
+    "Driver Contact",
+    "Vendor", 
     "Source",
-    "Destination",
-    "Total KM",
+    "Destination", 
+    "KM", 
     "ETA",
-    "Trip Status",
+    "Schedule Departure",
+    "Actual Departure",
+    "Departure Status (Early/Delay)",
+    "Duration",
+    "Actual Arrival",
+    "Arrival Status (Early/Delay)",
+    "Duration",
+    "Trip Start Doc",
+    "POD",
+    "Delay Reason"
   ];
 
   // Sample data for different trip statuses
   const scheduledData = [
-    ["GJ16Z5115", "Vendor A", "Location A", "Location B", "120 km", "Apr 15, 2025 10:00 AM", "Scheduled"],
-    ["MH12CD7890", "Vendor C", "Location E", "Location F", "300 km", "Apr 15, 2025 02:00 PM", "Scheduled"],
+    [
+      "GJ16Z5115", 
+      "Rajesh Kumar", 
+      "+91 98765 43210", 
+      "Swift Logistics", 
+      "Mumbai", 
+      "Pune", 
+      "148 km", 
+      "Apr 25, 2025 12:30 PM", 
+      "Apr 25, 2025 10:00 AM", 
+      "-", 
+      "-", 
+      "2h 30m", 
+      "-", 
+      "-", 
+      "-", 
+      "Pending", 
+      "Pending", 
+      "-"
+    ],
+    [
+      "MH12CD7890", 
+      "Amit Sharma", 
+      "+91 87654 32109", 
+      "Express Transport", 
+      "Delhi", 
+      "Jaipur", 
+      "280 km", 
+      "Apr 25, 2025 04:00 PM", 
+      "Apr 25, 2025 02:00 PM", 
+      "-", 
+      "-", 
+      "4h 30m", 
+      "-", 
+      "-", 
+      "-", 
+      "Pending", 
+      "Pending", 
+      "-"
+    ],
+    [
+      "KA05AB1234", 
+      "Suresh Reddy", 
+      "+91 76543 21098", 
+      "Rapid Movers", 
+      "Bangalore", 
+      "Chennai", 
+      "346 km", 
+      "Apr 25, 2025 08:00 PM", 
+      "Apr 25, 2025 05:30 PM", 
+      "-", 
+      "-", 
+      "5h 45m", 
+      "-", 
+      "-", 
+      "-", 
+      "Pending", 
+      "Pending", 
+      "-"
+    ]
   ];
 
   const ongoingData = [
-    ["MH12AB3456", "Vendor B", "Location C", "Location D", "200 km", "Apr 15, 2025 12:30 PM", "In Progress"],
-    ["KA09EF1234", "Vendor D", "Location G", "Location H", "150 km", "Apr 15, 2025 03:00 PM", "In Progress"],
+    [
+      "MH12AB3456", 
+      "Vikram Singh", 
+      "+91 65432 10987", 
+      "Highway Express", 
+      "Ahmedabad", 
+      "Udaipur", 
+      "265 km", 
+      "Apr 25, 2025 03:30 PM", 
+      "Apr 25, 2025 11:00 AM", 
+      "Apr 25, 2025 11:00 AM", 
+      "On Time", 
+      "4h 30m", 
+      "-", 
+      "-", 
+      "1h 45m (Elapsed)", 
+      "Uploaded", 
+      "Pending", 
+      "-"
+    ],
+    [
+      "KA09EF1234", 
+      "Pradeep Nair", 
+      "+91 54321 09876", 
+      "City Connect", 
+      "Hyderabad", 
+      "Vijayawada", 
+      "275 km", 
+      "Apr 25, 2025 02:15 PM", 
+      "Apr 25, 2025 09:30 AM", 
+      "Apr 25, 2025 09:45 AM", 
+      "15 min Delay", 
+      "4h 30m", 
+      "-", 
+      "-", 
+      "3h 20m (Elapsed)", 
+      "Uploaded", 
+      "Pending", 
+      "Traffic Jam"
+    ],
+    [
+      "TN08GH5678", 
+      "Ravi Patel", 
+      "+91 43210 98765", 
+      "South Express", 
+      "Coimbatore", 
+      "Madurai", 
+      "214 km", 
+      "Apr 25, 2025 05:45 PM", 
+      "Apr 25, 2025 01:00 PM", 
+      "Apr 25, 2025 01:00 PM", 
+      "On Time", 
+      "3h 45m", 
+      "-", 
+      "-", 
+      "2h 15m (Elapsed)", 
+      "Uploaded", 
+      "Pending", 
+      "-"
+    ]
   ];
 
   const delayData = [
-    ["TN07GH5678", "Vendor E", "Location I", "Location J", "180 km", "Apr 15, 2025 09:00 AM", "Delayed"],
+    [
+      "TN07GH5678", 
+      "Karthik Murugan", 
+      "+91 32109 87654", 
+      "Reliable Transport", 
+      "Chennai", 
+      "Trichy", 
+      "322 km", 
+      "Apr 25, 2025 01:00 PM", 
+      "Apr 25, 2025 09:00 AM", 
+      "Apr 25, 2025 10:30 AM", 
+      "1h 30m Delay", 
+      "5h 30m", 
+      "-", 
+      "-", 
+      "2h 45m (Elapsed)", 
+      "Uploaded", 
+      "Pending", 
+      "Vehicle Breakdown"
+    ],
+    [
+      "AP16MN7890", 
+      "Gopal Krishna", 
+      "+91 21098 76543", 
+      "Safe Journey", 
+      "Vishakhapatnam", 
+      "Vijayawada", 
+      "350 km", 
+      "Apr 25, 2025 11:30 AM", 
+      "Apr 25, 2025 06:00 AM", 
+      "Apr 25, 2025 08:00 AM", 
+      "2h Delay", 
+      "5h 30m", 
+      "-", 
+      "-", 
+      "5h 15m (Elapsed)", 
+      "Uploaded", 
+      "Pending", 
+      "Driver Late"
+    ]
   ];
 
   const successfulData = [
-    ["AP12IJ9012", "Vendor F", "Location K", "Location L", "250 km", "Apr 14, 2025 06:00 PM", "Completed"],
-    ["RJ14KL3456", "Vendor G", "Location M", "Location N", "400 km", "Apr 14, 2025 08:00 PM", "Completed"],
+    [
+      "AP12IJ9012", 
+      "Mohan Das", 
+      "+91 10987 65432", 
+      "Premium Logistics", 
+      "Guntur", 
+      "Hyderabad", 
+      "268 km", 
+      "Apr 24, 2025 08:00 PM", 
+      "Apr 24, 2025 03:00 PM", 
+      "Apr 24, 2025 03:00 PM", 
+      "On Time", 
+      "5h", 
+      "Apr 24, 2025 08:15 PM", 
+      "15 min Delay", 
+      "5h 15m", 
+      "Uploaded", 
+      "Received", 
+      "Traffic"
+    ],
+    [
+      "RJ14KL3456", 
+      "Deepak Agarwal", 
+      "+91 09876 54321", 
+      "Desert Express", 
+      "Jodhpur", 
+      "Jaisalmer", 
+      "285 km", 
+      "Apr 24, 2025 10:30 PM", 
+      "Apr 24, 2025 05:00 PM", 
+      "Apr 24, 2025 04:45 PM", 
+      "15 min Early", 
+      "5h 30m", 
+      "Apr 24, 2025 10:00 PM", 
+      "30 min Early", 
+      "5h 15m", 
+      "Uploaded", 
+      "Received", 
+      "-"
+    ],
+    [
+      "UP32PQ1234", 
+      "Ramesh Gupta", 
+      "+91 98765 01234", 
+      "North Star Transport", 
+      "Lucknow", 
+      "Kanpur", 
+      "78 km", 
+      "Apr 24, 2025 12:00 PM", 
+      "Apr 24, 2025 10:00 AM", 
+      "Apr 24, 2025 10:00 AM", 
+      "On Time", 
+      "2h", 
+      "Apr 24, 2025 12:05 PM", 
+      "5 min Delay", 
+      "2h 5m", 
+      "Uploaded", 
+      "Received", 
+      "Minor Traffic"
+    ]
   ];
 
   const cancelledData = [
-    ["HR16MN7890", "Vendor H", "Location O", "Location P", "100 km", "Apr 15, 2025 11:00 AM", "Cancelled"],
+    [
+      "HR16MN7890", 
+      "Harish Yadav", 
+      "+91 87654 01234", 
+      "Quick Move", 
+      "Gurgaon", 
+      "Chandigarh", 
+      "268 km", 
+      "Apr 25, 2025 01:00 PM", 
+      "Apr 25, 2025 11:00 AM", 
+      "-", 
+      "-", 
+      "4h", 
+      "-", 
+      "-", 
+      "-", 
+      "Not Required", 
+      "Not Required", 
+      "Customer Request"
+    ],
+    [
+      "PB03ST5678", 
+      "Jasbir Singh", 
+      "+91 76543 01234", 
+      "Punjab Roadways", 
+      "Amritsar", 
+      "Ludhiana", 
+      "145 km", 
+      "Apr 25, 2025 06:00 PM", 
+      "Apr 25, 2025 03:30 PM", 
+      "-", 
+      "-", 
+      "2h 30m", 
+      "-", 
+      "-", 
+      "-", 
+      "Not Required", 
+      "Not Required", 
+      "Weather Conditions"
+    ]
   ];
 
   // Function to get data based on active tab
@@ -92,7 +355,7 @@ export default function Trips() {
           <thead>
             <tr className="bg-blue-gray-50">
               {columns.map((col) => (
-                <th key={col} className="p-3">
+                <th key={col} className="p-3 text-sm font-semibold">
                   {col}
                 </th>
               ))}
@@ -103,7 +366,7 @@ export default function Trips() {
               data.map((row, idx) => (
                 <tr key={idx} className={idx % 2 === 1 ? "bg-blue-gray-50/50" : ""}>
                   {row.map((cell, cidx) => (
-                    <td key={cidx} className="p-3">
+                    <td key={cidx} className="p-3 text-sm">
                       {cell}
                     </td>
                   ))}
@@ -140,35 +403,35 @@ export default function Trips() {
               color="#3B82F6" 
               isActive={activeTab === "scheduled"}
             >
-              Scheduled
+              Scheduled ({scheduledData.length})
             </CustomTab>
             <CustomTab 
               value="ongoing" 
               color="#10B981" 
               isActive={activeTab === "ongoing"}
             >
-              Ongoing
+              Ongoing ({ongoingData.length})
             </CustomTab>
             <CustomTab 
               value="delay" 
               color="#EF4444" 
               isActive={activeTab === "delay"}
             >
-              Delay
+              Delay ({delayData.length})
             </CustomTab>
             <CustomTab 
               value="successful" 
               color="#06B6D4" 
               isActive={activeTab === "successful"}
             >
-              Successful
+              Successful ({successfulData.length})
             </CustomTab>
             <CustomTab 
               value="cancelled" 
               color="#F97316" 
               isActive={activeTab === "cancelled"}
             >
-              Cancelled
+              Cancelled ({cancelledData.length})
             </CustomTab>
           </div>
 
