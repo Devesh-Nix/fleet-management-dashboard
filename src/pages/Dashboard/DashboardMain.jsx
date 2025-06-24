@@ -66,14 +66,30 @@ export default function DashboardMain() {
     fetchDrivers();
   }, []);
 
-  // Derived counts (based on first 5 vehicles only)
-  const allCount = vehicles.length;
+  // Reset filter when switching tabs
+  useEffect(() => {
+    setActiveFilter("all");
+  }, [activeTab]);
+
+  // Vehicle counts (based on first 5 vehicles only)
+  const allVehiclesCount = vehicles.length;
   const runningCount = vehicles.filter((veh) => veh.status?.trim().toLowerCase() === "running").length;
   const stoppedCount = vehicles.filter((veh) => veh.status?.trim().toLowerCase() === "parked").length;
   const idleCount = vehicles.filter((veh) => veh.status?.trim().toLowerCase() === "idle").length;
   const disconnectedCount = vehicles.filter((veh) =>
     veh.status?.toLowerCase().includes("no data since")
   ).length;
+
+  // Driver counts
+  const totalDriversCount = drivers.length;
+  const onlineDriversCount = drivers.filter((driver) => {
+    // A driver is online if they have recent location data (within last 15 minutes)
+    if (!driver.lastKnownLocation?.timestamp) return false;
+    const lastUpdate = new Date(driver.lastKnownLocation.timestamp);
+    const fifteenMinutesAgo = new Date(Date.now() - 15 * 60 * 1000);
+    return lastUpdate > fifteenMinutesAgo;
+  }).length;
+  const offlineDriversCount = totalDriversCount - onlineDriversCount;
 
   // Filter vehicles based on status and search term
   const getFilteredVehicles = () => {
@@ -104,10 +120,39 @@ export default function DashboardMain() {
     );
   };
 
+  // Filter drivers based on status and search term
+  const getFilteredDrivers = () => {
+    let filtered = drivers;
+    
+    // Apply status filter
+    if (activeFilter !== "all") {
+      filtered = drivers.filter((driver) => {
+        if (!driver.lastKnownLocation?.timestamp) {
+          return activeFilter === "offline";
+        }
+        const lastUpdate = new Date(driver.lastKnownLocation.timestamp);
+        const fifteenMinutesAgo = new Date(Date.now() - 15 * 60 * 1000);
+        const isOnline = lastUpdate > fifteenMinutesAgo;
+        
+        switch (activeFilter) {
+          case "online":
+            return isOnline;
+          case "offline":
+            return !isOnline;
+          default:
+            return true;
+        }
+      });
+    }
+    
+    // Apply search filter
+    return filtered.filter((driver) =>
+      driver.driverName?.toLowerCase().includes(searchTerm.toLowerCase())
+    );
+  };
+
   const filteredVehicles = getFilteredVehicles();
-  const filteredDrivers = drivers.filter((driver) =>
-    driver.driverName?.toLowerCase().includes(searchTerm.toLowerCase())
-  );
+  const filteredDrivers = getFilteredDrivers();
 
   // Handle KPI card clicks
   const handleKpiClick = (filterType) => {
@@ -165,41 +210,74 @@ export default function DashboardMain() {
       {/* TOP: KPI Indicators */}
       <div className="p-2">
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4 mb-4">
-          <KpiCard 
-            title="All Vehicles" 
-            value={allCount.toString()} 
-            percentage={0} 
-            onClick={() => handleKpiClick("all")}
-            isActive={activeFilter === "all"}
-          />
-          <KpiCard 
-            title="Running" 
-            value={runningCount.toString()} 
-            percentage={0} 
-            onClick={() => handleKpiClick("running")}
-            isActive={activeFilter === "running"}
-          />
-          <KpiCard 
-            title="Stopped" 
-            value={stoppedCount.toString()} 
-            percentage={0} 
-            onClick={() => handleKpiClick("stopped")}
-            isActive={activeFilter === "stopped"}
-          />
-          <KpiCard 
-            title="Idle" 
-            value={idleCount.toString()} 
-            percentage={0} 
-            onClick={() => handleKpiClick("idle")}
-            isActive={activeFilter === "idle"}
-          />
-          <KpiCard 
-            title="Disconnected" 
-            value={disconnectedCount.toString()} 
-            percentage={0} 
-            onClick={() => handleKpiClick("disconnected")}
-            isActive={activeFilter === "disconnected"}
-          />
+          {activeTab === "vehicles" ? (
+            // Vehicle KPIs
+            <>
+              <KpiCard 
+                title="All Vehicles" 
+                value={allVehiclesCount.toString()} 
+                percentage={0} 
+                onClick={() => handleKpiClick("all")}
+                isActive={activeFilter === "all"}
+              />
+              <KpiCard 
+                title="Running" 
+                value={runningCount.toString()} 
+                percentage={0} 
+                onClick={() => handleKpiClick("running")}
+                isActive={activeFilter === "running"}
+              />
+              <KpiCard 
+                title="Stopped" 
+                value={stoppedCount.toString()} 
+                percentage={0} 
+                onClick={() => handleKpiClick("stopped")}
+                isActive={activeFilter === "stopped"}
+              />
+              <KpiCard 
+                title="Idle" 
+                value={idleCount.toString()} 
+                percentage={0} 
+                onClick={() => handleKpiClick("idle")}
+                isActive={activeFilter === "idle"}
+              />
+              <KpiCard 
+                title="Disconnected" 
+                value={disconnectedCount.toString()} 
+                percentage={0} 
+                onClick={() => handleKpiClick("disconnected")}
+                isActive={activeFilter === "disconnected"}
+              />
+            </>
+          ) : (
+            // Driver KPIs
+            <>
+              <KpiCard 
+                title="Total Drivers" 
+                value={totalDriversCount.toString()} 
+                percentage={0} 
+                onClick={() => handleKpiClick("all")}
+                isActive={activeFilter === "all"}
+              />
+              <KpiCard 
+                title="Online" 
+                value={onlineDriversCount.toString()} 
+                percentage={0} 
+                onClick={() => handleKpiClick("online")}
+                isActive={activeFilter === "online"}
+              />
+              <KpiCard 
+                title="Offline" 
+                value={offlineDriversCount.toString()} 
+                percentage={0} 
+                onClick={() => handleKpiClick("offline")}
+                isActive={activeFilter === "offline"}
+              />
+              {/* Empty cards to maintain grid layout */}
+              <div></div>
+              <div></div>
+            </>
+          )}
         </div>
       </div>
 
@@ -234,7 +312,7 @@ export default function DashboardMain() {
             </Typography>
             {activeFilter !== "all" && (
               <Typography variant="small" className="text-blue-500 capitalize">
-                {activeFilter} ({filteredVehicles.length})
+                {activeFilter} ({activeTab === "vehicles" ? filteredVehicles.length : filteredDrivers.length})
               </Typography>
             )}
           </div>
@@ -256,11 +334,50 @@ export default function DashboardMain() {
                     onClick={() => handleVehicleClick(veh)}
                   >
                     <CardBody className="p-3">
-                      <Typography className="font-semibold">{veh.vehicleNumber}</Typography>
-                      <Typography variant="small" className="text-gray-600">
-                        {veh.status || "Unknown status"}
-                      </Typography>
-                      <Typography variant="small" className="text-gray-500">
+                      <div className="flex justify-between items-start mb-2">
+                        <Typography className="font-semibold">{veh.vehicleNumber}</Typography>
+                        {(() => {
+                          const status = veh.status?.trim().toLowerCase();
+                          // Only show badge for active statuses
+                          if (status === "running") {
+                            return (
+                              <span className="px-2 py-1 rounded-full text-xs font-medium bg-green-100 text-green-800">
+                                Running
+                              </span>
+                            );
+                          }
+                          if (status === "parked") {
+                            return (
+                              <span className="px-2 py-1 rounded-full text-xs font-medium bg-red-100 text-red-800">
+                                Stopped
+                              </span>
+                            );
+                          }
+                          if (status === "idle") {
+                            return (
+                              <span className="px-2 py-1 rounded-full text-xs font-medium bg-yellow-100 text-yellow-800">
+                                Idle
+                              </span>
+                            );
+                          }
+                          return null; // No badge for disconnected/unknown
+                        })()}
+                      </div>
+                      
+                      {(() => {
+                        const status = veh.status?.trim().toLowerCase();
+                        // Show as normal text for disconnected/unknown statuses
+                        if (status?.includes("no data since") || !status || status === "unknown") {
+                          return (
+                            <Typography variant="small" className="text-gray-600 mb-2">
+                              {veh.status || "Unknown status"}
+                            </Typography>
+                          );
+                        }
+                        return null;
+                      })()}
+                      
+                      <Typography variant="small" className="text-gray-500 mb-2">
                         {veh.location || "No location data"}
                       </Typography>
                       <Typography variant="small" className="text-gray-400">
@@ -280,30 +397,43 @@ export default function DashboardMain() {
               <Typography>No Drivers</Typography>
             ) : (
               <div className="space-y-2">
-                {filteredDrivers.map((driver) => (
-                  <Card 
-                    key={driver._id} 
-                    className="shadow-sm hover:shadow-md cursor-pointer"
-                    onClick={() => handleDriverClick(driver)}
-                  >
-                    <CardBody className="p-3">
-                      <Typography className="font-semibold">{driver.driverName}</Typography>
-                      <Typography variant="small" className="text-gray-600">
-                        {driver.mobile}
-                      </Typography>
-                      {driver.lastKnownLocation && (
-                        <>
-                          <Typography variant="small" className="text-gray-500">
-                            Lat: {driver.lastKnownLocation.latitude}, Lng: {driver.lastKnownLocation.longitude}
-                          </Typography>
-                          <Typography variant="small" className="text-gray-400">
-                            Last Updated: {new Date(driver.lastKnownLocation.timestamp).toLocaleString()}
-                          </Typography>
-                        </>
-                      )}
-                    </CardBody>
-                  </Card>
-                ))}
+                {filteredDrivers.map((driver) => {
+                  const isOnline = driver.lastKnownLocation?.timestamp 
+                    ? new Date(driver.lastKnownLocation.timestamp) > new Date(Date.now() - 15 * 60 * 1000)
+                    : false;
+                  
+                  return (
+                    <Card 
+                      key={driver._id} 
+                      className="shadow-sm hover:shadow-md cursor-pointer"
+                      onClick={() => handleDriverClick(driver)}
+                    >
+                      <CardBody className="p-3">
+                        <div className="flex justify-between items-start">
+                          <Typography className="font-semibold">{driver.driverName}</Typography>
+                          <span className={`px-2 py-1 rounded-full text-xs ${
+                            isOnline ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'
+                          }`}>
+                            {isOnline ? 'Online' : 'Offline'}
+                          </span>
+                        </div>
+                        <Typography variant="small" className="text-gray-600">
+                          {driver.mobile}
+                        </Typography>
+                        {driver.lastKnownLocation && (
+                          <>
+                            <Typography variant="small" className="text-gray-500">
+                              Lat: {driver.lastKnownLocation.latitude}, Lng: {driver.lastKnownLocation.longitude}
+                            </Typography>
+                            <Typography variant="small" className="text-gray-400">
+                              Last Updated: {new Date(driver.lastKnownLocation.timestamp).toLocaleString()}
+                            </Typography>
+                          </>
+                        )}
+                      </CardBody>
+                    </Card>
+                  );
+                })}
               </div>
             )
           )}
