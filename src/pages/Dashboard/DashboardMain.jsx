@@ -300,12 +300,10 @@ export default function DashboardMain() {
             </>
           )}
         </div>
-      </div>
-
-      {/* List and Map Section */}
-      <div className="flex flex-1">
+      </div>      {/* List and Map Section */}
+      <div className="flex flex-1" style={{ height: 'calc(100vh - 200px)' }}>
         {/* Left List Panel */}
-        <div className="w-full md:w-1/4 border-r bg-white flex flex-col" style={{ height: 'calc(100vh - 200px)' }}>
+        <div className="w-full md:w-1/4 border-r bg-white flex flex-col h-full">
           {/* Show All Button and Tabs in one line */}
           <div className="p-4 border-b bg-white">
             <div className="flex items-center gap-2">
@@ -491,10 +489,8 @@ export default function DashboardMain() {
               )
             )}
           </div>
-        </div>
-
-        {/* Right Map Panel */}
-        <div className="flex-1 relative">
+        </div>        {/* Right Map Panel */}
+        <div className="flex-1 relative h-full">
           <MapView 
             vehicles={filteredVehicles} 
             drivers={drivers.slice(0, 5)} 
