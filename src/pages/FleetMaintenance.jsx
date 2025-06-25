@@ -27,10 +27,10 @@ function PlaceholderTable({ title }) {
             <Typography variant="h6" className="mb-2">
                 {title}
             </Typography>
-            <div className="overflow-x-auto">
+            <div className="overflow-x-auto max-h-96 overflow-y-auto">
                 <table className="w-full min-w-max table-auto text-left">
-                    <thead>
-                        <tr className="bg-blue-gray-50">
+                    <thead className="sticky top-0 bg-blue-gray-50 z-10">
+                        <tr>
                             <th className="p-3">VEHICLE NO.</th>
                             <th className="p-3">DRIVER NAME</th>
                             <th className="p-3">DETAIL</th>
