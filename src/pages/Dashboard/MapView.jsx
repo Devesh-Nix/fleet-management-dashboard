@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 
-export default function MapView({ vehicles = [], drivers = [], mapRef, activeTab, onVehicleMarkerReady, onDriverMarkerReady }) {
+export default function MapView({ vehicles = [], drivers = [], mapRef, activeTab, showAll = false, onVehicleMarkerReady, onDriverMarkerReady }) {
   const vehicleLocations = vehicles;
   const driverLocations = drivers;
   const vehicleMarkersRef = useRef(new Map());
@@ -233,8 +233,8 @@ export default function MapView({ vehicles = [], drivers = [], mapRef, activeTab
     vehicleMarkersRef.current.clear();
     driverMarkersRef.current.clear();
 
-    // 🚚 Vehicle Markers - only show when vehicles tab is active
-    if (activeTab === "vehicles") {
+    // 🚚 Vehicle Markers - show when vehicles tab is active OR when showAll is true
+    if (activeTab === "vehicles" || showAll) {
       vehicleLocations.forEach((location) => {
         const lat = parseFloat(location.latitude);
         const lng = parseFloat(location.longitude);
@@ -374,8 +374,8 @@ export default function MapView({ vehicles = [], drivers = [], mapRef, activeTab
       }
     }
 
-    // 👤 Driver Markers - only show when drivers tab is active
-    if (activeTab === "drivers") {
+    // 👤 Driver Markers - show when drivers tab is active OR when showAll is true
+    if (activeTab === "drivers" || showAll) {
       driverLocations.forEach((driver) => {
         const loc = driver.lastKnownLocation;
         if (!loc) return;
@@ -421,8 +421,9 @@ export default function MapView({ vehicles = [], drivers = [], mapRef, activeTab
       // Notify parent component that driver markers are ready
       if (onDriverMarkerReady) {
         onDriverMarkerReady(driverMarkersRef.current);
-      }    }
-  }, [vehicleLocations, driverLocations, mapRef, activeTab, onVehicleMarkerReady, onDriverMarkerReady]);
+      }
+    }
+  }, [vehicleLocations, driverLocations, mapRef, activeTab, showAll, onVehicleMarkerReady, onDriverMarkerReady, delayHistory]);
 
   return <div id="map-container" style={{ height: "100vh", width: "100%" }}></div>;
 }

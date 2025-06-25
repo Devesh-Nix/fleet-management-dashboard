@@ -22,6 +22,7 @@ export default function DashboardMain() {
   const [searchTerm, setSearchTerm] = useState("");
   const [activeTab, setActiveTab] = useState("vehicles");
   const [activeFilter, setActiveFilter] = useState("all");
+  const [showAll, setShowAll] = useState(false);
   const mapRef = useRef(null);
   const vehicleMarkersRef = useRef(new Map());
   const driverMarkersRef = useRef(new Map());
@@ -285,14 +286,42 @@ export default function DashboardMain() {
       <div className="flex flex-1">
         {/* Left List Panel */}
         <div className="w-full md:w-1/4 border-r p-4 overflow-y-auto bg-white">
-          {/* Tabs */}
+          {/* Show All Button and Tabs in one line */}
           <div className="mb-4">
-            <Tabs value={activeTab}>
-              <TabsHeader>
-                <Tab value="vehicles" onClick={() => setActiveTab("vehicles")}>Vehicles</Tab>
-                <Tab value="drivers" onClick={() => setActiveTab("drivers")}>Drivers</Tab>
-              </TabsHeader>
-            </Tabs>
+            <div className="flex items-center gap-2">
+              {/* Show All Button */}
+              <Button
+                size="sm"
+                variant={showAll ? "filled" : "text"}
+                color={showAll ? "blue" : "gray"}
+                onClick={() => setShowAll(!showAll)}
+                className="px-3 py-2 text-xs whitespace-nowrap border-0 shadow-none"
+              >
+                🌍 Show All
+              </Button>
+              
+              {/* Tabs */}
+              <div className="flex-1">
+                <Tabs value={activeTab}>
+                  <TabsHeader className="bg-transparent p-0">
+                    <Tab 
+                      value="vehicles" 
+                      onClick={() => setActiveTab("vehicles")}
+                      className="text-xs px-3 py-2"
+                    >
+                      Vehicles
+                    </Tab>
+                    <Tab 
+                      value="drivers" 
+                      onClick={() => setActiveTab("drivers")}
+                      className="text-xs px-3 py-2"
+                    >
+                      Drivers
+                    </Tab>
+                  </TabsHeader>
+                </Tabs>
+              </div>
+            </div>
           </div>
 
           {/* Search Bar */}
@@ -446,6 +475,7 @@ export default function DashboardMain() {
             drivers={drivers.slice(0, 5)} 
             mapRef={mapRef} 
             activeTab={activeTab}
+            showAll={showAll}
             onVehicleMarkerReady={handleVehicleMarkersReady}
             onDriverMarkerReady={handleDriverMarkersReady}
           />
