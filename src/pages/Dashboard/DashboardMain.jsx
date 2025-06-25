@@ -210,7 +210,7 @@ export default function DashboardMain() {
     <div className="flex flex-col h-screen">
       {/* TOP: KPI Indicators */}
       <div className="p-2">
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4 mb-4">
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 mb-4 max-w-6xl mx-auto">
           {activeTab === "vehicles" ? (
             // Vehicle KPIs
             <>
@@ -220,6 +220,8 @@ export default function DashboardMain() {
                 percentage={0} 
                 onClick={() => handleKpiClick("all")}
                 isActive={activeFilter === "all"}
+                size="small"
+                color="default"
               />
               <KpiCard 
                 title="Running" 
@@ -227,6 +229,8 @@ export default function DashboardMain() {
                 percentage={0} 
                 onClick={() => handleKpiClick("running")}
                 isActive={activeFilter === "running"}
+                size="small"
+                color="green"
               />
               <KpiCard 
                 title="Stopped" 
@@ -234,6 +238,8 @@ export default function DashboardMain() {
                 percentage={0} 
                 onClick={() => handleKpiClick("stopped")}
                 isActive={activeFilter === "stopped"}
+                size="small"
+                color="red"
               />
               <KpiCard 
                 title="Idle" 
@@ -241,6 +247,8 @@ export default function DashboardMain() {
                 percentage={0} 
                 onClick={() => handleKpiClick("idle")}
                 isActive={activeFilter === "idle"}
+                size="small"
+                color="orange"
               />
               <KpiCard 
                 title="Disconnected" 
@@ -248,35 +256,47 @@ export default function DashboardMain() {
                 percentage={0} 
                 onClick={() => handleKpiClick("disconnected")}
                 isActive={activeFilter === "disconnected"}
+                size="small"
+                color="purple"
               />
             </>
           ) : (
-            // Driver KPIs
+            // Driver KPIs - centered layout for 3 cards
             <>
-              <KpiCard 
-                title="Total Drivers" 
-                value={totalDriversCount.toString()} 
-                percentage={0} 
-                onClick={() => handleKpiClick("all")}
-                isActive={activeFilter === "all"}
-              />
+              <div className="col-span-2 sm:col-span-1 lg:col-span-1">
+                <KpiCard 
+                  title="Total Drivers" 
+                  value={totalDriversCount.toString()} 
+                  percentage={0} 
+                  onClick={() => handleKpiClick("all")}
+                  isActive={activeFilter === "all"}
+                  size="small"
+                  color="default"
+                />
+              </div>
               <KpiCard 
                 title="Online" 
                 value={onlineDriversCount.toString()} 
                 percentage={0} 
                 onClick={() => handleKpiClick("online")}
                 isActive={activeFilter === "online"}
+                size="small"
+                color="green"
               />
-              <KpiCard 
-                title="Offline" 
-                value={offlineDriversCount.toString()} 
-                percentage={0} 
-                onClick={() => handleKpiClick("offline")}
-                isActive={activeFilter === "offline"}
-              />
-              {/* Empty cards to maintain grid layout */}
-              <div></div>
-              <div></div>
+              <div className="col-span-2 sm:col-span-1 lg:col-span-1">
+                <KpiCard 
+                  title="Offline" 
+                  value={offlineDriversCount.toString()} 
+                  percentage={0} 
+                  onClick={() => handleKpiClick("offline")}
+                  isActive={activeFilter === "offline"}
+                  size="small"
+                  color="red"
+                />
+              </div>
+              {/* Empty divs for spacing on larger screens */}
+              <div className="hidden lg:block"></div>
+              <div className="hidden lg:block"></div>
             </>
           )}
         </div>
@@ -285,9 +305,9 @@ export default function DashboardMain() {
       {/* List and Map Section */}
       <div className="flex flex-1">
         {/* Left List Panel */}
-        <div className="w-full md:w-1/4 border-r p-4 overflow-y-auto bg-white">
+        <div className="w-full md:w-1/4 border-r bg-white flex flex-col" style={{ height: 'calc(100vh - 200px)' }}>
           {/* Show All Button and Tabs in one line */}
-          <div className="mb-4">
+          <div className="p-4 border-b bg-white">
             <div className="flex items-center gap-2">
               {/* Show All Button */}
               <Button
@@ -325,7 +345,7 @@ export default function DashboardMain() {
           </div>
 
           {/* Search Bar */}
-          <div className="mb-4">
+          <div className="p-4 border-b bg-white">
             <Input
               label={`Search ${activeTab === "vehicles" ? "Vehicles" : "Drivers"}`}
               icon={<MagnifyingGlassIcon className="w-5 h-5 text-blue-gray-500" />}
@@ -335,137 +355,142 @@ export default function DashboardMain() {
           </div>
 
           {/* List Heading with filter info */}
-          <div className="flex justify-between items-center mb-2">
-            <Typography variant="h6">
-              {activeTab === "vehicles" ? "Vehicles" : "Drivers"}
-            </Typography>
-            {activeFilter !== "all" && (
-              <Typography variant="small" className="text-blue-500 capitalize">
-                {activeFilter} ({activeTab === "vehicles" ? filteredVehicles.length : filteredDrivers.length})
+          <div className="p-4 border-b bg-white">
+            <div className="flex justify-between items-center">
+              <Typography variant="h6">
+                {activeTab === "vehicles" ? "Vehicles" : "Drivers"}
               </Typography>
-            )}
+              {activeFilter !== "all" && (
+                <Typography variant="small" className="text-blue-500 capitalize">
+                  {activeFilter} ({activeTab === "vehicles" ? filteredVehicles.length : filteredDrivers.length})
+                </Typography>
+              )}
+            </div>
           </div>
 
-          {/* Conditionally Render List */}
-          {activeTab === "vehicles" ? (
-            loadingVehicles ? (
-              <Typography>Loading...</Typography>
-            ) : error ? (
-              <Typography color="red">{error}</Typography>
-            ) : filteredVehicles.length === 0 ? (
-              <Typography>No Vehicles</Typography>
-            ) : (
-              <div className="space-y-2">
-                {filteredVehicles.map((veh) => (
-                  <Card 
-                    key={veh._id} 
-                    className="shadow-sm hover:shadow-md cursor-pointer"
-                    onClick={() => handleVehicleClick(veh)}
-                  >
-                    <CardBody className="p-3">
-                      <div className="flex justify-between items-start mb-2">
-                        <Typography className="font-semibold">{veh.vehicleNumber}</Typography>
-                        {(() => {
-                          const status = veh.status?.trim().toLowerCase();
-                          // Only show badge for active statuses
-                          if (status === "running") {
-                            return (
-                              <span className="px-2 py-1 rounded-full text-xs font-medium bg-green-100 text-green-800">
-                                Running
-                              </span>
-                            );
-                          }
-                          if (status === "parked") {
-                            return (
-                              <span className="px-2 py-1 rounded-full text-xs font-medium bg-red-100 text-red-800">
-                                Stopped
-                              </span>
-                            );
-                          }
-                          if (status === "idle") {
-                            return (
-                              <span className="px-2 py-1 rounded-full text-xs font-medium bg-yellow-100 text-yellow-800">
-                                Idle
-                              </span>
-                            );
-                          }
-                          return null; // No badge for disconnected/unknown
-                        })()}
-                      </div>
-                      
-                      {(() => {
-                        const status = veh.status?.trim().toLowerCase();
-                        // Show as normal text for disconnected/unknown statuses
-                        if (status?.includes("no data since") || !status || status === "unknown") {
-                          return (
-                            <Typography variant="small" className="text-gray-600 mb-2">
-                              {veh.status || "Unknown status"}
-                            </Typography>
-                          );
-                        }
-                        return null;
-                      })()}
-                      
-                      <Typography variant="small" className="text-gray-500 mb-2">
-                        {veh.location || "No location data"}
-                      </Typography>
-                      <Typography variant="small" className="text-gray-400">
-                        Last Updated: {new Date(veh.lastPacketReceivedAt).toLocaleString()}
-                      </Typography>
-                    </CardBody>
-                  </Card>
-                ))}
-              </div>
-            )
-          ) : (
-            loadingDrivers ? (
-              <Typography>Loading...</Typography>
-            ) : error ? (
-              <Typography color="red">{error}</Typography>
-            ) : filteredDrivers.length === 0 ? (
-              <Typography>No Drivers</Typography>
-            ) : (
-              <div className="space-y-2">
-                {filteredDrivers.map((driver) => {
-                  const isOnline = driver.lastKnownLocation?.timestamp 
-                    ? new Date(driver.lastKnownLocation.timestamp) > new Date(Date.now() - 15 * 60 * 1000)
-                    : false;
-                  
-                  return (
+          {/* Scrollable Content Area */}
+          <div className="flex-1 overflow-y-auto p-4">
+            {/* Conditionally Render List */}
+            {activeTab === "vehicles" ? (
+              loadingVehicles ? (
+                <Typography>Loading...</Typography>
+              ) : error ? (
+                <Typography color="red">{error}</Typography>
+              ) : filteredVehicles.length === 0 ? (
+                <Typography>No Vehicles</Typography>
+              ) : (
+                <div className="space-y-2">
+                  {filteredVehicles.map((veh) => (
                     <Card 
-                      key={driver._id} 
+                      key={veh._id} 
                       className="shadow-sm hover:shadow-md cursor-pointer"
-                      onClick={() => handleDriverClick(driver)}
+                      onClick={() => handleVehicleClick(veh)}
                     >
                       <CardBody className="p-3">
-                        <div className="flex justify-between items-start">
-                          <Typography className="font-semibold">{driver.driverName}</Typography>
-                          <span className={`px-2 py-1 rounded-full text-xs ${
-                            isOnline ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'
-                          }`}>
-                            {isOnline ? 'Online' : 'Offline'}
-                          </span>
+                        <div className="flex justify-between items-start mb-2">
+                          <Typography className="font-semibold">{veh.vehicleNumber}</Typography>
+                          {(() => {
+                            const status = veh.status?.trim().toLowerCase();
+                            // Only show badge for active statuses
+                            if (status === "running") {
+                              return (
+                                <span className="px-2 py-1 rounded-full text-xs font-medium bg-green-100 text-green-800">
+                                  Running
+                                </span>
+                              );
+                            }
+                            if (status === "parked") {
+                              return (
+                                <span className="px-2 py-1 rounded-full text-xs font-medium bg-red-100 text-red-800">
+                                  Stopped
+                                </span>
+                              );
+                            }
+                            if (status === "idle") {
+                              return (
+                                <span className="px-2 py-1 rounded-full text-xs font-medium bg-yellow-100 text-yellow-800">
+                                  Idle
+                                </span>
+                              );
+                            }
+                            return null; // No badge for disconnected/unknown
+                          })()}
                         </div>
-                        <Typography variant="small" className="text-gray-600">
-                          {driver.mobile}
+                        
+                        {(() => {
+                          const status = veh.status?.trim().toLowerCase();
+                          // Show as normal text for disconnected/unknown statuses
+                          if (status?.includes("no data since") || !status || status === "unknown") {
+                            return (
+                              <Typography variant="small" className="text-gray-600 mb-2">
+                                {veh.status || "Unknown status"}
+                              </Typography>
+                            );
+                          }
+                          return null;
+                        })()}
+                        
+                        <Typography variant="small" className="text-gray-500 mb-2">
+                          {veh.location || "No location data"}
                         </Typography>
-                        {driver.lastKnownLocation && (
-                          <>
-                            <Typography variant="small" className="text-gray-500">
-                              Lat: {driver.lastKnownLocation.latitude}, Lng: {driver.lastKnownLocation.longitude}
-                            </Typography>
-                            <Typography variant="small" className="text-gray-400">
-                              Last Updated: {new Date(driver.lastKnownLocation.timestamp).toLocaleString()}
-                            </Typography>
-                          </>
-                        )}
+                        <Typography variant="small" className="text-gray-400">
+                          Last Updated: {new Date(veh.lastPacketReceivedAt).toLocaleString()}
+                        </Typography>
                       </CardBody>
                     </Card>
-                  );
-                })}
-              </div>
-            )
-          )}
+                  ))}
+                </div>
+              )
+            ) : (
+              loadingDrivers ? (
+                <Typography>Loading...</Typography>
+              ) : error ? (
+                <Typography color="red">{error}</Typography>
+              ) : filteredDrivers.length === 0 ? (
+                <Typography>No Drivers</Typography>
+              ) : (
+                <div className="space-y-2">
+                  {filteredDrivers.map((driver) => {
+                    const isOnline = driver.lastKnownLocation?.timestamp 
+                      ? new Date(driver.lastKnownLocation.timestamp) > new Date(Date.now() - 15 * 60 * 1000)
+                      : false;
+                    
+                    return (
+                      <Card 
+                        key={driver._id} 
+                        className="shadow-sm hover:shadow-md cursor-pointer"
+                        onClick={() => handleDriverClick(driver)}
+                      >
+                        <CardBody className="p-3">
+                          <div className="flex justify-between items-start">
+                            <Typography className="font-semibold">{driver.driverName}</Typography>
+                            <span className={`px-2 py-1 rounded-full text-xs ${
+                              isOnline ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'
+                            }`}>
+                              {isOnline ? 'Online' : 'Offline'}
+                            </span>
+                          </div>
+                          <Typography variant="small" className="text-gray-600">
+                            {driver.mobile}
+                          </Typography>
+                          {driver.lastKnownLocation && (
+                            <>
+                              <Typography variant="small" className="text-gray-500">
+                                Lat: {driver.lastKnownLocation.latitude}, Lng: {driver.lastKnownLocation.longitude}
+                              </Typography>
+                              <Typography variant="small" className="text-gray-400">
+                                Last Updated: {new Date(driver.lastKnownLocation.timestamp).toLocaleString()}
+                              </Typography>
+                            </>
+                          )}
+                        </CardBody>
+                      </Card>
+                    );
+                  })}
+                </div>
+              )
+            )}
+          </div>
         </div>
 
         {/* Right Map Panel */}

@@ -54,10 +54,10 @@ export default function DriverTab() {
       return <p className="text-gray-500 p-4">No drivers available</p>;
     }
     return (
-      <div className="overflow-x-auto">
+      <div className="overflow-x-auto max-h-96 overflow-y-auto">
         <table className="w-full min-w-max table-auto text-left">
-          <thead>
-            <tr className="bg-blue-gray-50">
+          <thead className="sticky top-0 bg-blue-gray-50 z-10">
+            <tr>
               <th className="p-3">Name</th>
               <th className="p-3">Mobile</th>
               <th className="p-3">Aadhaar</th>

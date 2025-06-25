@@ -1,33 +1,20 @@
 // src/pages/Administration/Trips.jsx
 import React, { useState } from "react";
-import { Card, CardBody, Typography, Button } from "@material-tailwind/react";
+import { Card, CardBody, Typography, Button, Input } from "@material-tailwind/react";
 
 export default function Trips() {
   const [activeTab, setActiveTab] = useState("scheduled");
+  const [invoiceAttachments, setInvoiceAttachments] = useState({});
+  const [podAttachments, setPodAttachments] = useState({});
+  const [editableValues, setEditableValues] = useState({});
 
-  // Static column headers for all trip sections
   const columns = [
-    "Vehicle No",
-    "Driver Name",
-    "Driver Contact",
-    "Vendor", 
-    "Source",
-    "Destination", 
-    "KM", 
-    "ETA",
-    "Schedule Departure",
-    "Actual Departure",
-    "Departure Status (Early/Delay)",
-    "Duration",
-    "Actual Arrival",
-    "Arrival Status (Early/Delay)",
-    "Duration",
-    "Trip Start Doc",
-    "POD",
-    "Delay Reason"
+    "Vehicle No", "Driver Name", "Driver Contact", "Vendor", "Source", "Destination", "KM", "ETA",
+    "Schedule Departure", "Actual Departure", "Departure Status (Early/Delay)", "Duration",
+    "Actual Arrival", "Arrival Status (Early/Delay)", "Duration", "Trip Start Doc", "POD",
+    "Delay Reason", "Invoice/E-way Bill", "POD", "Freight Amount", "Penalty", "Invoice Value"
   ];
 
-  // Sample data for different trip statuses
   const scheduledData = [
     [
       "GJ16Z5115", 
@@ -303,9 +290,9 @@ export default function Trips() {
     ]
   ];
 
-  // Function to get data based on active tab
-  const getDataForTab = (tabValue) => {
-    switch (tabValue) {
+  // Data retrieval
+  const getDataForTab = (tab) => {
+    switch (tab) {
       case "scheduled": return scheduledData;
       case "ongoing": return ongoingData;
       case "delay": return delayData;
@@ -315,7 +302,7 @@ export default function Trips() {
     }
   };
 
-  // Custom tab component with colored styling
+  // Tab component
   const CustomTab = ({ value, children, color, isActive }) => (
     <button
       onClick={() => setActiveTab(value)}
@@ -330,49 +317,211 @@ export default function Trips() {
         borderWidth: '2px',
         borderStyle: 'solid',
       }}
-      onMouseEnter={(e) => {
-        if (!isActive) {
-          e.target.style.backgroundColor = color;
-          e.target.style.opacity = '0.8';
-        }
-      }}
-      onMouseLeave={(e) => {
-        if (!isActive) {
-          e.target.style.backgroundColor = 'transparent';
-          e.target.style.opacity = '1';
-        }
-      }}
+      onMouseEnter={e => { if (!isActive) { e.target.style.backgroundColor = color; e.target.style.opacity = '0.8'; } }}
+      onMouseLeave={e => { if (!isActive) { e.target.style.backgroundColor = 'transparent'; e.target.style.opacity = '1'; } }}
     >
       {children}
     </button>
   );
 
-  // Function to render table for current tab
+  // File and integer input handlers
+  const handleAttachmentChange = (rowIdx, fileIdx, file) => {
+    setInvoiceAttachments(prev => {
+      const prevFiles = prev[rowIdx] || [];
+      const newFiles = [...prevFiles];
+      newFiles[fileIdx] = file;
+      return { ...prev, [rowIdx]: newFiles };
+    });
+  };
+  const handlePodAttachmentChange = (rowIdx, file) => {
+    setPodAttachments(prev => ({ ...prev, [rowIdx]: file }));
+  };
+  const handleIntegerChange = (rowIdx, field, value) => {
+    // Remove any non-numeric characters except decimal point
+    const numericValue = value.replace(/[^0-9.]/g, "");
+    
+    // Prevent multiple decimal points
+    const parts = numericValue.split('.');
+    const formattedValue = parts.length > 2 ? parts[0] + '.' + parts.slice(1).join('') : numericValue;
+    
+    setEditableValues(prev => ({
+      ...prev,
+      [rowIdx]: { ...prev[rowIdx], [field]: formattedValue }
+    }));
+  };
+
+  // Format currency display
+  const formatCurrency = (value) => {
+    if (!value || value === "") return "";
+    const num = parseFloat(value);
+    return isNaN(num) ? value : `₹${num.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  };
+
+  // Get field label and styling
+  const getFieldConfig = (field) => {
+    const configs = {
+      freightAmount: {
+        label: "Freight Amount",
+        placeholder: "Enter freight amount",
+        bgColor: "bg-green-50",
+        borderColor: "border-green-200",
+        focusColor: "focus:border-green-500",
+        textColor: "text-green-800"
+      },
+      penalty: {
+        label: "Penalty",
+        placeholder: "Enter penalty amount",
+        bgColor: "bg-red-50",
+        borderColor: "border-red-200",
+        focusColor: "focus:border-red-500",
+        textColor: "text-red-800"
+      },
+      invoiceValue: {
+        label: "Invoice Value",
+        placeholder: "Enter invoice value",
+        bgColor: "bg-blue-50",
+        borderColor: "border-blue-200",
+        focusColor: "focus:border-blue-500",
+        textColor: "text-blue-800"
+      }
+    };
+    return configs[field];
+  };
+
+  // Table rendering
   const renderTable = (data) => {
+    const invoiceColIdx = columns.findIndex(col => col === "Invoice/E-way Bill");
+    const podColIdx = columns.findIndex((col, idx) => col === "POD" && idx > invoiceColIdx);
+    const freightIdx = columns.findIndex(col => col === "Freight Amount");
+    const penaltyIdx = columns.findIndex(col => col === "Penalty");
+    const invoiceValueIdx = columns.findIndex(col => col === "Invoice Value");
+    const invoiceLabels = ["Invoice Bill", "E-way Bill"];
+
     return (
       <div className="overflow-x-auto">
         <table className="w-full min-w-max table-auto text-left">
           <thead>
             <tr className="bg-blue-gray-50">
-              {columns.map((col) => (
-                <th key={col} className="p-3 text-sm font-semibold">
-                  {col}
-                </th>
+              {columns.map(col => (
+                <th key={col} className="p-3 text-sm font-semibold">{col}</th>
               ))}
             </tr>
           </thead>
           <tbody>
-            {data.length > 0 ? (
-              data.map((row, idx) => (
-                <tr key={idx} className={idx % 2 === 1 ? "bg-blue-gray-50/50" : ""}>
-                  {row.map((cell, cidx) => (
+            {data.length > 0 ? data.map((row, idx) => (
+              <tr key={idx} className={idx % 2 === 1 ? "bg-blue-gray-50/50" : ""}>
+                {columns.map((col, cidx) => {
+                  if (cidx === invoiceColIdx) {
+                    const files = invoiceAttachments[idx] || [];
+                    return (
+                      <td key={cidx} className="p-3 text-sm">
+                        <div className="flex flex-row gap-2">
+                          {[0, 1].map(fileIdx => (
+                            <label
+                              key={fileIdx}
+                              className="flex items-center gap-2 px-3 py-2 rounded-lg bg-gray-100 hover:bg-gray-200 text-gray-700 cursor-pointer border border-gray-200 transition-all text-xs font-medium shadow-sm"
+                              style={{ width: "fit-content" }}
+                            >
+                              <span>
+                                {files[fileIdx]?.name
+                                  ? `${invoiceLabels[fileIdx]}: ${files[fileIdx].name}`
+                                  : invoiceLabels[fileIdx]}
+                              </span>
+                              <input
+                                type="file"
+                                accept="application/pdf,image/*"
+                                className="hidden"
+                                onChange={e =>
+                                  handleAttachmentChange(idx, fileIdx, e.target.files[0])
+                                }
+                              />
+                            </label>
+                          ))}
+                        </div>
+                      </td>
+                    );
+                  }
+                  if (cidx === podColIdx) {
+                    const file = podAttachments[idx];
+                    return (
+                      <td key={cidx} className="p-3 text-sm">
+                        <div className="flex flex-row gap-2">
+                          <label
+                            className="flex items-center gap-2 px-3 py-2 rounded-lg bg-gray-100 hover:bg-gray-200 text-gray-700 cursor-pointer border border-gray-200 transition-all text-xs font-medium shadow-sm"
+                            style={{ width: "fit-content" }}
+                          >
+                            <span>
+                              {file?.name ? `POD: ${file.name}` : "POD"}
+                            </span>
+                            <input
+                              type="file"
+                              accept="application/pdf,image/*"
+                              className="hidden"
+                              onChange={e =>
+                                handlePodAttachmentChange(idx, e.target.files[0])
+                              }
+                            />
+                          </label>
+                        </div>
+                      </td>
+                    );
+                  }
+                  if (cidx === freightIdx || cidx === penaltyIdx || cidx === invoiceValueIdx) {
+                    const field =
+                      cidx === freightIdx
+                        ? "freightAmount"
+                        : cidx === penaltyIdx
+                        ? "penalty"
+                        : "invoiceValue";
+                    
+                    const fieldConfig = getFieldConfig(field);
+                    const currentValue = editableValues[idx]?.[field] ?? "";
+                    const displayValue = currentValue;
+                    
+                    return (                      <td key={cidx} className="p-3 text-sm align-middle">
+                        <div className="flex flex-col items-center gap-1">
+                          <div className="relative w-full max-w-[140px]">
+                            <input
+                              type="text"
+                              value={displayValue}
+                              onChange={e => handleIntegerChange(idx, field, e.target.value)}
+                              placeholder={fieldConfig.placeholder}
+                              className="w-full py-2 px-3 text-sm font-medium rounded-lg bg-gray-50 text-gray-800 border border-gray-200 transition-all duration-200 hover:shadow-md focus:border-gray-400 focus:bg-white"
+                              style={{
+                                minWidth: 120,
+                                maxWidth: 140,
+                                textAlign: 'right',
+                                fontFamily: 'monospace',
+                                outline: 'none',
+                                boxShadow: 'none'
+                              }}
+                              onFocus={e => {
+                                e.target.select();
+                              }}
+                              onBlur={e => {
+                                const value = e.target.value;
+                                if (value && !isNaN(parseFloat(value))) {
+                                  const formatted = parseFloat(value).toFixed(2);
+                                  handleIntegerChange(idx, field, formatted);
+                                }
+                              }}
+                            />
+                            <label className="absolute -top-2 left-2 text-xs text-gray-600 font-medium bg-white px-1">
+                              {fieldConfig.label}
+                            </label>
+                          </div>
+                        </div>
+                      </td>
+                    );
+                  }
+                  return (
                     <td key={cidx} className="p-3 text-sm">
-                      {cell}
+                      {row[cidx] !== undefined ? row[cidx] : ""}
                     </td>
-                  ))}
-                </tr>
-              ))
-            ) : (
+                  );
+                })}
+              </tr>
+            )) : (
               <tr>
                 <td colSpan={columns.length} className="p-3 text-center">
                   No trips available
@@ -389,53 +538,27 @@ export default function Trips() {
     <div className="p-4">
       <div className="flex justify-between items-center mb-4">
         <Typography variant="h4">Trips</Typography>
-        <Button color="blue">
-          Create Trip
-        </Button>
+        <Button color="blue">Create Trip</Button>
       </div>
-      
       <Card className="rounded-xl shadow-sm">
         <CardBody>
-          {/* Custom Colored Tab Headers */}
           <div className="flex gap-2 mb-6 p-2 bg-gray-50 rounded-lg">
-            <CustomTab 
-              value="scheduled" 
-              color="#3B82F6" 
-              isActive={activeTab === "scheduled"}
-            >
+            <CustomTab value="scheduled" color="#3B82F6" isActive={activeTab === "scheduled"}>
               Scheduled ({scheduledData.length})
             </CustomTab>
-            <CustomTab 
-              value="ongoing" 
-              color="#10B981" 
-              isActive={activeTab === "ongoing"}
-            >
+            <CustomTab value="ongoing" color="#10B981" isActive={activeTab === "ongoing"}>
               Ongoing ({ongoingData.length})
             </CustomTab>
-            <CustomTab 
-              value="delay" 
-              color="#EF4444" 
-              isActive={activeTab === "delay"}
-            >
+            <CustomTab value="delay" color="#EF4444" isActive={activeTab === "delay"}>
               Delay ({delayData.length})
             </CustomTab>
-            <CustomTab 
-              value="successful" 
-              color="#06B6D4" 
-              isActive={activeTab === "successful"}
-            >
+            <CustomTab value="successful" color="#06B6D4" isActive={activeTab === "successful"}>
               Successful ({successfulData.length})
             </CustomTab>
-            <CustomTab 
-              value="cancelled" 
-              color="#F97316" 
-              isActive={activeTab === "cancelled"}
-            >
+            <CustomTab value="cancelled" color="#F97316" isActive={activeTab === "cancelled"}>
               Cancelled ({cancelledData.length})
             </CustomTab>
           </div>
-
-          {/* Tab Content */}
           <div className="mt-4">
             {renderTable(getDataForTab(activeTab))}
           </div>
