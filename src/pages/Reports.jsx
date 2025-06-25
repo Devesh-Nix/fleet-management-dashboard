@@ -5,6 +5,7 @@ import { ChevronLeftIcon, ChevronRightIcon } from "@heroicons/react/24/outline";
 import { useNavigate } from "react-router-dom";
 import * as XLSX from "xlsx";
 import SimpleTable from "../components/SimpleTable";
+import DelayReportTable from "../components/DelayReportTable";
 
 // Only these columns will be shown (case-insensitive match)
 const REQUIRED_COLUMNS = [
@@ -15,10 +16,9 @@ const REQUIRED_COLUMNS = [
 export default function TripReport() {
   const navigate = useNavigate();
   const [data, setData] = useState([]);
-  const [columns, setColumns] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const [columns, setColumns] = useState([]);  const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
-  const [activeTab, setActiveTab] = useState("overview");
+  const [activeTab, setActiveTab] = useState("report-trip");
   const [activeGeofenceTab, setActiveGeofenceTab] = useState("vehicle-no");
 
   // Pagination state
@@ -92,7 +92,6 @@ export default function TripReport() {
 
   const totalPages = Math.ceil(data.length / PAGE_SIZE);
   const paginatedData = data.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
-
   const tabsData = [
     {
       label: "Trip Report",
@@ -105,6 +104,10 @@ export default function TripReport() {
     {
       label: "Geofence Report",
       value: "geofence-report",
+    },
+    {
+      label: "Delay Report",
+      value: "delay-report",
     },
     {
       label: "Custom",
@@ -368,7 +371,16 @@ export default function TripReport() {
                       </TabPanel>
                     </TabsBody>
                   </Tabs>
-                </div>
+                </div>              </TabPanel>              <TabPanel value="delay-report" className="p-0 pt-4">
+                <Typography variant="h6" color="blue-gray" className="mb-2">
+                  Vehicle Delay Management Report
+                </Typography>
+                <DelayReportTable
+                  title="Vehicle Delay Report"
+                  showFilters={true}
+                  showPagination={true}
+                  pageSize={25}
+                />
               </TabPanel>
 
               <TabPanel value="custom" className="p-0 pt-4">
