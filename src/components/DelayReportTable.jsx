@@ -1,0 +1,309 @@
+import React, { useState, useEffect } from "react";
+import { 
+  Card, 
+  CardBody, 
+  Typography, 
+  Button, 
+  IconButton,
+  Input,
+  Select,
+  Option,
+  Chip
+} from "@material-tailwind/react";
+import { ChevronLeftIcon, ChevronRightIcon, ArrowDownTrayIcon } from "@heroicons/react/24/outline";
+import { fetchDelayReports, formatDate, calculateDuration } from "../utils/delayReasonUtils.js";
+import SimpleTable from "./SimpleTable";
+
+const DelayReportTable = ({ 
+  title = "Delay Report",
+  showFilters = true,
+  showPagination = true,
+  pageSize = 20,
+  onDataLoad = null 
+}) => {
+  const [delayReports, setDelayReports] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  
+  // Pagination state
+  const [page, setPage] = useState(1);
+  
+  // Filter state
+  const [vehicleFilter, setVehicleFilter] = useState("");
+  const [reasonFilter, setReasonFilter] = useState("");
+  const [statusFilter, setStatusFilter] = useState("all");
+  const [dateFromFilter, setDateFromFilter] = useState("");
+  const [dateToFilter, setDateToFilter] = useState("");
+
+  // Fetch delay reports
+  const loadDelayReports = async () => {
+    setLoading(true);
+    setError("");
+    
+    try {
+      const filters = {};
+      if (vehicleFilter) filters.vehicleNumber = vehicleFilter;
+      if (reasonFilter) filters.delayReason = reasonFilter;
+      if (statusFilter !== "all") filters.resolved = statusFilter === "resolved";
+      if (dateFromFilter) filters.fromDate = dateFromFilter;
+      if (dateToFilter) filters.toDate = dateToFilter;
+      
+      const reports = await fetchDelayReports(filters);
+      setDelayReports(reports);
+      
+      // Callback for parent component
+      if (onDataLoad) {
+        onDataLoad(reports);
+      }
+    } catch (err) {
+      setError(err.message);
+      console.error("Error loading delay reports:", err);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // Load reports on component mount and when filters change
+  useEffect(() => {
+    loadDelayReports();
+  }, [vehicleFilter, reasonFilter, statusFilter, dateFromFilter, dateToFilter]);
+
+  // Reset page when filters change
+  useEffect(() => {
+    setPage(1);
+  }, [vehicleFilter, reasonFilter, statusFilter, dateFromFilter, dateToFilter]);  // Prepare table data
+  const prepareTableData = () => {
+    return delayReports.map(report => {
+      const duration = report.resolved && report.resolvedAt 
+        ? calculateDuration(report.reportedAt, report.resolvedAt)
+        : "Ongoing";
+      
+      // Split reported date and time
+      const reportedDate = new Date(report.reportedAt);
+      const reportDate = reportedDate.toLocaleDateString();
+      const reportTime = reportedDate.toLocaleTimeString();
+      
+      // Split resolved date and time
+      let resolvedDate = "N/A";
+      let resolvedTime = "N/A";
+      if (report.resolved && report.resolvedAt) {
+        const resolvedDateTime = new Date(report.resolvedAt);
+        resolvedDate = resolvedDateTime.toLocaleDateString();
+        resolvedTime = resolvedDateTime.toLocaleTimeString();
+      }
+      
+      return [
+        report.vehicleNumber,
+        report.delayReason,
+        reportDate,
+        reportTime,
+        resolvedDate,
+        resolvedTime,
+        duration,
+        report.resolved ? "Resolved" : "Pending",
+        "N/A", // Driver Name - placeholder data
+        "N/A", // Contact - placeholder data
+        report.location?.address || "N/A"
+      ];
+    });
+  };
+
+  const columns = [
+    "Vehicle Number",
+    "Delay Reason",
+    "Report Date",
+    "Report Time", 
+    "Resolved Date",
+    "Resolved Time",
+    "Duration",
+    "Status",
+    "Driver Name",
+    "Contact",
+    "Location"
+  ];
+
+  const tableData = prepareTableData();
+  const totalPages = Math.ceil(tableData.length / pageSize);
+  const paginatedData = showPagination 
+    ? tableData.slice((page - 1) * pageSize, page * pageSize)
+    : tableData;
+
+  // Export functionality
+  const exportToCSV = () => {
+    const headers = columns.join(",");
+    const csvData = tableData.map(row => 
+      row.map(cell => `"${cell}"`).join(",")
+    ).join("\n");
+    
+    const csv = `${headers}\n${csvData}`;
+    const blob = new Blob([csv], { type: "text/csv" });
+    const url = window.URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `delay-report-${new Date().toISOString().split('T')[0]}.csv`;
+    a.click();
+    window.URL.revokeObjectURL(url);
+  };
+  // Get unique values for filter dropdowns
+  const uniqueVehicles = [...new Set(delayReports.map(r => r.vehicleNumber))];
+  const uniqueReasons = [...new Set(delayReports.map(r => r.delayReason))];
+
+  if (loading) {
+    return (
+      <div className="text-center py-8">
+        <Typography>Loading delay reports...</Typography>
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <Card className="bg-red-50">
+        <CardBody>
+          <Typography color="red" className="mb-2">
+            Error: {error}
+          </Typography>
+          <Button onClick={loadDelayReports} size="sm">
+            Retry
+          </Button>
+        </CardBody>
+      </Card>
+    );
+  }  return (
+    <div className="space-y-4">
+      {/* Filters */}
+      {showFilters && (
+        <Card>
+          <CardBody>
+            <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-6 gap-4 mb-4">
+              <Input
+                label="Vehicle Number"
+                value={vehicleFilter}
+                onChange={(e) => setVehicleFilter(e.target.value)}
+                placeholder="Filter by vehicle"
+              />
+              
+              <Select
+                label="Delay Reason"
+                value={reasonFilter}
+                onChange={(value) => setReasonFilter(value)}
+              >
+                <Option value="">All Reasons</Option>
+                {uniqueReasons.map(reason => (
+                  <Option key={reason} value={reason}>{reason}</Option>
+                ))}
+              </Select>
+              
+              <Select
+                label="Status"
+                value={statusFilter}
+                onChange={(value) => setStatusFilter(value)}
+              >
+                <Option value="all">All Status</Option>
+                <Option value="resolved">Resolved</Option>
+                <Option value="pending">Pending</Option>
+              </Select>
+              
+              <Input
+                type="date"
+                label="From Date"
+                value={dateFromFilter}
+                onChange={(e) => setDateFromFilter(e.target.value)}
+              />
+              
+              <Input
+                type="date"
+                label="To Date"
+                value={dateToFilter}
+                onChange={(e) => setDateToFilter(e.target.value)}
+              />
+              
+              <div className="flex items-end">
+                <Button
+                  onClick={exportToCSV}
+                  variant="outlined"
+                  size="sm"
+                  className="flex items-center gap-2"
+                >
+                  <ArrowDownTrayIcon className="w-4 h-4" />
+                  Export CSV
+                </Button>
+              </div>
+            </div>
+            
+            <div className="flex justify-between items-center">
+              <div className="flex gap-2">
+                <Button
+                  size="sm"
+                  variant="outlined"
+                  onClick={() => {
+                    setVehicleFilter("");
+                    setReasonFilter("");
+                    setStatusFilter("all");
+                    setDateFromFilter("");
+                    setDateToFilter("");
+                  }}
+                >
+                  Clear Filters
+                </Button>
+              </div>
+              
+              <Typography variant="small" color="gray">
+                Showing {paginatedData.length} of {tableData.length} records
+              </Typography>
+            </div>
+          </CardBody>
+        </Card>
+      )}
+
+      {/* Data Table */}
+      {tableData.length > 0 ? (
+        <>
+          <SimpleTable
+            title={title}
+            columns={columns}
+            data={paginatedData}
+          />
+          
+          {/* Pagination */}
+          {showPagination && totalPages > 1 && (
+            <div className="flex items-center justify-between mt-4">
+              <Typography variant="small" color="gray">
+                Showing {((page - 1) * pageSize) + 1} to {Math.min(page * pageSize, tableData.length)} of {tableData.length} records
+              </Typography>
+              <div className="flex items-center gap-2">
+                <IconButton
+                  variant="outlined"
+                  size="sm"
+                  onClick={() => setPage(p => Math.max(1, p - 1))}
+                  disabled={page === 1}
+                >
+                  <ChevronLeftIcon className="w-4 h-4" />
+                </IconButton>
+                <Typography variant="small" className="mx-2">
+                  Page {page} of {totalPages}
+                </Typography>
+                <IconButton
+                  variant="outlined"
+                  size="sm"
+                  onClick={() => setPage(p => Math.min(totalPages, p + 1))}
+                  disabled={page === totalPages}
+                >
+                  <ChevronRightIcon className="w-4 h-4" />
+                </IconButton>
+              </div>
+            </div>
+          )}
+        </>
+      ) : (
+        <div className="text-center py-8">
+          <Typography color="gray">
+            No delay reports found.
+          </Typography>
+        </div>
+      )}
+    </div>
+  );
+};
+
+export default DelayReportTable;
