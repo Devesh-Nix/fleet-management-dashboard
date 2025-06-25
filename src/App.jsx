@@ -17,7 +17,7 @@ import Alerts from "./pages/Alerts";
 import Reports from "./pages/Reports";
 import BulkUploadGeofences from "./pages/FleetOperations/BulkUploadGeofences";
 
-// Import the ProtectedRoute component
+// Import the ProtectedRoute component changed to use relative imports
 import ProtectedRoute from "./pages/ProtectedRoute";
 
 export default function App() {
