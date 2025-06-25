@@ -15,6 +15,9 @@ import {
 
 export default function ExpenseTabs() {
   const [vehicles, setVehicles] = useState([]);
+  const [drivers, setDrivers] = useState([]);
+  const [loadingDrivers, setLoadingDrivers] = useState(true);
+  const [error, setError] = useState(null);
   const [activeTab, setActiveTab] = useState("add-expense");
   const [expenses, setExpenses] = useState([]);
   const [editingExpenseId, setEditingExpenseId] = useState(null);
@@ -24,6 +27,7 @@ export default function ExpenseTabs() {
 
   const [formData, setFormData] = useState({
     selectedVehicle: "",
+    selectedDriver: "",
     expenseType: "",
     expenseDate: "",
     expenseAmount: "",
@@ -36,6 +40,25 @@ export default function ExpenseTabs() {
       .then((res) => res.json())
       .then((data) => setVehicles(data.slice(0, 5)))
       .catch(console.error);
+  }, []);
+
+  useEffect(() => {
+    async function fetchDrivers() {
+      try {
+        const response = await fetch("https://api.veyza.in/veyza-api/v0/driver/all-locations");
+        const data = await response.json();
+        if (data?.status) {
+          setDrivers(data.data);
+        } else {
+          setError(data.message || "Failed to fetch driver data");
+        }
+      } catch (err) {
+        setError(err.message);
+      } finally {
+        setLoadingDrivers(false);
+      }
+    }
+    fetchDrivers();
   }, []);
 
   const handleInputChange = (e) => {
@@ -69,6 +92,7 @@ export default function ExpenseTabs() {
       setExpenses((prev) => [...prev, newExpense]);
       setFormData({
         selectedVehicle: "",
+        selectedDriver: "",
         expenseType: "",
         expenseDate: "",
         expenseAmount: "",
@@ -130,15 +154,15 @@ export default function ExpenseTabs() {
   ];
 
   const renderForm = () => (
-    <div className="space-y-6">
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+    <div className="space-y-8">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
         <div>
-          <Typography variant="small" className="mb-2">Select Vehicle</Typography>
+          <Typography variant="small" className="mb-3 font-semibold text-gray-700">Select Vehicle</Typography>
           <select
             name="selectedVehicle"
             value={formData.selectedVehicle}
             onChange={handleInputChange}
-            className="w-full p-3 border border-gray-300 rounded-lg"
+            className="w-full p-4 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all h-14"
           >
             <option value="">Select Vehicle</option>
             {vehicles.map((vehicle, index) => (
@@ -149,85 +173,120 @@ export default function ExpenseTabs() {
           </select>
         </div>
         <div>
-          <Typography variant="small" className="mb-2">Select Expense Type *</Typography>
+          <Typography variant="small" className="mb-3 font-semibold text-gray-700">Select Driver</Typography>
+          <select
+            name="selectedDriver"
+            value={formData.selectedDriver}
+            onChange={handleInputChange}
+            className="w-full p-4 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all h-14"
+            disabled={loadingDrivers}
+          >
+            <option value="">
+              {loadingDrivers ? "Loading drivers..." : "Select Driver"}
+            </option>
+            {drivers.map((driver, index) => (
+              <option key={index} value={driver.name || driver.driverName || driver.id}>
+                {driver.name || driver.driverName || `Driver ${driver.id}`}
+              </option>
+            ))}
+          </select>
+          {error && (
+            <Typography variant="small" color="red" className="mt-2">
+              {error}
+            </Typography>
+          )}
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+        <div>
+          <Typography variant="small" className="mb-3 font-semibold text-gray-700">Select Expense Type *</Typography>
           <select
             name="expenseType"
             value={formData.expenseType}
             onChange={handleInputChange}
-            className="w-full p-3 border border-gray-300 rounded-lg"
+            className="w-full p-4 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all h-14"
           >
             <option value="">Select Expense Type</option>
-            {/* Add options here as needed */}
             <option value="maintenance">Maintenance</option>
             <option value="repair">Repair</option>
             <option value="service">Service</option>
-             <option value="toll">Toll tax or Green Tax</option>
+            <option value="toll">Toll tax or Green Tax</option>
             <option value="fuel">CNG or Diesel</option>
             <option value="labour">Labour Charges</option>
             <option value="conveyance">Conveyance</option>
             <option value="fine">Police Challan</option>
-        
             <option value="pass">Monthly Entry Pass</option>
             <option value="insurance">Insurance</option>
             <option value="food">Food</option>
-            <option value="fuel">Fuel</option>
             <option value="salary">Salary</option>
             <option value="parking">Parking</option>
-            <option value="fine">Fine</option>
-             <option value="advance">Advance Payment</option>
+            <option value="advance">Advance Payment</option>
             <option value="tyre">Tyre</option>
-
           </select>
         </div>
-      </div>
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         <div>
-          <Typography variant="small" className="mb-2">Expense Date *</Typography>
+          <Typography variant="small" className="mb-3 font-semibold text-gray-700">Expense Date *</Typography>
           <input
             type="date"
             name="expenseDate"
             value={formData.expenseDate}
             onChange={handleInputChange}
-            className="w-full p-3 border border-gray-300 rounded-lg"
+            className="w-full p-4 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all h-14"
           />
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+        <div>
+          <Typography variant="small" className="mb-3 font-semibold text-gray-700">Expense Amount *</Typography>
+          <div className="relative">
+            <Input
+              name="expenseAmount"
+              type="number"
+              value={formData.expenseAmount}
+              onChange={handleInputChange}
+              placeholder="Enter amount"
+              className="!h-14 !text-base"
+              labelProps={{
+                className: "hidden",
+              }}
+              containerProps={{
+                className: "min-w-0",
+              }}
+            />
+          </div>
         </div>
         <div>
-          <Typography variant="small" className="mb-2">Expense Amount *</Typography>
-          <Input
-            name="expenseAmount"
-            type="number"
-            value={formData.expenseAmount}
-            onChange={handleInputChange}
-            placeholder="Enter amount"
-          />
+          <Typography variant="small" className="mb-3 font-semibold text-gray-700">Upload Receipt</Typography>
+          {!formData.uploadedFile ? (
+            <label htmlFor="file-upload" className="block border-2 border-dashed border-gray-300 rounded-lg p-4 text-center cursor-pointer h-14 flex items-center justify-center hover:border-blue-400 transition-colors">
+              <input type="file" id="file-upload" accept="image/*,.pdf" onChange={handleFileUpload} className="hidden" />
+              <div className="text-gray-500 text-sm">Click to upload or drag file here</div>
+            </label>
+          ) : (
+            <div className="flex justify-between items-center border border-gray-300 p-3 rounded-lg h-14 bg-gray-50">
+              <div className="flex-1 min-w-0">
+                <p className="text-sm font-medium text-gray-900 truncate">{formData.uploadedFile.name}</p>
+                <p className="text-xs text-gray-500">{(formData.uploadedFile.size / 1024 / 1024).toFixed(2)} MB</p>
+              </div>
+              <Button size="sm" variant="text" color="red" onClick={removeFile} className="ml-2 flex-shrink-0">
+                Remove
+              </Button>
+            </div>
+          )}
         </div>
       </div>
+
       <div>
-        <Typography variant="small" className="mb-2">Upload Receipt</Typography>
-        {!formData.uploadedFile ? (
-          <label htmlFor="file-upload" className="block border-2 border-dashed border-gray-300 rounded-lg p-6 text-center cursor-pointer">
-            <input type="file" id="file-upload" accept="image/*,.pdf" onChange={handleFileUpload} className="hidden" />
-            <div className="text-gray-500">Click to upload or drag file here</div>
-          </label>
-        ) : (
-          <div className="flex justify-between items-center border p-3 rounded-lg">
-            <div>
-              <p className="text-sm font-medium">{formData.uploadedFile.name}</p>
-              <p className="text-xs text-gray-500">{(formData.uploadedFile.size / 1024 / 1024).toFixed(2)} MB</p>
-            </div>
-            <Button size="sm" variant="text" color="red" onClick={removeFile}>Remove</Button>
-          </div>
-        )}
-      </div>
-      <div>
-        <Typography variant="small" className="mb-2">Remarks</Typography>
+        <Typography variant="small" className="mb-3 font-semibold text-gray-700">Remarks</Typography>
         <textarea
           name="remarks"
           value={formData.remarks}
           onChange={handleInputChange}
-          rows={3}
-          className="w-full p-3 border border-gray-300 rounded-lg resize-none"
-          placeholder="Enter any remarks"
+          rows={4}
+          className="w-full p-4 border border-gray-300 rounded-lg resize-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all"
+          placeholder="Enter any remarks..."
         />
       </div>
     </div>
@@ -265,6 +324,8 @@ export default function ExpenseTabs() {
                     <thead className="bg-gray-50 border-b border-gray-200">
                       <tr>
                         <th className="px-4 py-3 text-left">Action</th>
+                        <th className="px-4 py-3 text-left">Vehicle</th>
+                        <th className="px-4 py-3 text-left">Driver</th>
                         <th className="px-4 py-3 text-left">Date</th>
                         <th className="px-4 py-3 text-left">Expense Type</th>
                         <th className="px-4 py-3 text-left">Amount (₹)</th>
@@ -315,6 +376,8 @@ export default function ExpenseTabs() {
                               </div>
                             )}
                           </td>
+                          <td className="px-4 py-3">{expense.selectedVehicle || "-"}</td>
+                          <td className="px-4 py-3">{expense.selectedDriver || "-"}</td>
                           <td className="px-4 py-3">{expense.expenseDate}</td>
                           <td className="px-4 py-3 capitalize">{expense.expenseType}</td>
                           <td className="px-4 py-3">{expense.amount.toFixed(2)}</td>
@@ -368,7 +431,6 @@ export default function ExpenseTabs() {
           ) : (
             <Typography className="text-center">Invalid or missing file</Typography>
           )}
-
         </div>
       </Dialog>
     </div>

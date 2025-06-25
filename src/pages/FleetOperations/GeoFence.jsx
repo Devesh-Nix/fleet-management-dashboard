@@ -539,6 +539,7 @@ export default function GeofenceTrackingSystem() {
 
   const filteredVehicles = getFilteredVehicles();
 
+  // Filter events: only for first 5 vehicles
   const getFilteredEvents = () => {
     // Only use events for the first 5 vehicles
     const vehicleNumbers = firstFiveVehicles.map(v => v.vehicleNumber);
@@ -567,6 +568,15 @@ export default function GeofenceTrackingSystem() {
   };
 
   const filteredEvents = getFilteredEvents();
+
+  // Log only events for the first 5 vehicles in the console, regardless of search/filter
+  useEffect(() => {
+    const vehicleNumbers = firstFiveVehicles.map(v => v.vehicleNumber);
+    const onlyFirstFiveEvents = geofenceEvents.filter(event =>
+      vehicleNumbers.includes(event.vehicleNumber)
+    );
+    console.log("Events for first 5 vehicles only:", onlyFirstFiveEvents);
+  }, [geofenceEvents, firstFiveVehicles]);
 
   return (
     <Fragment>
@@ -599,20 +609,6 @@ export default function GeofenceTrackingSystem() {
               onChange={(e) => setSearchTerm(e.target.value)}
             />
           </div>
-
-          {/* Export Events Button */}
-          {activeTab === "events" && (
-            <div className="mb-6">
-              <Button 
-                color="purple" 
-                size="sm" 
-                onClick={exportGeofenceEvents}
-                className="w-full"
-              >
-                Export Events Data
-              </Button>
-            </div>
-          )}
 
           {/* Tab Content */}
           <div className="space-y-8">
@@ -760,19 +756,6 @@ export default function GeofenceTrackingSystem() {
               </>
             ) : (
               <>
-                <div className="mb-6">
-                  <Select
-                    label="Filter Events"
-                    value={eventFilter}
-                    onChange={(value) => setEventFilter(value)}
-                  >
-                    <Option value="all">All Events</Option>
-                    <Option value="active">Active (In Zone)</Option>
-                    <Option value="completed">Completed</Option>
-                    <Option value="today">Today's Events</Option>
-                  </Select>
-                </div>
-
                 {/* Events List */}
                 {filteredEvents.length === 0 ? (
                   <p className="text-gray-500">No geofence events</p>
@@ -944,3 +927,5 @@ export default function GeofenceTrackingSystem() {
     </Fragment>
   );
 }
+
+
