@@ -292,5 +292,5 @@ export default function MapView({ vehicles = [], drivers = [], mapRef, activeTab
     }
   }, [vehicleLocations, driverLocations, mapRef, activeTab, showAll, onVehicleMarkerReady, onDriverMarkerReady, delayHistory]);
 
-  return <div id="map-container" style={{ height: "100vh", width: "100%" }}></div>;
+  return <div id="map-container" style={{ height: "100%", width: "100%" }}></div>;
 }

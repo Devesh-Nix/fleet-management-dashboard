@@ -260,7 +260,7 @@ export default function ExpenseTabs() {
         <div>
           <Typography variant="small" className="mb-3 font-semibold text-gray-700">Upload Receipt</Typography>
           {!formData.uploadedFile ? (
-            <label htmlFor="file-upload" className="block border-2 border-dashed border-gray-300 rounded-lg p-4 text-center cursor-pointer h-14 flex items-center justify-center hover:border-blue-400 transition-colors">
+            <label htmlFor="file-upload" className="block border-2 border-dashed border-gray-300 rounded-lg p-4 text-center cursor-pointer h-14 items-center justify-center hover:border-blue-400 transition-colors">
               <input type="file" id="file-upload" accept="image/*,.pdf" onChange={handleFileUpload} className="hidden" />
               <div className="text-gray-500 text-sm">Click to upload or drag file here</div>
             </label>
