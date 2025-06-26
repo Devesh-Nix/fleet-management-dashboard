@@ -177,29 +177,30 @@ export default function GeofenceTrackingSystem() {
 
   // Function to send geofence event to API (implement as needed)
   const sendGeofenceEventToAPI = async (eventData) => {
-    try {
-      const token = localStorage.getItem("authToken");
-      const response = await fetch(
-        `https://api.veyza.in/veyza-api/v0/geofence-events`,
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${token}`,
-          },
-          body: JSON.stringify(eventData),
-        }
-      );
-      
-      if (!response.ok) {
-        throw new Error("Failed to save geofence event");
+  try {
+    const token = localStorage.getItem("authToken");
+    const response = await fetch(
+      `https://api.veyza.in/veyza-api/v0/geofence-events`,
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify(eventData),
       }
-      
-      console.log("Geofence event saved successfully");
-    } catch (error) {
-      console.error("Error saving geofence event:", error);
+    );
+    
+    if (!response.ok) {
+      throw new Error("Failed to save geofence event");
     }
-  };
+    
+    const result = await response.json();
+    console.log("Geofence event saved successfully:", result);
+  } catch (error) {
+    console.error("Error saving geofence event:", error);
+  }
+};
 
   // Fix: Avoid infinite update loop by using functional updates and removing vehicleGeofenceStatus from checkGeofenceStatus dependencies.
   const checkGeofenceStatus = useCallback(() => {
@@ -249,6 +250,20 @@ export default function GeofenceTrackingSystem() {
               entryTime: currentTime,
               eventId: entryEvent.id
             });
+            // AUTOMATE: Send entry event to API
+            sendGeofenceEventToAPI({
+              vehicleNumber: vehicle.vehicleNumber,
+              geofenceName: geofence.name,
+              geofenceId: geofence._id,
+              eventType: 'entry',
+              timestamp: currentTime,
+              entryDate: entryEventData.entryDate,
+              entryTime: entryEventData.entryTime,
+              exitDate: null,
+              exitTime: null,
+              stopDuration: null,
+              status: 'active'
+            });
           } else if (!isInside && previousStatus?.isInside) {
             // Vehicle exited geofence
             const exitEventData = handleGeofenceEvent(
@@ -266,6 +281,20 @@ export default function GeofenceTrackingSystem() {
               stopDuration: duration
             });
             newStatus.set(statusKey, { isInside: false, entryTime: null, eventId: null });
+            // AUTOMATE: Send exit event to API
+            sendGeofenceEventToAPI({
+              vehicleNumber: vehicle.vehicleNumber,
+              geofenceName: geofence.name,
+              geofenceId: geofence._id,
+              eventType: 'exit',
+              timestamp: currentTime,
+              entryDate: null,
+              entryTime: null,
+              exitDate: exitEventData.exitDate,
+              exitTime: exitEventData.exitTime,
+              stopDuration: duration,
+              status: 'completed'
+            });
           } else if (isInside && previousStatus?.isInside) {
             newStatus.set(statusKey, previousStatus);
           }

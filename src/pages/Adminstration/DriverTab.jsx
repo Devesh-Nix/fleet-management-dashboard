@@ -23,7 +23,14 @@ export default function DriverTab() {
         });
         if (!response.ok) throw new Error("Failed to fetch drivers");
         const data = await response.json();
-        setDrivers(Array.isArray(data) ? data : data.data || []);
+        const driversData = Array.isArray(data) ? data : data.data || [];
+        // Add eligible property if it doesn't exist - default to false (disabled)
+        const driversWithEligible = driversData.map(driver => ({
+          ...driver,
+          eligible: driver.eligible !== undefined ? driver.eligible : false,
+          status: driver.status !== undefined ? driver.status : false
+        }));
+        setDrivers(driversWithEligible);
         setLoading(false);
       } catch (err) {
         console.error("Error fetching drivers:", err);
@@ -35,12 +42,197 @@ export default function DriverTab() {
   }, [token]);
 
   const handleDriverAdded = (newDriver) => {
-    setDrivers((prev) => [...prev, newDriver]);
+    const driverWithEligible = {
+      ...newDriver,
+      eligible: newDriver.eligible !== undefined ? newDriver.eligible : false,
+      status: newDriver.status !== undefined ? newDriver.status : false
+    };
+    setDrivers((prev) => [...prev, driverWithEligible]);
   };
 
-  const handleRowClick = (driver) => {
+  const handleRowClick = (driver, event) => {
+    // Prevent row click when clicking on the switches
+    if (event.target.closest('.eligible-switch')) {
+      return;
+    }
     setSelectedDriver(driver);
     setShowFlyout(true);
+  };
+
+  // Function to send SMS to driver
+  const sendSMSToDriver = async (driverMobile, driverName) => {
+    const smsMessage = `Hi Pilot,
+Please reply Y to allow SIM tracking for route visibility.
+Data will remain confidential.
+– Team VEYZA`;
+
+    try {
+      // Replace with your actual SMS API endpoint
+      const response = await fetch("https://api.veyza.in/veyza-api/v0/send-sms", {
+        method: 'POST',
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: token ? `Bearer ${token}` : "",
+        },
+        body: JSON.stringify({
+          mobile: driverMobile,
+          message: smsMessage,
+          driverName: driverName
+        })
+      });
+
+      if (!response.ok) {
+        throw new Error("Failed to send SMS");
+      }
+
+      const result = await response.json();
+      console.log(`SMS sent successfully to ${driverName} (${driverMobile}):`, result);
+      
+      // Optional: Show success notification
+      // You can add a toast notification here if you have a notification system
+      
+      return true;
+    } catch (err) {
+      console.error(`Error sending SMS to ${driverName} (${driverMobile}):`, err);
+      
+      // Optional: Show error notification
+      // You can add a toast notification here for errors
+      
+      return false;
+    }
+  };
+
+  const handleStatusToggle = async (driverId, currentStatus) => {
+    // This function is kept for internal use only - status is now controlled by eligible toggle
+    const newStatus = !currentStatus;
+    const driver = drivers.find(d => d._id === driverId);
+    
+    // Optimistically update the UI
+    setDrivers(prev => prev.map(driver => 
+      driver._id === driverId ? { ...driver, status: newStatus } : driver
+    ));
+
+    // Update selectedDriver if it's the same driver being modified
+    if (selectedDriver && selectedDriver._id === driverId) {
+      setSelectedDriver(prev => ({ ...prev, status: newStatus }));
+    }
+
+    try {
+      console.log(`Driver ${driverId} status updated to: ${newStatus}`);
+    } catch (err) {
+      console.error("Error updating driver status:", err);
+      // Revert the optimistic update on error
+      setDrivers(prev => prev.map(driver => 
+        driver._id === driverId ? { ...driver, status: currentStatus } : driver
+      ));
+      // Revert selectedDriver if it's the same driver
+      if (selectedDriver && selectedDriver._id === driverId) {
+        setSelectedDriver(prev => ({ ...prev, status: currentStatus }));
+      }
+    }
+  };
+
+  const handleEligibleToggle = async (driverId, currentEligible) => {
+    const newEligible = !currentEligible;
+    const driver = drivers.find(d => d._id === driverId);
+    
+    // When enabling sim tracking (eligible = true), also enable status
+    // When disabling sim tracking (eligible = false), also disable status
+    const newStatus = newEligible;
+    
+    // Optimistically update the UI
+    setDrivers(prev => prev.map(driver => 
+      driver._id === driverId ? { 
+        ...driver, 
+        eligible: newEligible,
+        // Auto-sync status with sim tracking
+        status: newStatus
+      } : driver
+    ));
+
+    // Update selectedDriver if it's the same driver being modified
+    if (selectedDriver && selectedDriver._id === driverId) {
+      setSelectedDriver(prev => ({ 
+        ...prev, 
+        eligible: newEligible,
+        status: newStatus
+      }));
+    }
+
+    try {
+      // Prepare the update payload - always update both eligible and status
+      const updatePayload = { 
+        eligible: newEligible,
+        status: newStatus
+      };
+
+      // Update driver eligibility and status on server
+      // const response = await fetch(`https://api.veyza.in/veyza-api/v0/drivers/${driverId}`, {
+      //   method: 'PATCH',
+      //   headers: {
+      //     "Content-Type": "application/json",
+      //     Authorization: token ? `Bearer ${token}` : "",
+      //   },
+      //   body: JSON.stringify(updatePayload)
+      // });
+      // if (!response.ok) throw new Error("Failed to update driver eligibility");
+      
+      // Send SMS only when enabling the driver (turning slider ON)
+      if (newEligible && driver && driver.mobile) {
+        const smsSuccess = await sendSMSToDriver(driver.mobile, driver.driverName || 'Driver');
+        if (smsSuccess) {
+          console.log(`SMS sent to ${driver.driverName} at ${driver.mobile}`);
+        } else {
+          console.warn(`Failed to send SMS to ${driver.driverName} at ${driver.mobile}`);
+        }
+      }
+      
+      console.log(`Driver ${driverId} eligibility updated to: ${newEligible}`);
+      console.log(`Driver ${driverId} status automatically ${newStatus ? 'enabled' : 'disabled'} due to sim tracking ${newEligible ? 'activation' : 'deactivation'}`);
+    } catch (err) {
+      console.error("Error updating driver eligibility:", err);
+      // Revert the optimistic update on error
+      setDrivers(prev => prev.map(driver => 
+        driver._id === driverId ? { 
+          ...driver, 
+          eligible: currentEligible,
+          status: driver.status // Keep original status on error
+        } : driver
+      ));
+      // Revert selectedDriver if it's the same driver
+      if (selectedDriver && selectedDriver._id === driverId) {
+        setSelectedDriver(prev => ({ 
+          ...prev, 
+          eligible: currentEligible,
+          status: driver.status
+        }));
+      }
+    }
+  };
+
+  // Custom Toggle Switch Component
+  const ToggleSwitch = ({ checked, onChange, disabled = false, className = "" }) => {
+    return (
+      <div className={`flex items-center ${className}`}>
+        <button
+          type="button"
+          onClick={onChange}
+          disabled={disabled}
+          className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 ${
+            checked ? 'bg-green-500' : 'bg-gray-300'
+          } ${disabled ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'}`}
+        >
+          <span
+            className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
+              checked ? 'translate-x-6' : 'translate-x-1'
+            }`}
+          />
+        </button>
+        <span className="ml-2 text-xs text-gray-600">
+          {checked ? "Active" : "Inactive"}
+        </span>
+      </div>
+    );
   };
 
   const closeFlyout = () => {
@@ -63,14 +255,18 @@ export default function DriverTab() {
               <th className="p-3">Aadhaar</th>
               <th className="p-3">DL Number</th>
               <th className="p-3">DL Expiry</th>
+              <th className="p-3">Sim Tracking</th>
+              <th className="p-3">Status</th>
             </tr>
           </thead>
           <tbody>
             {drivers.map((driver, idx) => (
               <tr
                 key={driver._id}
-                className={`cursor-pointer ${idx % 2 === 1 ? "bg-blue-gray-50/50" : "bg-white"}`}
-                onClick={() => handleRowClick(driver)}
+                className={`cursor-pointer ${idx % 2 === 1 ? "bg-blue-gray-50/50" : "bg-white"} ${
+                  !driver.eligible || !driver.status ? "opacity-60" : ""
+                }`}
+                onClick={(e) => handleRowClick(driver, e)}
               >
                 <td className="p-3">{driver.driverName || "N/A"}</td>
                 <td className="p-3">{driver.mobile || "N/A"}</td>
@@ -78,6 +274,16 @@ export default function DriverTab() {
                 <td className="p-3">{driver.dlNumber || "N/A"}</td>
                 <td className="p-3">
                   {driver.dlExpiryDate ? new Date(driver.dlExpiryDate).toLocaleDateString() : "N/A"}
+                </td>
+                <td className="p-3">
+                  <ToggleSwitch
+                    checked={driver.eligible}
+                    onChange={() => handleEligibleToggle(driver._id, driver.eligible)}
+                    className="eligible-switch"
+                  />
+                </td>
+                <td className="p-3">
+                  {/* Status column kept empty as requested */}
                 </td>
               </tr>
             ))}
@@ -130,6 +336,24 @@ export default function DriverTab() {
               </Button>
             </div>
             <div className="space-y-3 text-sm text-blue-gray-800">
+              <div className="flex items-center">
+                <span className="font-medium">Sim Tracking: </span>
+                <div className="ml-2">
+                  <ToggleSwitch
+                    checked={selectedDriver.eligible}
+                    onChange={() => handleEligibleToggle(selectedDriver._id, selectedDriver.eligible)}
+                    className="eligible-switch"
+                  />
+                </div>
+              </div>
+              <div className="flex items-center">
+                <span className="font-medium">Status: </span>
+                <span className={`ml-2 px-2 py-1 rounded text-xs ${
+                  selectedDriver.status ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'
+                }`}>
+                  {selectedDriver.status ? "Active" : "Inactive"}
+                </span>
+              </div>
               <div>
                 <span className="font-medium">Mobile: </span>
                 <span>{selectedDriver.mobile || "N/A"}</span>
