@@ -14,14 +14,27 @@ const apiRequest = async (endpoint, options = {}) => {
 
   try {
     const response = await fetch(`${API_BASE_URL}${endpoint}`, config);
-    const data = await response.json();
     
+    // Check if response is ok before trying to parse JSON
     if (!response.ok) {
-      throw new Error(data.message || `HTTP error! status: ${response.status}`);
+      // Try to get error message from response
+      let errorMessage = `HTTP error! status: ${response.status}`;
+      try {
+        const errorData = await response.json();
+        errorMessage = errorData.message || errorMessage;
+      } catch (parseError) {
+        // If JSON parsing fails, use the status error
+      }
+      throw new Error(errorMessage);
     }
-    
+
+    const data = await response.json();
     return data;
   } catch (error) {
+    // Handle network errors or JSON parsing errors
+    if (error.name === 'TypeError' && error.message.includes('fetch')) {
+      throw new Error('Network error: Unable to connect to server. Please check your internet connection.');
+    }
     console.error(`API request failed for ${endpoint}:`, error);
     throw error;
   }
@@ -69,7 +82,6 @@ export const expenseAPI = {
     
     return apiRequest(endpoint);
   },
-
   // Update expense status
   updateExpenseStatus: async (expenseId, statusData) => {
     return apiRequest(`/expense/${expenseId}/status`, {

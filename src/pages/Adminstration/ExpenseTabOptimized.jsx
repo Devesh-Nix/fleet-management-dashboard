@@ -35,10 +35,12 @@ export default function ExpenseTabs() {
   const [drivers, setDrivers] = useState([]);
   const [loadingData, setLoadingData] = useState(true);
   const [dataError, setDataError] = useState(null);
-  
-  // File preview state
+    // File preview state
   const [previewOpen, setPreviewOpen] = useState(false);
   const [previewFile, setPreviewFile] = useState(null);
+  
+  // Success popup state
+  const [showSuccessPopup, setShowSuccessPopup] = useState(false);
   
   // Use our custom hook for expense management
   const {
@@ -61,21 +63,31 @@ export default function ExpenseTabs() {
   useEffect(() => {
     fetchInitialData();
   }, []);
-
   const fetchInitialData = async () => {
     try {
       setLoadingData(true);
       setDataError(null);
       
-      const [vehiclesResponse, driversResponse] = await Promise.all([
-        vehicleAPI.getLiveLocation(),
-        driverAPI.getAllDrivers(),
-      ]);
+      // Hardcoded vehicle data as specified
+      const vehicleData = [
+        { vehicleNumber: 'GJ15YY6602', source: 'loconav' },
+        { vehicleNumber: 'GJ15YY6603', source: 'loconav' },
+        { vehicleNumber: 'GJ15YY6605', source: 'fleetex' },
+        { vehicleNumber: 'MH48AY7363', source: 'fleetex' },
+        { vehicleNumber: 'GJ16Z5115', source: 'fleetex' }
+      ];
       
-      setVehicles(vehiclesResponse?.slice(0, 100) || []);
+      setVehicles(vehicleData);
       
-      if (driversResponse?.status && driversResponse?.data) {
-        setDrivers(driversResponse.data);
+      // Try to fetch drivers from API, fallback to empty array if failed
+      try {
+        const driversResponse = await driverAPI.getAllDrivers();
+        if (driversResponse?.status && driversResponse?.data) {
+          setDrivers(driversResponse.data);
+        }
+      } catch (driverErr) {
+        console.warn("Could not fetch drivers from API, using empty list");
+        setDrivers([]);
       }
     } catch (err) {
       setDataError(err.message);
@@ -84,18 +96,24 @@ export default function ExpenseTabs() {
       setLoadingData(false);
     }
   };
-
   // Handlers
   const handleExpenseSubmit = async (formData) => {
     const result = await createExpense(formData);
     if (result.success) {
+      setShowSuccessPopup(true);
       setActiveTab("all-expenses");
+      // Auto hide popup after 3 seconds
+      setTimeout(() => setShowSuccessPopup(false), 3000);
     }
     return result;
   };
-
   const handleStatusUpdate = async (expenseId, statusData) => {
-    return await updateExpenseStatus(expenseId, statusData);
+    // Add approvedBy field - you can replace 'Admin' with actual logged in user
+    const updatedStatusData = {
+      ...statusData,
+      approvedBy: 'Admin'
+    };
+    return await updateExpenseStatus(expenseId, updatedStatusData);
   };
 
   const handleExpenseDelete = async (expenseId) => {
@@ -215,13 +233,13 @@ export default function ExpenseTabs() {
         value={stats.total}
         subtitle={formatCurrency(stats.totalOriginalAmount || 0)}
         color="gray"
-        icon="📊"
+        icon=""
       />
       <StatsCard
         title="Pending"
         value={stats.pending}
         color="yellow"
-        icon="⏳"
+        icon=""
         onClick={() => handleFilterChange("status", EXPENSE_STATUS.PENDING)}
       />
       <StatsCard
@@ -229,14 +247,14 @@ export default function ExpenseTabs() {
         value={stats.approved}
         subtitle={formatCurrency(stats.totalApprovedAmount || 0)}
         color="green"
-        icon="✅"
+        icon=""
         onClick={() => handleFilterChange("status", EXPENSE_STATUS.APPROVED)}
       />
       <StatsCard
         title="Rejected"
         value={stats.rejected}
         color="red"
-        icon="❌"
+        icon=""
         onClick={() => handleFilterChange("status", EXPENSE_STATUS.REJECTED)}
       />
       <StatsCard
@@ -244,7 +262,7 @@ export default function ExpenseTabs() {
         value={stats.partially_approved}
         subtitle={`Saved: ${formatCurrency(stats.totalSavings || 0)}`}
         color="amber"
-        icon="⚠️"
+        icon=""
         onClick={() => handleFilterChange("status", EXPENSE_STATUS.PARTIALLY_APPROVED)}
       />
     </div>
@@ -389,8 +407,36 @@ export default function ExpenseTabs() {
               }}
             />
           ) : (
-            <Typography className="text-center">Invalid or missing file</Typography>
-          )}
+            <Typography className="text-center">Invalid or missing file</Typography>          )}
+        </div>
+      </Dialog>
+
+      {/* Success Popup */}
+      <Dialog 
+        open={showSuccessPopup} 
+        size="sm" 
+        handler={() => setShowSuccessPopup(false)}
+        className="bg-green-50 border-2 border-green-200"
+      >
+        <div className="p-6 text-center">
+          <div className="mx-auto flex items-center justify-center h-12 w-12 rounded-full bg-green-100 mb-4">
+            <svg className="h-6 w-6 text-green-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
+            </svg>
+          </div>
+          <Typography variant="h5" color="green" className="mb-2">
+            Success!
+          </Typography>
+          <Typography className="text-gray-600 mb-4">
+            Expense Added, Waiting For Approval
+          </Typography>
+          <Button 
+            color="green" 
+            size="sm" 
+            onClick={() => setShowSuccessPopup(false)}
+          >
+            OK
+          </Button>
         </div>
       </Dialog>
     </div>
