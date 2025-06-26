@@ -70,9 +70,7 @@ export default function VehicleTab() {
 
         if (!response.ok) {
           throw new Error("Failed to fetch drivers data");
-        }
-
-        const data = await response.json();
+        }        const data = await response.json();
         setDrivers(data?.data || []);
       } catch (err) {
         console.error("Error fetching drivers:", err);
@@ -85,40 +83,133 @@ export default function VehicleTab() {
     fetchDrivers();
   }, [token]);
 
+  // Fetch existing driver assignments
+  useEffect(() => {
+    async function fetchDriverAssignments() {
+      try {
+        const response = await fetch("https://api.veyza.in/veyza-api/v0/vehicle-driver-assignments", {
+          headers: {
+            "Content-Type": "application/json",
+            "Authorization": token ? `Bearer ${token}` : "",
+          },
+          credentials: "include",
+        });
+
+        if (response.ok) {
+          const data = await response.json();
+          const assignments = data.assignments || [];
+          
+          // Convert assignments to the format expected by the component
+          const assignmentMap = {};
+          assignments.forEach(assignment => {
+            const vehicleId = assignment.vehicleId._id || assignment.vehicleId;
+            if (assignment.driverId) {
+              assignmentMap[vehicleId] = [{
+                _id: assignment.driverId._id || assignment.driverId,
+                driverName: assignment.driverName,
+                mobile: assignment.driverContact
+              }];
+            }
+          });
+          
+          setAssignedDrivers(assignmentMap);
+        }
+      } catch (err) {
+        console.error("Error fetching driver assignments:", err);
+      }
+    }
+
+    if (token) {
+      fetchDriverAssignments();
+    }
+  }, [token]);
+
   const filteredVehicles = vehicles.filter((veh) =>
     veh.vehicleNumber.toLowerCase().includes(searchTerm.toLowerCase())
   );
-
   const handleAssignDriver = (vehicle) => {
     setSelectedVehicle(vehicle);
     setSelectedDriverId("");
     setAssignDialogOpen(true);
   };
 
-  const handleConfirmAssign = () => {
+  const handleConfirmAssign = async () => {
     if (!selectedVehicle || !selectedDriverId) return;
 
-    const driver = drivers.find(d => d._id === selectedDriverId);
-    if (!driver) return;
+    try {
+      const response = await fetch("https://api.veyza.in/veyza-api/v0/assign-driver-to-vehicle", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": token ? `Bearer ${token}` : "",
+        },
+        credentials: "include",
+        body: JSON.stringify({
+          vehicleId: selectedVehicle._id,
+          driverId: selectedDriverId
+        })
+      });
 
-    const vehicleId = selectedVehicle._id || selectedVehicle.vehicleNumber;
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.message || "Failed to assign driver");
+      }
 
-    // Replace the existing driver with the new one
-    setAssignedDrivers(prev => ({
-      ...prev,
-      [vehicleId]: [driver]
-    }));
+      const result = await response.json();
+      
+      // Update local state with the assignment
+      const driver = drivers.find(d => d._id === selectedDriverId);
+      if (driver) {
+        const vehicleId = selectedVehicle._id || selectedVehicle.vehicleNumber;
+        setAssignedDrivers(prev => ({
+          ...prev,
+          [vehicleId]: [driver]
+        }));
+      }
 
-    setAssignDialogOpen(false);
-    setSelectedVehicle(null);
-    setSelectedDriverId("");
+      setAssignDialogOpen(false);
+      setSelectedVehicle(null);
+      setSelectedDriverId("");
+      
+      // Show success message
+      alert("Driver assigned successfully!");
+      
+    } catch (error) {
+      console.error("Error assigning driver:", error);
+      alert("Failed to assign driver: " + error.message);
+    }
   };
 
-  const handleRemoveDriver = (vehicleId, driverId) => {
-    setAssignedDrivers(prev => ({
-      ...prev,
-      [vehicleId]: (prev[vehicleId] || []).filter(driver => driver._id !== driverId)
-    }));
+  const handleRemoveDriver = async (vehicleId, driverId) => {
+    try {
+      const vehicle = vehicles.find(v => (v._id || v.vehicleNumber) === vehicleId);
+      if (!vehicle) return;
+
+      const response = await fetch(`https://api.veyza.in/veyza-api/v0/unassign-driver-from-vehicle/${vehicle._id}`, {
+        method: "DELETE",
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": token ? `Bearer ${token}` : "",
+        },
+        credentials: "include"
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.message || "Failed to unassign driver");
+      }
+
+      // Update local state
+      setAssignedDrivers(prev => ({
+        ...prev,
+        [vehicleId]: (prev[vehicleId] || []).filter(driver => driver._id !== driverId)
+      }));
+
+      alert("Driver unassigned successfully!");      
+    } catch (error) {
+      console.error("Error unassigning driver:", error);
+      alert("Failed to unassign driver: " + error.message);
+    }
   };
 
   // Get all assigned driver IDs across all vehicles

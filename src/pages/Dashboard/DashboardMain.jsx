@@ -26,18 +26,58 @@ export default function DashboardMain() {
   const mapRef = useRef(null);
   const vehicleMarkersRef = useRef(new Map());
   const driverMarkersRef = useRef(new Map());
-
-  // Fetch vehicle data
+  // Fetch vehicle data with driver assignments
   useEffect(() => {
     async function fetchVehicles() {
       try {
-        const response = await fetch("https://api.veyza.in/veyza-api/v0/get-live-location", {
+        // First get live location data
+        const liveLocationResponse = await fetch("https://api.veyza.in/veyza-api/v0/get-live-location", {
           headers: { "Content-Type": "application/json" },
         });
-        if (!response.ok) throw new Error("Failed to fetch vehicle data");
-        const data = await response.json();
-        // Limit to first 5 vehicles
-        setVehicles(data.slice(0, 5));
+        if (!liveLocationResponse.ok) throw new Error("Failed to fetch vehicle data");
+        const liveLocationData = await liveLocationResponse.json();
+        
+        // Get vehicle driver assignments
+        const token = localStorage.getItem("authToken");
+        let driverAssignments = {};
+        
+        if (token) {
+          try {
+            const assignmentsResponse = await fetch("https://api.veyza.in/veyza-api/v0/vehicle-driver-assignments", {
+              headers: {
+                "Content-Type": "application/json",
+                "Authorization": `Bearer ${token}`,
+              },
+              credentials: "include",
+            });
+            
+            if (assignmentsResponse.ok) {
+              const assignmentsData = await assignmentsResponse.json();
+              const assignments = assignmentsData.assignments || [];
+              
+              // Create a map of vehicle number to driver info
+              assignments.forEach(assignment => {
+                if (assignment.vehicleId && assignment.driverId) {
+                  driverAssignments[assignment.vehicleNumber] = {
+                    driverName: assignment.driverName,
+                    driverContact: assignment.driverContact,
+                    assignedAt: assignment.assignedAt
+                  };
+                }
+              });
+            }
+          } catch (assignmentError) {
+            console.warn("Could not fetch driver assignments:", assignmentError);
+          }
+        }
+        
+        // Combine live location data with driver assignments
+        const vehiclesWithDrivers = liveLocationData.slice(0, 5).map(vehicle => ({
+          ...vehicle,
+          assignedDriver: driverAssignments[vehicle.vehicleNumber] || null
+        }));
+        
+        setVehicles(vehiclesWithDrivers);
       } catch (err) {
         setError(err.message);
       } finally {
@@ -425,8 +465,27 @@ export default function DashboardMain() {
                               </Typography>
                             );
                           }
-                          return null;
-                        })()}
+                          return null;                        })()}
+                        
+                        {/* Driver Information */}
+                        <div className="mb-2">
+                          {veh.assignedDriver ? (
+                            <div className="bg-blue-50 p-2 rounded-md">
+                              <Typography variant="small" className="text-blue-800 font-medium">
+                                Driver: {veh.assignedDriver.driverName}
+                              </Typography>
+                              <Typography variant="small" className="text-blue-600">
+                                📞 {veh.assignedDriver.driverContact}
+                              </Typography>
+                            </div>
+                          ) : (
+                            <div className="bg-gray-50 p-2 rounded-md">
+                              <Typography variant="small" className="text-gray-500 italic">
+                                Driver Not Assigned
+                              </Typography>
+                            </div>
+                          )}
+                        </div>
                         
                         <Typography variant="small" className="text-gray-500 mb-2">
                           {veh.location || "No location data"}

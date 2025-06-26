@@ -454,7 +454,13 @@ export default function ExpenseTab() {
 
   const renderStats = () => (
     <div className="grid grid-cols-2 md:grid-cols-5 gap-4 mb-6">
-      <StatsCard title="Total" value={stats.total} color="gray" icon="📊" />
+      <StatsCard 
+        title="Total" 
+        value={stats.total} 
+        color="gray" 
+        icon="📊"
+        onClick={() => handleFilterChange("status", "")}
+      />
       <StatsCard 
         title="Pending" 
         value={stats.pending} 

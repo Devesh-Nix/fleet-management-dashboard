@@ -126,11 +126,24 @@ export const generateDelayReasonContent = (vehicleLocation, delayHistory = []) =
   const lastPacketTime = formatDate(vehicleLocation.lastPacketReceivedAt);
   const vehicleDelayHistory = delayHistory || [];
 
+  // Driver information section
+  const driverSection = vehicleLocation.assignedDriver ? `
+    <div style="background-color: #eff6ff; padding: 8px; border-radius: 4px; margin-bottom: 8px;">
+      <strong style="color: #1e40af;">Driver:</strong> ${vehicleLocation.assignedDriver.driverName}<br>
+      <strong style="color: #1e40af;">Contact:</strong> ${vehicleLocation.assignedDriver.driverContact}
+    </div>
+  ` : `
+    <div style="background-color: #f9fafb; padding: 8px; border-radius: 4px; margin-bottom: 8px; border: 1px dashed #d1d5db;">
+      <em style="color: #6b7280;">Driver Not Assigned</em>
+    </div>
+  `;
+
   return `
     <div style="min-width: 300px; max-width: 400px;">
       <div style="margin-bottom: 12px;">
         <strong>Vehicle:</strong> ${vehicleLocation.vehicleNumber}<br>
         <strong>Status:</strong> ${vehicleLocation.status || "Unknown"}<br>
+        ${driverSection}
         <strong>Address:</strong> ${vehicleLocation.location || "Location not available"}<br>
         <strong>Latitude:</strong> ${lat}<br>
         <strong>Longitude:</strong> ${lng}<br>
