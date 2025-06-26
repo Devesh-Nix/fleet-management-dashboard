@@ -175,18 +175,20 @@ const DelayReportTable = ({
       {showFilters && (
         <Card>
           <CardBody>
-            <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-6 gap-4 mb-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 2xl:grid-cols-6 gap-16 mb-4">
               <Input
                 label="Vehicle Number"
                 value={vehicleFilter}
                 onChange={(e) => setVehicleFilter(e.target.value)}
                 placeholder="Filter by vehicle"
+                className="text-sm w-full"
               />
               
               <Select
                 label="Delay Reason"
                 value={reasonFilter}
                 onChange={(value) => setReasonFilter(value)}
+                className="text-sm w-full"
               >
                 <Option value="">All Reasons</Option>
                 {uniqueReasons.map(reason => (
@@ -198,6 +200,7 @@ const DelayReportTable = ({
                 label="Status"
                 value={statusFilter}
                 onChange={(value) => setStatusFilter(value)}
+                className="text-sm w-full"
               >
                 <Option value="all">All Status</Option>
                 <Option value="resolved">Resolved</Option>
@@ -209,6 +212,7 @@ const DelayReportTable = ({
                 label="From Date"
                 value={dateFromFilter}
                 onChange={(e) => setDateFromFilter(e.target.value)}
+                className="text-sm w-full"
               />
               
               <Input
@@ -216,23 +220,25 @@ const DelayReportTable = ({
                 label="To Date"
                 value={dateToFilter}
                 onChange={(e) => setDateToFilter(e.target.value)}
+                className="text-sm w-full"
               />
               
-              <div className="flex items-end">
+              <div className="flex items-end justify-start col-span-1 sm:col-span-2 md:col-span-2 lg:col-span-3 xl:col-span-1 2xl:col-span-1">
                 <Button
                   onClick={exportToCSV}
                   variant="outlined"
                   size="sm"
-                  className="flex items-center gap-2"
+                  className="flex items-center gap-1 sm:gap-2 w-full sm:w-auto text-xs sm:text-sm min-w-0 whitespace-nowrap"
                 >
-                  <ArrowDownTrayIcon className="w-4 h-4" />
-                  Export CSV
+                  <ArrowDownTrayIcon className="w-3 h-3 sm:w-4 sm:h-4 flex-shrink-0" />
+                  <span className="hidden sm:inline truncate">Export CSV</span>
+                  <span className="sm:hidden">Export</span>
                 </Button>
               </div>
             </div>
             
-            <div className="flex justify-between items-center">
-              <div className="flex gap-2">
+            <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3">
+              <div className="flex flex-col sm:flex-row gap-2">
                 <Button
                   size="sm"
                   variant="outlined"
@@ -243,12 +249,13 @@ const DelayReportTable = ({
                     setDateFromFilter("");
                     setDateToFilter("");
                   }}
+                  className="text-xs sm:text-sm whitespace-nowrap"
                 >
                   Clear Filters
                 </Button>
               </div>
               
-              <Typography variant="small" color="gray">
+              <Typography variant="small" color="gray" className="text-xs sm:text-sm text-center sm:text-right">
                 Showing {paginatedData.length} of {tableData.length} records
               </Typography>
             </div>
@@ -259,37 +266,44 @@ const DelayReportTable = ({
       {/* Data Table */}
       {tableData.length > 0 ? (
         <>
-          <SimpleTable
-            title={title}
-            columns={columns}
-            data={paginatedData}
-          />
+          <div className="overflow-x-auto">
+            <div className="min-w-full">
+              <SimpleTable
+                title={title}
+                columns={columns}
+                data={paginatedData}
+              />
+            </div>
+          </div>
           
           {/* Pagination */}
           {showPagination && totalPages > 1 && (
-            <div className="flex items-center justify-between mt-4">
-              <Typography variant="small" color="gray">
+            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mt-4 p-2 sm:p-0">
+              <Typography variant="small" color="gray" className="text-xs sm:text-sm text-center sm:text-left order-2 sm:order-1">
                 Showing {((page - 1) * pageSize) + 1} to {Math.min(page * pageSize, tableData.length)} of {tableData.length} records
               </Typography>
-              <div className="flex items-center gap-2">
+              <div className="flex items-center justify-center gap-1 sm:gap-2 order-1 sm:order-2">
                 <IconButton
                   variant="outlined"
                   size="sm"
                   onClick={() => setPage(p => Math.max(1, p - 1))}
                   disabled={page === 1}
+                  className="w-8 h-8 sm:w-10 sm:h-10"
                 >
-                  <ChevronLeftIcon className="w-4 h-4" />
+                  <ChevronLeftIcon className="w-3 h-3 sm:w-4 sm:h-4" />
                 </IconButton>
-                <Typography variant="small" className="mx-2">
-                  Page {page} of {totalPages}
+                <Typography variant="small" className="mx-1 sm:mx-2 text-xs sm:text-sm whitespace-nowrap">
+                  <span className="hidden sm:inline">Page </span>{page}<span className="hidden sm:inline"> of {totalPages}</span>
+                  <span className="sm:hidden">/{totalPages}</span>
                 </Typography>
                 <IconButton
                   variant="outlined"
                   size="sm"
                   onClick={() => setPage(p => Math.min(totalPages, p + 1))}
                   disabled={page === totalPages}
+                  className="w-8 h-8 sm:w-10 sm:h-10"
                 >
-                  <ChevronRightIcon className="w-4 h-4" />
+                  <ChevronRightIcon className="w-3 h-3 sm:w-4 sm:h-4" />
                 </IconButton>
               </div>
             </div>
@@ -297,7 +311,7 @@ const DelayReportTable = ({
         </>
       ) : (
         <div className="text-center py-8">
-          <Typography color="gray">
+          <Typography color="gray" className="text-sm sm:text-base">
             No delay reports found.
           </Typography>
         </div>
