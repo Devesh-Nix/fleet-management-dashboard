@@ -234,6 +234,7 @@ export default function ExpenseTabs() {
         subtitle={formatCurrency(stats.totalOriginalAmount || 0)}
         color="gray"
         icon=""
+        onClick={() => handleFilterChange("status", "")}
       />
       <StatsCard
         title="Pending"

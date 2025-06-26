@@ -231,3 +231,15 @@ export const downloadAsCSV = (data, filename) => {
   link.click();
   document.body.removeChild(link);
 };
+
+export const clearStatusFilter = (currentFilters) => {
+  const { status, ...otherFilters } = currentFilters;
+  return otherFilters;
+};
+
+export const setStatusFilter = (currentFilters, statusValue) => {
+  if (!statusValue || statusValue === "") {
+    return clearStatusFilter(currentFilters);
+  }
+  return { ...currentFilters, status: statusValue };
+};

@@ -143,9 +143,18 @@ export const useExpenses = (initialFilters = {}) => {
 
   // Update filters
   const updateFilters = useCallback((newFilters) => {
-    setFilters(prev => ({ ...prev, ...newFilters }));
+    // Clean up empty string values to ensure proper filtering
+    const cleanedFilters = Object.entries({ ...filters, ...newFilters })
+      .reduce((acc, [key, value]) => {
+        if (value !== "" && value !== null && value !== undefined) {
+          acc[key] = value;
+        }
+        return acc;
+      }, {});
+    
+    setFilters(cleanedFilters);
     setPagination(prev => ({ ...prev, currentPage: 1 }));
-  }, []);
+  }, [filters]);
 
   // Reset filters
   const resetFilters = useCallback(() => {
