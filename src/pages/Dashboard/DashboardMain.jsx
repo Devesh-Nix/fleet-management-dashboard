@@ -361,7 +361,12 @@ export default function DashboardMain() {
               {/* Tabs */}
               <div className="flex-1">
                 <Tabs value={activeTab}>
-                  <TabsHeader className="bg-transparent p-0">
+                  <TabsHeader
+                    indicatorProps={{
+                      className: "bg-transparent p-0",
+                    }}
+                    
+                  >
                     <Tab 
                       value="vehicles" 
                       onClick={() => setActiveTab("vehicles")}

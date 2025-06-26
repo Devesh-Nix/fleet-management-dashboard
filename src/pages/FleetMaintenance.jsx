@@ -71,7 +71,12 @@ export default function FleetMaintenance() {
             <Card className="rounded-xl shadow-sm">
                 <CardBody>
                     <Tabs value={activeTab} onChange={(val) => setActiveTab(val)}>
-                        <TabsHeader>
+                        <TabsHeader
+                            indicatorProps={{
+                                className:
+                                    "bg-gradient-to-r from-[#b39ddb] to-[#7e57c2]",
+                            }}
+                        >
                             <Tab value="tyre-maintenance">Tyre Maintenance</Tab>
                             <Tab value="vehicle-service">Vehicle Service</Tab>
                             <Tab value="workshop">Workshop</Tab>
@@ -125,3 +130,4 @@ export default function FleetMaintenance() {
         </div>
     );
 }
+

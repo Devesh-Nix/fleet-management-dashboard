@@ -326,14 +326,18 @@ export default function ExpenseTabs() {
           )}
           
           <Tabs value={activeTab} onChange={setActiveTab}>
-            <TabsHeader>
+            <TabsHeader
+              indicatorProps={{
+                className:
+                  "bg-gradient-to-r from-[#b39ddb] to-[#7e57c2]",
+              }}
+            >
               {tabsData.map(({ label, value }) => (
                 <Tab key={value} value={value}>
                   <Typography variant="h6">{label}</Typography>
                 </Tab>
               ))}
             </TabsHeader>
-            
             <TabsBody>
               <TabPanel value="add-expense">
                 <ExpenseForm
@@ -443,3 +447,4 @@ export default function ExpenseTabs() {
     </div>
   );
 }
+
