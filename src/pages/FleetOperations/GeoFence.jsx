@@ -249,8 +249,7 @@ export default function GeofenceTrackingSystem() {
               isInside: true,
               entryTime: currentTime,
               eventId: entryEvent.id
-            });
-            // AUTOMATE: Send entry event to API
+            });            // AUTOMATE: Send entry event to API
             sendGeofenceEventToAPI({
               vehicleNumber: vehicle.vehicleNumber,
               geofenceName: geofence.name,
@@ -259,6 +258,8 @@ export default function GeofenceTrackingSystem() {
               timestamp: currentTime,
               entryDate: entryEventData.entryDate,
               entryTime: entryEventData.entryTime,
+              latitude: vehicleLat,
+              longitude: vehicleLng,
               exitDate: null,
               exitTime: null,
               stopDuration: null,
@@ -280,14 +281,15 @@ export default function GeofenceTrackingSystem() {
               exitTime: exitEventData.exitTime,
               stopDuration: duration
             });
-            newStatus.set(statusKey, { isInside: false, entryTime: null, eventId: null });
-            // AUTOMATE: Send exit event to API
+            newStatus.set(statusKey, { isInside: false, entryTime: null, eventId: null });            // AUTOMATE: Send exit event to API
             sendGeofenceEventToAPI({
               vehicleNumber: vehicle.vehicleNumber,
               geofenceName: geofence.name,
               geofenceId: geofence._id,
               eventType: 'exit',
               timestamp: currentTime,
+              latitude: vehicleLat,
+              longitude: vehicleLng,
               entryDate: null,
               entryTime: null,
               exitDate: exitEventData.exitDate,

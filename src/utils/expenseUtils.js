@@ -1,0 +1,233 @@
+// Expense type configurations
+export const EXPENSE_TYPES = [
+  { value: "maintenance", label: "Maintenance", category: "vehicle_maintenance" },
+  { value: "repair", label: "Repair", category: "vehicle_maintenance" },
+  { value: "service", label: "Service", category: "vehicle_maintenance" },
+  { value: "toll", label: "Toll tax or Green Tax", category: "operational" },
+  { value: "fuel", label: "CNG or Diesel", category: "vehicle_maintenance" },
+  { value: "labour", label: "Labour Charges", category: "driver_expense" },
+  { value: "conveyance", label: "Conveyance", category: "driver_expense" },
+  { value: "fine", label: "Police Challan", category: "operational" },
+  { value: "pass", label: "Monthly Entry Pass", category: "operational" },
+  { value: "insurance", label: "Insurance", category: "vehicle_maintenance" },
+  { value: "food", label: "Food", category: "driver_expense" },
+  { value: "salary", label: "Salary", category: "driver_expense" },
+  { value: "parking", label: "Parking", category: "operational" },
+  { value: "advance", label: "Advance Payment", category: "driver_expense" },
+  { value: "tyre", label: "Tyre", category: "vehicle_maintenance" },
+];
+
+// Status configurations
+export const EXPENSE_STATUS = {
+  PENDING: 'pending',
+  APPROVED: 'approved',
+  REJECTED: 'rejected',
+  PARTIALLY_APPROVED: 'partially_approved',
+};
+
+export const STATUS_LABELS = {
+  [EXPENSE_STATUS.PENDING]: 'Pending',
+  [EXPENSE_STATUS.APPROVED]: 'Approved',
+  [EXPENSE_STATUS.REJECTED]: 'Rejected',
+  [EXPENSE_STATUS.PARTIALLY_APPROVED]: 'Partially Approved',
+};
+
+// File upload constraints
+export const FILE_UPLOAD = {
+  MAX_SIZE: 5 * 1024 * 1024, // 5MB
+  ALLOWED_TYPES: ['image/jpeg', 'image/png', 'image/jpg', 'application/pdf'],
+  ALLOWED_EXTENSIONS: ['.jpg', '.jpeg', '.png', '.pdf'],
+};
+
+// Pagination defaults
+export const PAGINATION_DEFAULTS = {
+  PAGE: 1,
+  LIMIT: 10,
+  LIMIT_OPTIONS: [10, 25, 50, 100],
+};
+
+// Helper functions
+export const formatCurrency = (amount, currency = '₹') => {
+  if (typeof amount !== 'number') return '-';
+  return `${currency}${amount.toFixed(2)}`;
+};
+
+export const formatDate = (date, options = {}) => {
+  if (!date) return '-';
+  
+  const defaultOptions = {
+    year: 'numeric',
+    month: 'short',
+    day: 'numeric',
+  };
+  
+  return new Date(date).toLocaleDateString('en-IN', { ...defaultOptions, ...options });
+};
+
+export const formatDateTime = (date) => {
+  if (!date) return '-';
+  
+  return new Date(date).toLocaleString('en-IN', {
+    year: 'numeric',
+    month: 'short',
+    day: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+};
+
+export const getExpenseTypeLabel = (value) => {
+  const type = EXPENSE_TYPES.find(t => t.value === value);
+  return type ? type.label : value;
+};
+
+export const getExpenseCategory = (expenseType) => {
+  const type = EXPENSE_TYPES.find(t => t.value === expenseType);
+  return type ? type.category : 'administrative';
+};
+
+export const validateFile = (file) => {
+  const errors = [];
+  
+  if (!file) {
+    return { isValid: true, errors: [] };
+  }
+  
+  if (file.size > FILE_UPLOAD.MAX_SIZE) {
+    errors.push(`File size must be less than ${FILE_UPLOAD.MAX_SIZE / 1024 / 1024}MB`);
+  }
+  
+  if (!FILE_UPLOAD.ALLOWED_TYPES.includes(file.type)) {
+    errors.push(`File type not allowed. Allowed types: ${FILE_UPLOAD.ALLOWED_EXTENSIONS.join(', ')}`);
+  }
+  
+  return {
+    isValid: errors.length === 0,
+    errors,
+  };
+};
+
+export const validateExpenseForm = (formData) => {
+  const errors = {};
+  
+  if (!formData.vehicleNumber?.trim()) {
+    errors.vehicleNumber = 'Vehicle is required';
+  }
+  
+  if (!formData.driverName?.trim()) {
+    errors.driverName = 'Driver is required';
+  }
+  
+  if (!formData.expenseType?.trim()) {
+    errors.expenseType = 'Expense type is required';
+  }
+  
+  if (!formData.expenseDate) {
+    errors.expenseDate = 'Expense date is required';
+  } else if (new Date(formData.expenseDate) > new Date()) {
+    errors.expenseDate = 'Expense date cannot be in the future';
+  }
+  
+  if (!formData.originalAmount) {
+    errors.originalAmount = 'Amount is required';
+  } else if (parseFloat(formData.originalAmount) <= 0) {
+    errors.originalAmount = 'Amount must be greater than 0';
+  }
+  
+  if (formData.uploadedFile) {
+    const fileValidation = validateFile(formData.uploadedFile);
+    if (!fileValidation.isValid) {
+      errors.uploadedFile = fileValidation.errors.join(', ');
+    }
+  }
+  
+  return {
+    isValid: Object.keys(errors).length === 0,
+    errors,
+  };
+};
+
+export const getStatusColor = (status) => {
+  const colors = {
+    [EXPENSE_STATUS.PENDING]: 'yellow',
+    [EXPENSE_STATUS.APPROVED]: 'green',
+    [EXPENSE_STATUS.REJECTED]: 'red',
+    [EXPENSE_STATUS.PARTIALLY_APPROVED]: 'amber',
+  };
+  
+  return colors[status] || 'gray';
+};
+
+export const calculateSavings = (originalAmount, approvedAmount) => {
+  const savings = originalAmount - approvedAmount;
+  return {
+    amount: savings,
+    percentage: originalAmount > 0 ? (savings / originalAmount) * 100 : 0,
+    isSaving: savings > 0,
+    isLoss: savings < 0,
+  };
+};
+
+export const groupExpensesByCategory = (expenses) => {
+  return expenses.reduce((groups, expense) => {
+    const category = getExpenseCategory(expense.expenseType);
+    if (!groups[category]) {
+      groups[category] = [];
+    }
+    groups[category].push(expense);
+    return groups;
+  }, {});
+};
+
+export const getFinancialYear = (date = new Date()) => {
+  const year = date.getFullYear();
+  const month = date.getMonth();
+  
+  // Financial year starts from April (month 3 in 0-indexed)
+  if (month >= 3) {
+    return `${year}-${year + 1}`;
+  } else {
+    return `${year - 1}-${year}`;
+  }
+};
+
+export const debounce = (func, wait) => {
+  let timeout;
+  return function executedFunction(...args) {
+    const later = () => {
+      clearTimeout(timeout);
+      func(...args);
+    };
+    clearTimeout(timeout);
+    timeout = setTimeout(later, wait);
+  };
+};
+
+export const downloadAsCSV = (data, filename) => {
+  if (!data || data.length === 0) return;
+  
+  const headers = Object.keys(data[0]);
+  const csvContent = [
+    headers.join(','),
+    ...data.map(row => 
+      headers.map(header => {
+        const value = row[header];
+        // Escape values that contain commas or quotes
+        if (typeof value === 'string' && (value.includes(',') || value.includes('"'))) {
+          return `"${value.replace(/"/g, '""')}"`;
+        }
+        return value;
+      }).join(',')
+    )
+  ].join('\n');
+  
+  const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+  const link = document.createElement('a');
+  const url = URL.createObjectURL(blob);
+  link.setAttribute('href', url);
+  link.setAttribute('download', `${filename}.csv`);
+  link.style.visibility = 'hidden';
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+};
