@@ -614,7 +614,12 @@ export default function GeofenceTrackingSystem() {
           {/* Tabs */}
           <div className="mb-6">
             <Tabs value={activeTab}>
-              <TabsHeader>
+              <TabsHeader
+                indicatorProps={{
+                  className:
+                    "bg-white",
+                }}
+              >
                 <Tab value="geofences" onClick={() => setActiveTab("geofences")}>
                   Geofences ({geofencesData.length})
                 </Tab>

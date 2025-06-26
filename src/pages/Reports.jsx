@@ -148,7 +148,12 @@ export default function TripReport() {
       <Card className="rounded-xl shadow-sm">
         <CardBody>
           <Tabs value={activeTab} onChange={setActiveTab}>
-            <TabsHeader>
+            <TabsHeader
+              indicatorProps={{
+                // Changed to gradient
+                className: "bg-gradient-to-r from-[#b39ddb] to-[#7e57c2]",
+              }}
+            >
               {tabsData.map(({ label, value }) => (
                 <Tab key={value} value={value}>
                   {label}

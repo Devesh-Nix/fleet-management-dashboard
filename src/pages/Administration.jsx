@@ -63,7 +63,12 @@ export default function Administration() {
       <Card className="rounded-xl shadow-sm">
         <CardBody>
           <Tabs value={activeTab} onChange={(val) => setActiveTab(val)}>
-            <TabsHeader>
+            <TabsHeader
+              indicatorProps={{
+                // Changed to gradient
+                className: "bg-gradient-to-r from-[#b39ddb] to-[#7e57c2]",
+              }}
+            >
               <Tab value="vehicle">Vehicle</Tab>
               {/* <Tab value="user">User</Tab> */}
               <Tab value="vehicle-document">Vehicle Document</Tab>

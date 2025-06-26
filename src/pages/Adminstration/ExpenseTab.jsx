@@ -562,11 +562,15 @@ export default function ExpenseTab() {
       <Card>
         <CardBody>
           <Tabs value={activeTab} onChange={setActiveTab}>
-            <TabsHeader>
+            <TabsHeader
+              indicatorProps={{
+                className:
+                  "bg-gradient-to-r from-[#b39ddb] to-[#7e57c2]",
+              }}
+            >
               <Tab value="add-expense">Add Expense</Tab>
               <Tab value="all-expenses">All Expenses</Tab>
             </TabsHeader>
-            
             <TabsBody>
               <TabPanel value="add-expense">
                 {renderForm()}

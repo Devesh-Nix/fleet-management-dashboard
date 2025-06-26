@@ -218,7 +218,12 @@ export default function FleetPerformanceTabs() {
       <Card className="rounded-xl shadow-sm mb-6">
         <CardBody>
           <Tabs value={activeTab} onChange={setActiveTab}>
-            <TabsHeader>
+            <TabsHeader
+              indicatorProps={{
+                className:
+                  "bg-gradient-to-r from-[#b39ddb] to-[#7e57c2]",
+              }}
+            >
               {tabsData.map((tab) => (
                 <Tab key={tab.value} value={tab.value}>
                   {tab.label}
@@ -247,3 +252,4 @@ export default function FleetPerformanceTabs() {
     </div>
   );
 }
+
