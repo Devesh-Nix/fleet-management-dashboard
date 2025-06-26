@@ -18,7 +18,7 @@ import VehicleTab from "./Adminstration/VehicleTab";
 import SimpleTable from "../components/SimpleTable";
 import DriverTab from "./Adminstration/DriverTab";
 import DocumentTab from "./Adminstration/Documents";
-import ExpenseTab from "./Adminstration/ExpenseTab";
+import ExpenseTab from "./Adminstration/ExpenseTabOptimized";
 
 export default function Administration() {
   const [activeTab, setActiveTab] = useState("vehicle");

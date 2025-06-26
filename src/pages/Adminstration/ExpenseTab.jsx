@@ -11,266 +11,426 @@ import {
   Button,
   Input,
   Dialog,
+  Select,
+  Option,
+  Textarea,
 } from "@material-tailwind/react";
 
-export default function ExpenseTabs() {
+// Constants
+const EXPENSE_TYPES = [
+  { value: "fuel", label: "Fuel" },
+  { value: "maintenance", label: "Maintenance" },
+  { value: "toll", label: "Toll" },
+  { value: "parking", label: "Parking" },
+  { value: "food", label: "Food" },
+  { value: "other", label: "Other" },
+];
+
+const EXPENSE_STATUS = {
+  PENDING: "pending",
+  APPROVED: "approved",
+  REJECTED: "rejected",
+  PARTIALLY_APPROVED: "partially_approved",
+};
+
+// Status Badge Component
+const StatusBadge = ({ status }) => {
+  const getStatusColor = (status) => {
+    switch (status) {
+      case "pending": return "bg-yellow-100 text-yellow-800";
+      case "approved": return "bg-green-100 text-green-800";
+      case "rejected": return "bg-red-100 text-red-800";
+      case "partially_approved": return "bg-amber-100 text-amber-800";
+      default: return "bg-gray-100 text-gray-800";
+    }
+  };
+
+  return (
+    <span className={`px-2 py-1 rounded-full text-xs font-medium ${getStatusColor(status)}`}>
+      {status.replace('_', ' ').toUpperCase()}
+    </span>
+  );
+};
+
+// Stats Card Component
+const StatsCard = ({ title, value, subtitle, color, icon, onClick }) => {
+  const getColorClass = (color) => {
+    switch (color) {
+      case "green": return "bg-green-50 border-green-200";
+      case "red": return "bg-red-50 border-red-200";
+      case "yellow": return "bg-yellow-50 border-yellow-200";
+      case "amber": return "bg-amber-50 border-amber-200";
+      default: return "bg-gray-50 border-gray-200";
+    }
+  };
+
+  return (
+    <div 
+      className={`p-4 rounded-lg border ${getColorClass(color)} ${onClick ? 'cursor-pointer hover:shadow-md' : ''}`}
+      onClick={onClick}
+    >
+      <div className="flex items-center justify-between">
+        <div>
+          <Typography variant="small" className="text-gray-600">{title}</Typography>
+          <Typography variant="h6" className="font-bold">{value}</Typography>
+          {subtitle && <Typography variant="small" className="text-gray-500">{subtitle}</Typography>}
+        </div>
+        <span className="text-2xl">{icon}</span>
+      </div>
+    </div>
+  );
+};
+
+export default function ExpenseTab() {
+  // State management
+  const [activeTab, setActiveTab] = useState("add-expense");
   const [vehicles, setVehicles] = useState([]);
   const [drivers, setDrivers] = useState([]);
-  const [loadingDrivers, setLoadingDrivers] = useState(true);
-  const [error, setError] = useState(null);
-  const [activeTab, setActiveTab] = useState("add-expense");
   const [expenses, setExpenses] = useState([]);
-  const [editingExpenseId, setEditingExpenseId] = useState(null);
-  const [editData, setEditData] = useState({ amount: "", remarks: "" });
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState(null);
   const [previewOpen, setPreviewOpen] = useState(false);
   const [previewFile, setPreviewFile] = useState(null);
-
+  const [editingExpenseId, setEditingExpenseId] = useState(null);
+  
+  // Form data
   const [formData, setFormData] = useState({
-    selectedVehicle: "",
-    selectedDriver: "",
+    vehicleNumber: "",
+    driverName: "",
     expenseType: "",
     expenseDate: "",
-    expenseAmount: "",
+    originalAmount: "",
     remarks: "",
     uploadedFile: null,
   });
 
+  // Edit data
+  const [editData, setEditData] = useState({
+    approvedAmount: "",
+    adminRemarks: "",
+  });
+
+  // Filters
+  const [filters, setFilters] = useState({
+    status: "",
+    vehicleNumber: "",
+    expenseType: "",
+    startDate: "",
+    endDate: "",
+  });
+
+  // Stats
+  const [stats, setStats] = useState({
+    total: 0,
+    pending: 0,
+    approved: 0,
+    rejected: 0,
+    partially_approved: 0,
+  });
+
+  const token = localStorage.getItem("authToken");
+
+  // Fetch initial data
   useEffect(() => {
-    fetch("https://api.veyza.in/veyza-api/v0/get-live-location")
-      .then((res) => res.json())
-      .then((data) => setVehicles(data.slice(0, 5)))
-      .catch(console.error);
+    fetchInitialData();
+    fetchExpenses();
   }, []);
 
-  useEffect(() => {
-    async function fetchDrivers() {
-      try {
-        const response = await fetch("https://api.veyza.in/veyza-api/v0/driver/all-locations");
-        const data = await response.json();
-        if (data?.status) {
-          setDrivers(data.data);
-        } else {
-          setError(data.message || "Failed to fetch driver data");
-        }
-      } catch (err) {
-        setError(err.message);
-      } finally {
-        setLoadingDrivers(false);
+  const fetchInitialData = async () => {
+    try {
+      setLoading(true);
+      
+      // Fetch vehicles
+      const vehiclesResponse = await fetch("https://api.veyza.in/veyza-api/v0/get-live-location", {
+        headers: { "Content-Type": "application/json" },
+      });
+      if (vehiclesResponse.ok) {
+        const vehiclesData = await vehiclesResponse.json();
+        setVehicles(vehiclesData?.slice(0, 100) || []);
       }
+      
+      // Fetch drivers
+      const driversResponse = await fetch("https://api.veyza.in/veyza-api/v0/driver/all-locations", {
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": token ? `Bearer ${token}` : "",
+        },
+      });
+      if (driversResponse.ok) {
+        const driversData = await driversResponse.json();
+        setDrivers(driversData?.data || []);
+      }
+    } catch (err) {
+      console.error("Error fetching initial data:", err);
+      setError(err.message);
+    } finally {
+      setLoading(false);
     }
-    fetchDrivers();
-  }, []);
+  };
 
-  const handleInputChange = (e) => {
-    const { name, value } = e.target;
-    setFormData((prev) => ({ ...prev, [name]: value }));
+  const fetchExpenses = async () => {
+    try {
+      setLoading(true);
+      // Mock data for now - replace with actual API call
+      const mockExpenses = [
+        {
+          _id: "1",
+          vehicleNumber: "MH12AB3456",
+          driverName: "John Doe",
+          expenseType: "fuel",
+          expenseDate: "2025-01-15",
+          originalAmount: 1000,
+          approvedAmount: 1000,
+          status: "pending",
+          remarks: "Fuel expense",
+          adminRemarks: "",
+          receiptFile: null,
+        },
+      ];
+      setExpenses(mockExpenses);
+      
+      // Calculate stats
+      const newStats = {
+        total: mockExpenses.length,
+        pending: mockExpenses.filter(e => e.status === "pending").length,
+        approved: mockExpenses.filter(e => e.status === "approved").length,
+        rejected: mockExpenses.filter(e => e.status === "rejected").length,
+        partially_approved: mockExpenses.filter(e => e.status === "partially_approved").length,
+      };
+      setStats(newStats);
+    } catch (err) {
+      console.error("Error fetching expenses:", err);
+      setError(err.message);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // Handlers
+  const handleInputChange = (field, value) => {
+    setFormData(prev => ({ ...prev, [field]: value }));
   };
 
   const handleFileUpload = (e) => {
     const file = e.target.files[0];
-    if (
-      file &&
-      file.size <= 5 * 1024 * 1024 &&
-      ["image/jpeg", "image/png", "image/jpg", "application/pdf"].includes(file.type)
-    ) {
-      setFormData((prev) => ({ ...prev, uploadedFile: file }));
-    } else {
-      alert("Invalid file. Max 5MB. Allowed: JPEG, PNG, PDF.");
+    if (file) {
+      setFormData(prev => ({ ...prev, uploadedFile: file }));
     }
   };
 
-  const removeFile = () => setFormData((prev) => ({ ...prev, uploadedFile: null }));
+  const removeFile = () => {
+    setFormData(prev => ({ ...prev, uploadedFile: null }));
+  };
 
-  const handleAddExpense = () => {
-    if (formData.expenseAmount && formData.expenseType && formData.expenseDate) {
+  const handleAddExpense = async () => {
+    if (!formData.vehicleNumber || !formData.expenseType || !formData.originalAmount) {
+      alert("Please fill all required fields");
+      return;
+    }
+
+    try {
+      setLoading(true);
+      // Add to local state for now - replace with actual API call
       const newExpense = {
-        id: Date.now(),
+        _id: Date.now().toString(),
         ...formData,
-        amount: parseFloat(formData.expenseAmount),
-        approvalStatus: null,
+        originalAmount: parseFloat(formData.originalAmount),
+        approvedAmount: parseFloat(formData.originalAmount),
+        status: "pending",
+        adminRemarks: "",
       };
-      setExpenses((prev) => [...prev, newExpense]);
+      
+      setExpenses(prev => [newExpense, ...prev]);
+      
+      // Reset form
       setFormData({
-        selectedVehicle: "",
-        selectedDriver: "",
+        vehicleNumber: "",
+        driverName: "",
         expenseType: "",
         expenseDate: "",
-        expenseAmount: "",
+        originalAmount: "",
         remarks: "",
         uploadedFile: null,
       });
+      
+      setActiveTab("all-expenses");
+      alert("Expense added successfully!");
+    } catch (err) {
+      console.error("Error adding expense:", err);
+      alert("Error adding expense");
+    } finally {
+      setLoading(false);
     }
   };
 
-  const updateApprovalStatus = (id, status) => {
-    setExpenses((prev) =>
-      prev.map((exp) => (exp.id === id ? { ...exp, approvalStatus: status } : exp))
+  const updateExpenseStatus = async (expenseId, status) => {
+    setExpenses(prev => 
+      prev.map(expense => 
+        expense._id === expenseId 
+          ? { ...expense, status }
+          : expense
+      )
     );
+  };
+
+  const handleFilterChange = (name, value) => {
+    setFilters(prev => ({ ...prev, [name]: value }));
+  };
+
+  const clearFilters = () => {
+    setFilters({
+      status: "",
+      vehicleNumber: "",
+      expenseType: "",
+      startDate: "",
+      endDate: "",
+    });
+  };
+
+  const handleEditChange = (field, value) => {
+    setEditData(prev => ({ ...prev, [field]: value }));
   };
 
   const handlePartialClick = (expense) => {
-    setEditingExpenseId(expense.id);
-    setEditData({ amount: expense.amount.toFixed(2), remarks: expense.remarks || "" });
+    setEditingExpenseId(expense._id);
+    setEditData({
+      approvedAmount: expense.originalAmount.toString(),
+      adminRemarks: "",
+    });
   };
 
-  const savePartialUpdate = (id) => {
-    setExpenses((prev) =>
-      prev.map((exp) =>
-        exp.id === id
-          ? {
-            ...exp,
-            amount: parseFloat(editData.amount),
-            remarks: editData.remarks,
-            approvalStatus: "Partially Approved",
-          }
-          : exp
+  const savePartialUpdate = async (expenseId) => {
+    setExpenses(prev => 
+      prev.map(expense => 
+        expense._id === expenseId 
+          ? { 
+              ...expense, 
+              status: "partially_approved",
+              approvedAmount: parseFloat(editData.approvedAmount),
+              adminRemarks: editData.adminRemarks
+            }
+          : expense
       )
     );
     setEditingExpenseId(null);
-    setEditData({ amount: "", remarks: "" });
   };
 
-  const handleEditChange = (e) => {
-    const { name, value } = e.target;
-    setEditData((prev) => ({ ...prev, [name]: value }));
+  const handlePreview = (expense) => {
+    if (expense.receiptFile) {
+      setPreviewFile(expense.receiptFile);
+      setPreviewOpen(true);
+    }
   };
 
-  const handlePreview = (file) => {
-    setPreviewFile(file);
-    setPreviewOpen(true);
-  };
-
-  const getExpenseCounts = () => {
-    const approved = expenses.filter((e) => e.approvalStatus === "Approved").length;
-    const rejected = expenses.filter((e) => e.approvalStatus === "Rejected").length;
-    const partial = expenses.filter((e) => e.approvalStatus === "Partially Approved").length;
-    const pending = expenses.filter((e) => !e.approvalStatus).length;
-    return { total: expenses.length, approved, rejected, partial, pending };
-  };
-
-  const tabsData = [
-    { label: "Add Expense", value: "add-expense" },
-    { label: "All Expenses", value: "all-expenses" },
-  ];
-
+  // Render functions
   const renderForm = () => (
-    <div className="space-y-8">
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-        <div>
-          <Typography variant="small" className="mb-3 font-semibold text-gray-700">Select Vehicle</Typography>
-          <select
-            name="selectedVehicle"
-            value={formData.selectedVehicle}
-            onChange={handleInputChange}
-            className="w-full p-4 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all h-14"
-          >
-            <option value="">Select Vehicle</option>
-            {vehicles.map((vehicle, index) => (
-              <option key={index} value={vehicle.vehicleNumber}>
-                {vehicle.vehicleNumber}
-              </option>
-            ))}
-          </select>
+    <div className="space-y-6">
+      {error && (
+        <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded">
+          Error: {error}
         </div>
+      )}
+      
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         <div>
-          <Typography variant="small" className="mb-3 font-semibold text-gray-700">Select Driver</Typography>
-          <select
-            name="selectedDriver"
-            value={formData.selectedDriver}
-            onChange={handleInputChange}
-            className="w-full p-4 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all h-14"
-            disabled={loadingDrivers}
+          <Typography variant="small" className="mb-2 font-semibold text-gray-700">
+            Select Vehicle *
+          </Typography>
+          <Select
+            value={formData.vehicleNumber}
+            onChange={(value) => handleInputChange("vehicleNumber", value)}
+            label="Select Vehicle"
           >
-            <option value="">
-              {loadingDrivers ? "Loading drivers..." : "Select Driver"}
-            </option>
-            {drivers.map((driver, index) => (
-              <option key={index} value={driver.name || driver.driverName || driver.id}>
-                {driver.name || driver.driverName || `Driver ${driver.id}`}
-              </option>
+            {vehicles.map((vehicle, index) => (
+              <Option key={index} value={vehicle.vehicleNumber}>
+                {vehicle.vehicleNumber}
+              </Option>
             ))}
-          </select>
-          {error && (
-            <Typography variant="small" color="red" className="mt-2">
-              {error}
-            </Typography>
-          )}
+          </Select>
+        </div>
+        
+        <div>
+          <Typography variant="small" className="mb-2 font-semibold text-gray-700">
+            Select Driver *
+          </Typography>
+          <Select
+            value={formData.driverName}
+            onChange={(value) => handleInputChange("driverName", value)}
+            label="Select Driver"
+          >
+            {drivers.map((driver, index) => (
+              <Option key={index} value={driver.driverName || `Driver ${index + 1}`}>
+                {driver.driverName || `Driver ${index + 1}`}
+              </Option>
+            ))}
+          </Select>
         </div>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         <div>
-          <Typography variant="small" className="mb-3 font-semibold text-gray-700">Select Expense Type *</Typography>
-          <select
-            name="expenseType"
+          <Typography variant="small" className="mb-2 font-semibold text-gray-700">
+            Select Expense Type *
+          </Typography>
+          <Select
             value={formData.expenseType}
-            onChange={handleInputChange}
-            className="w-full p-4 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all h-14"
+            onChange={(value) => handleInputChange("expenseType", value)}
+            label="Select Expense Type"
           >
-            <option value="">Select Expense Type</option>
-            <option value="maintenance">Maintenance</option>
-            <option value="repair">Repair</option>
-            <option value="service">Service</option>
-            <option value="toll">Toll tax or Green Tax</option>
-            <option value="fuel">CNG or Diesel</option>
-            <option value="labour">Labour Charges</option>
-            <option value="conveyance">Conveyance</option>
-            <option value="fine">Police Challan</option>
-            <option value="pass">Monthly Entry Pass</option>
-            <option value="insurance">Insurance</option>
-            <option value="food">Food</option>
-            <option value="salary">Salary</option>
-            <option value="parking">Parking</option>
-            <option value="advance">Advance Payment</option>
-            <option value="tyre">Tyre</option>
-          </select>
+            {EXPENSE_TYPES.map((type) => (
+              <Option key={type.value} value={type.value}>
+                {type.label}
+              </Option>
+            ))}
+          </Select>
         </div>
+        
         <div>
-          <Typography variant="small" className="mb-3 font-semibold text-gray-700">Expense Date *</Typography>
-          <input
+          <Typography variant="small" className="mb-2 font-semibold text-gray-700">
+            Expense Date *
+          </Typography>
+          <Input
             type="date"
-            name="expenseDate"
             value={formData.expenseDate}
-            onChange={handleInputChange}
-            className="w-full p-4 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all h-14"
+            onChange={(e) => handleInputChange("expenseDate", e.target.value)}
           />
         </div>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         <div>
-          <Typography variant="small" className="mb-3 font-semibold text-gray-700">Expense Amount *</Typography>
-          <div className="relative">
-            <Input
-              name="expenseAmount"
-              type="number"
-              value={formData.expenseAmount}
-              onChange={handleInputChange}
-              placeholder="Enter amount"
-              className="!h-14 !text-base"
-              labelProps={{
-                className: "hidden",
-              }}
-              containerProps={{
-                className: "min-w-0",
-              }}
-            />
-          </div>
+          <Typography variant="small" className="mb-2 font-semibold text-gray-700">
+            Expense Amount *
+          </Typography>
+          <Input
+            type="number"
+            value={formData.originalAmount}
+            onChange={(e) => handleInputChange("originalAmount", e.target.value)}
+            placeholder="Enter amount"
+          />
         </div>
+        
         <div>
-          <Typography variant="small" className="mb-3 font-semibold text-gray-700">Upload Receipt</Typography>
+          <Typography variant="small" className="mb-2 font-semibold text-gray-700">
+            Upload Receipt
+          </Typography>
           {!formData.uploadedFile ? (
-            <label htmlFor="file-upload" className="block border-2 border-dashed border-gray-300 rounded-lg p-4 text-center cursor-pointer h-14 flex items-center justify-center hover:border-blue-400 transition-colors">
-              <input type="file" id="file-upload" accept="image/*,.pdf" onChange={handleFileUpload} className="hidden" />
-              <div className="text-gray-500 text-sm">Click to upload or drag file here</div>
+            <label className="block border-2 border-dashed border-gray-300 rounded-lg p-4 text-center cursor-pointer hover:border-blue-400 transition-colors">
+              <input
+                type="file"
+                accept="image/*,.pdf"
+                onChange={handleFileUpload}
+                className="hidden"
+              />
+              <div className="text-gray-500 text-sm">Click to upload file</div>
             </label>
           ) : (
-            <div className="flex justify-between items-center border border-gray-300 p-3 rounded-lg h-14 bg-gray-50">
-              <div className="flex-1 min-w-0">
-                <p className="text-sm font-medium text-gray-900 truncate">{formData.uploadedFile.name}</p>
+            <div className="flex justify-between items-center border border-gray-300 p-3 rounded-lg bg-gray-50">
+              <div>
+                <p className="text-sm font-medium text-gray-900">{formData.uploadedFile.name}</p>
                 <p className="text-xs text-gray-500">{(formData.uploadedFile.size / 1024 / 1024).toFixed(2)} MB</p>
               </div>
-              <Button size="sm" variant="text" color="red" onClick={removeFile} className="ml-2 flex-shrink-0">
+              <Button size="sm" variant="text" color="red" onClick={removeFile}>
                 Remove
               </Button>
             </div>
@@ -279,126 +439,303 @@ export default function ExpenseTabs() {
       </div>
 
       <div>
-        <Typography variant="small" className="mb-3 font-semibold text-gray-700">Remarks</Typography>
-        <textarea
-          name="remarks"
+        <Typography variant="small" className="mb-2 font-semibold text-gray-700">
+          Remarks
+        </Typography>
+        <Textarea
           value={formData.remarks}
-          onChange={handleInputChange}
-          rows={4}
-          className="w-full p-4 border border-gray-300 rounded-lg resize-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all"
+          onChange={(e) => handleInputChange("remarks", e.target.value)}
           placeholder="Enter any remarks..."
+          rows={4}
         />
       </div>
     </div>
   );
 
+  const renderStats = () => (
+    <div className="grid grid-cols-2 md:grid-cols-5 gap-4 mb-6">
+      <StatsCard title="Total" value={stats.total} color="gray" icon="📊" />
+      <StatsCard 
+        title="Pending" 
+        value={stats.pending} 
+        color="yellow" 
+        icon="⏳"
+        onClick={() => handleFilterChange("status", "pending")}
+      />
+      <StatsCard 
+        title="Approved" 
+        value={stats.approved} 
+        color="green" 
+        icon="✅"
+        onClick={() => handleFilterChange("status", "approved")}
+      />
+      <StatsCard 
+        title="Rejected" 
+        value={stats.rejected} 
+        color="red" 
+        icon="❌"
+        onClick={() => handleFilterChange("status", "rejected")}
+      />
+      <StatsCard 
+        title="Partial" 
+        value={stats.partially_approved} 
+        color="amber" 
+        icon="⚠️"
+        onClick={() => handleFilterChange("status", "partially_approved")}
+      />
+    </div>
+  );
+
+  const renderFilters = () => (
+    <div className="mb-6 p-4 bg-gray-50 rounded-lg">
+      <Typography variant="h6" className="mb-4">Filters</Typography>
+      <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-5 gap-4">
+        <Select
+          value={filters.status}
+          onChange={(value) => handleFilterChange("status", value)}
+          label="Status"
+        >
+          <Option value="">All Status</Option>
+          <Option value="pending">Pending</Option>
+          <Option value="approved">Approved</Option>
+          <Option value="rejected">Rejected</Option>
+          <Option value="partially_approved">Partially Approved</Option>
+        </Select>
+
+        <Select
+          value={filters.vehicleNumber}
+          onChange={(value) => handleFilterChange("vehicleNumber", value)}
+          label="Vehicle"
+        >
+          <Option value="">All Vehicles</Option>
+          {vehicles.map((vehicle, index) => (
+            <Option key={index} value={vehicle.vehicleNumber}>
+              {vehicle.vehicleNumber}
+            </Option>
+          ))}
+        </Select>
+
+        <Select
+          value={filters.expenseType}
+          onChange={(value) => handleFilterChange("expenseType", value)}
+          label="Expense Type"
+        >
+          <Option value="">All Types</Option>
+          {EXPENSE_TYPES.map((type) => (
+            <Option key={type.value} value={type.value}>
+              {type.label}
+            </Option>
+          ))}
+        </Select>
+
+        <Input
+          type="date"
+          value={filters.startDate}
+          onChange={(e) => handleFilterChange("startDate", e.target.value)}
+          label="Start Date"
+        />
+
+        <Input
+          type="date"
+          value={filters.endDate}
+          onChange={(e) => handleFilterChange("endDate", e.target.value)}
+          label="End Date"
+        />
+      </div>
+      
+      <div className="mt-4 flex gap-2">
+        <Button size="sm" onClick={clearFilters} variant="outlined">
+          Clear Filters
+        </Button>
+      </div>
+    </div>
+  );
+
   return (
-    <div className="w-full max-w-6xl mx-auto p-4">
+    <div className="w-full max-w-7xl mx-auto">
       <Card>
         <CardBody>
           <Tabs value={activeTab} onChange={setActiveTab}>
             <TabsHeader>
-              {tabsData.map(({ label, value }) => (
-                <Tab key={value} value={value}><Typography variant="h6">{label}</Typography></Tab>
-              ))}
+              <Tab value="add-expense">Add Expense</Tab>
+              <Tab value="all-expenses">All Expenses</Tab>
             </TabsHeader>
+            
             <TabsBody>
               <TabPanel value="add-expense">
                 {renderForm()}
                 <div className="flex justify-end mt-6 gap-3">
-                  <Button variant="outlined" color="gray" onClick={() => setActiveTab("all-expenses")}>Cancel</Button>
-                  <Button color="blue" onClick={handleAddExpense}>Add Expense</Button>
+                  <Button 
+                    variant="outlined" 
+                    color="gray" 
+                    onClick={() => setActiveTab("all-expenses")}
+                    disabled={loading}
+                  >
+                    Cancel
+                  </Button>
+                  <Button 
+                    color="blue" 
+                    onClick={handleAddExpense}
+                    disabled={loading}
+                  >
+                    {loading ? "Adding..." : "Add Expense"}
+                  </Button>
                 </div>
               </TabPanel>
+              
               <TabPanel value="all-expenses">
-                <div className="grid grid-cols-2 md:grid-cols-5 gap-4 mb-6">
-                  {Object.entries(getExpenseCounts()).map(([key, val]) => (
-                    <div key={key} className="bg-gray-50 p-4 rounded-lg border shadow-sm text-center">
-                      <p className="text-sm capitalize">{key}</p>
-                      <p className="text-lg font-bold">{val}</p>
-                    </div>
-                  ))}
-                </div>
-                <div className="overflow-x-auto rounded-xl border border-gray-200 shadow-sm">
-                  <table className="min-w-full table-auto text-sm text-gray-700 bg-white">
-                    <thead className="bg-gray-50 border-b border-gray-200">
-                      <tr>
-                        <th className="px-4 py-3 text-left">Action</th>
-                        <th className="px-4 py-3 text-left">Vehicle</th>
-                        <th className="px-4 py-3 text-left">Driver</th>
-                        <th className="px-4 py-3 text-left">Date</th>
-                        <th className="px-4 py-3 text-left">Expense Type</th>
-                        <th className="px-4 py-3 text-left">Amount (₹)</th>
-                        <th className="px-4 py-3 text-left">Remarks</th>
-                        <th className="px-4 py-3 text-left">File</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {expenses.map((expense) => (
-                        <tr key={expense.id} className="hover:bg-gray-50">
-                          <td className="px-4 py-3">
-                            {expense.approvalStatus ? (
-                              <div className="text-green-700 font-medium flex items-center gap-1">
-                                ✅ {expense.approvalStatus}
-                              </div>
-                            ) : editingExpenseId === expense.id ? (
-                              <div className="flex flex-col gap-2">
-                                <Input
-                                  type="number"
-                                  name="amount"
-                                  value={editData.amount}
-                                  onChange={handleEditChange}
-                                  size="sm"
-                                  placeholder="Edit amount"
-                                />
-                                <Input
-                                  type="text"
-                                  name="remarks"
-                                  value={editData.remarks}
-                                  onChange={handleEditChange}
-                                  size="sm"
-                                  placeholder="Edit remarks"
-                                />
-                                <Button
-                                  size="sm"
-                                  color="amber"
-                                  className="text-xs capitalize mt-1"
-                                  onClick={() => savePartialUpdate(expense.id)}
-                                >
-                                  Save
-                                </Button>
-                              </div>
-                            ) : (
-                              <div className="flex flex-wrap gap-2">
-                                <Button size="sm" variant="outlined" color="green" className="text-xs" onClick={() => updateApprovalStatus(expense.id, "Approved")}>Approve</Button>
-                                <Button size="sm" variant="outlined" color="red" className="text-xs" onClick={() => updateApprovalStatus(expense.id, "Rejected")}>Reject</Button>
-                                <Button size="sm" variant="outlined" color="amber" className="text-xs" onClick={() => handlePartialClick(expense)}>Partial</Button>
-                              </div>
-                            )}
-                          </td>
-                          <td className="px-4 py-3">{expense.selectedVehicle || "-"}</td>
-                          <td className="px-4 py-3">{expense.selectedDriver || "-"}</td>
-                          <td className="px-4 py-3">{expense.expenseDate}</td>
-                          <td className="px-4 py-3 capitalize">{expense.expenseType}</td>
-                          <td className="px-4 py-3">{expense.amount.toFixed(2)}</td>
-                          <td className="px-4 py-3">{expense.remarks || "-"}</td>
-                          <td className="px-4 py-3">
-                            {expense.uploadedFile ? (
-                              <button
-                                onClick={() => handlePreview(expense.uploadedFile)}
-                                className="text-blue-600 underline text-sm"
-                              >
-                                {expense.uploadedFile.type.startsWith("image/") ? "View Image" : "View PDF"}
-                              </button>
-                            ) : (
-                              "-"
-                            )}
-                          </td>
+                {renderStats()}
+                {renderFilters()}
+                
+                {loading ? (
+                  <div className="flex justify-center py-8">
+                    <div className="text-gray-500">Loading...</div>
+                  </div>
+                ) : error ? (
+                  <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded">
+                    Error: {error}
+                  </div>
+                ) : (
+                  <div className="overflow-x-auto rounded-xl border border-gray-200 shadow-sm">
+                    <table className="min-w-full table-auto text-sm text-gray-700 bg-white">
+                      <thead className="bg-gray-50 border-b border-gray-200">
+                        <tr>
+                          <th className="px-4 py-3 text-left">Action</th>
+                          <th className="px-4 py-3 text-left">Vehicle</th>
+                          <th className="px-4 py-3 text-left">Driver</th>
+                          <th className="px-4 py-3 text-left">Date</th>
+                          <th className="px-4 py-3 text-left">Type</th>
+                          <th className="px-4 py-3 text-left">Original Amount</th>
+                          <th className="px-4 py-3 text-left">Approved Amount</th>
+                          <th className="px-4 py-3 text-left">Status</th>
+                          <th className="px-4 py-3 text-left">Remarks</th>
+                          <th className="px-4 py-3 text-left">File</th>
                         </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
+                      </thead>
+                      <tbody>
+                        {expenses.map((expense) => (
+                          <tr key={expense._id} className="hover:bg-gray-50 border-b">
+                            <td className="px-4 py-3">
+                              {expense.status === "pending" ? (
+                                editingExpenseId === expense._id ? (
+                                  <div className="flex flex-col gap-2 min-w-48">
+                                    <Input
+                                      type="number"
+                                      value={editData.approvedAmount}
+                                      onChange={(e) => handleEditChange("approvedAmount", e.target.value)}
+                                      size="sm"
+                                      label="Approved Amount"
+                                    />
+                                    <Input
+                                      type="text"
+                                      value={editData.adminRemarks}
+                                      onChange={(e) => handleEditChange("adminRemarks", e.target.value)}
+                                      size="sm"
+                                      label="Admin Remarks"
+                                    />
+                                    <div className="flex gap-1">
+                                      <Button
+                                        size="sm"
+                                        color="amber"
+                                        className="text-xs"
+                                        onClick={() => savePartialUpdate(expense._id)}
+                                        disabled={loading}
+                                      >
+                                        Save
+                                      </Button>
+                                      <Button
+                                        size="sm"
+                                        variant="outlined"
+                                        className="text-xs"
+                                        onClick={() => setEditingExpenseId(null)}
+                                      >
+                                        Cancel
+                                      </Button>
+                                    </div>
+                                  </div>
+                                ) : (
+                                  <div className="flex flex-wrap gap-1">
+                                    <Button
+                                      size="sm"
+                                      variant="outlined"
+                                      color="green"
+                                      className="text-xs"
+                                      onClick={() => updateExpenseStatus(expense._id, "approved")}
+                                      disabled={loading}
+                                    >
+                                      Approve
+                                    </Button>
+                                    <Button
+                                      size="sm"
+                                      variant="outlined"
+                                      color="red"
+                                      className="text-xs"
+                                      onClick={() => updateExpenseStatus(expense._id, "rejected")}
+                                      disabled={loading}
+                                    >
+                                      Reject
+                                    </Button>
+                                    <Button
+                                      size="sm"
+                                      variant="outlined"
+                                      color="amber"
+                                      className="text-xs"
+                                      onClick={() => handlePartialClick(expense)}
+                                    >
+                                      Partial
+                                    </Button>
+                                  </div>
+                                )
+                              ) : (
+                                <StatusBadge status={expense.status} />
+                              )}
+                            </td>
+                            <td className="px-4 py-3">{expense.vehicleNumber || "-"}</td>
+                            <td className="px-4 py-3">{expense.driverName || "-"}</td>
+                            <td className="px-4 py-3">
+                              {new Date(expense.expenseDate).toLocaleDateString()}
+                            </td>
+                            <td className="px-4 py-3 capitalize">
+                              {expense.expenseType.replace('_', ' ')}
+                            </td>
+                            <td className="px-4 py-3">₹{expense.originalAmount.toFixed(2)}</td>
+                            <td className="px-4 py-3">
+                              <span className={expense.originalAmount !== expense.approvedAmount ? 'text-amber-600 font-medium' : ''}>
+                                ₹{expense.approvedAmount.toFixed(2)}
+                              </span>
+                            </td>
+                            <td className="px-4 py-3">
+                              <StatusBadge status={expense.status} />
+                            </td>
+                            <td className="px-4 py-3 max-w-xs">
+                              <div className="truncate" title={expense.remarks || expense.adminRemarks}>
+                                {expense.adminRemarks || expense.remarks || "-"}
+                              </div>
+                            </td>
+                            <td className="px-4 py-3">
+                              {expense.receiptFile ? (
+                                <button
+                                  onClick={() => handlePreview(expense)}
+                                  className="text-blue-600 underline text-sm hover:text-blue-800"
+                                >
+                                  View File
+                                </button>
+                              ) : (
+                                "-"
+                              )}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                    
+                    {expenses.length === 0 && (
+                      <div className="text-center py-8 text-gray-500">
+                        No expenses found
+                      </div>
+                    )}
+                  </div>
+                )}
               </TabPanel>
             </TabsBody>
           </Tabs>
@@ -406,30 +743,29 @@ export default function ExpenseTabs() {
       </Card>
 
       {/* File Preview Modal */}
-      <Dialog open={previewOpen} size="lg" handler={() => setPreviewOpen(false)}>
+      <Dialog 
+        open={previewOpen} 
+        size="lg" 
+        handler={() => setPreviewOpen(false)}
+      >
         <div className="flex justify-between items-center px-4 py-2 border-b">
           <Typography variant="h6">File Preview</Typography>
-          <Button size="sm" variant="text" color="red" onClick={() => setPreviewOpen(false)}>
+          <Button 
+            size="sm" 
+            variant="text" 
+            color="red" 
+            onClick={() => setPreviewOpen(false)}
+          >
             Close
           </Button>
         </div>
         <div className="p-4">
-          {previewFile && previewFile instanceof File ? (
-            previewFile.type.startsWith("image/") ? (
-              <img
-                src={URL.createObjectURL(previewFile)}
-                alt="Preview"
-                className="w-full max-h-[70vh] object-contain rounded"
-              />
-            ) : (
-              <iframe
-                src={URL.createObjectURL(previewFile)}
-                title="PDF Preview"
-                className="w-full h-[70vh] border rounded"
-              />
-            )
+          {previewFile ? (
+            <div className="text-center">
+              <Typography>File preview would appear here</Typography>
+            </div>
           ) : (
-            <Typography className="text-center">Invalid or missing file</Typography>
+            <Typography className="text-center">No file to preview</Typography>
           )}
         </div>
       </Dialog>
