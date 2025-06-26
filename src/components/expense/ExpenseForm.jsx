@@ -149,27 +149,35 @@ const ExpenseForm = ({
               {errors.vehicleNumber}
             </Typography>
           )}
-        </div>
-
-        <div>
+        </div>        <div>
           <Typography variant="small" className="mb-2 font-semibold text-gray-700">
-            Select Driver *
+            Driver Name *
           </Typography>
-          <Select
-            value={formData.driverName}
-            onChange={(value) => handleInputChange('driverName', value)}
-            label="Select Driver"
-            error={!!errors.driverName}
-          >
-            {drivers.map((driver, index) => (
-              <Option 
-                key={index} 
-                value={driver.name || driver.driverName || `Driver ${driver.id}`}
-              >
-                {driver.name || driver.driverName || `Driver ${driver.id}`}
-              </Option>
-            ))}
-          </Select>
+          {drivers.length > 0 ? (
+            <Select
+              value={formData.driverName}
+              onChange={(value) => handleInputChange('driverName', value)}
+              label="Select Driver"
+              error={!!errors.driverName}
+            >
+              {drivers.map((driver, index) => (
+                <Option 
+                  key={index} 
+                  value={driver.name || driver.driverName || `Driver ${driver.id}`}
+                >
+                  {driver.name || driver.driverName || `Driver ${driver.id}`}
+                </Option>
+              ))}
+            </Select>
+          ) : (
+            <Input
+              value={formData.driverName}
+              onChange={(e) => handleInputChange('driverName', e.target.value)}
+              label="Enter Driver Name"
+              error={!!errors.driverName}
+              placeholder="Enter driver name"
+            />
+          )}
           {errors.driverName && (
             <Typography variant="small" color="red" className="mt-1">
               {errors.driverName}

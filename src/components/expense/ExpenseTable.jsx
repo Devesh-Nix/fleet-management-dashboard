@@ -48,7 +48,6 @@ const ExpenseTable = ({
     setEditingExpenseId(null);
     setEditData({ approvedAmount: '', adminRemarks: '' });
   };
-
   const handleEditSave = async (expenseId) => {
     if (!editData.approvedAmount || parseFloat(editData.approvedAmount) < 0) {
       alert('Please enter a valid approved amount');
@@ -64,12 +63,15 @@ const ExpenseTable = ({
     if (result?.success) {
       setEditingExpenseId(null);
       setEditData({ approvedAmount: '', adminRemarks: '' });
+    } else {
+      alert('Failed to update expense status. Please try again.');
     }
   };
-
   const handleStatusChange = async (expenseId, status) => {
     const result = await onStatusUpdate(expenseId, { status });
-    // Result handling is done in the parent component
+    if (!result?.success) {
+      alert('Failed to update expense status. Please try again.');
+    }
   };
 
   const handleDeleteClick = (expense) => {

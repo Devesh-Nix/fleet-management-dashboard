@@ -18,7 +18,6 @@ export const useExpenses = (initialFilters = {}) => {
     limit: 10,
   });
   const [filters, setFilters] = useState(initialFilters);
-
   // Fetch expenses with current filters and pagination
   const fetchExpenses = useCallback(async () => {
     try {
@@ -34,21 +33,22 @@ export const useExpenses = (initialFilters = {}) => {
       const response = await expenseAPI.getExpenses(queryParams);
       
       if (response.success) {
-        setExpenses(response.data.expenses);
+        setExpenses(response.data.expenses || []);
         setPagination(prev => ({
           ...prev,
-          totalPages: response.data.pagination.totalPages,
-          currentPage: response.data.pagination.currentPage,
+          totalPages: response.data.pagination?.totalPages || 1,
+          currentPage: response.data.pagination?.currentPage || 1,
         }));
       }
     } catch (err) {
-      setError(err.message);
+      setError(err.message || 'Failed to fetch expenses');
       console.error('Error fetching expenses:', err);
+      // Set empty array on error to prevent UI issues
+      setExpenses([]);
     } finally {
       setLoading(false);
     }
   }, [filters, pagination.currentPage, pagination.limit]);
-
   // Fetch expense statistics
   const fetchStats = useCallback(async () => {
     try {
@@ -58,6 +58,14 @@ export const useExpenses = (initialFilters = {}) => {
       }
     } catch (err) {
       console.error('Error fetching stats:', err);
+      // Set default stats on error
+      setStats({
+        total: 0,
+        pending: 0,
+        approved: 0,
+        rejected: 0,
+        partially_approved: 0,
+      });
     }
   }, [filters]);
 
