@@ -5,10 +5,6 @@ import {
   Input,
   Select,
   Option,
-  Dialog,
-  DialogHeader,
-  DialogBody,
-  DialogFooter,
   Textarea,
 } from '@material-tailwind/react';
 import StatusBadge from '../common/StatusBadge';
@@ -25,16 +21,12 @@ const ExpenseTable = ({
   expenses = [], 
   loading = false, 
   onStatusUpdate, 
-  onDelete,
   onFilePreview 
-}) => {
-  const [editingExpenseId, setEditingExpenseId] = useState(null);
+}) => {  const [editingExpenseId, setEditingExpenseId] = useState(null);
   const [editData, setEditData] = useState({ 
     approvedAmount: '', 
     adminRemarks: '' 
   });
-  const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
-  const [expenseToDelete, setExpenseToDelete] = useState(null);
 
   const handlePartialClick = (expense) => {
     setEditingExpenseId(expense._id);
@@ -66,26 +58,10 @@ const ExpenseTable = ({
     } else {
       alert('Failed to update expense status. Please try again.');
     }
-  };
-  const handleStatusChange = async (expenseId, status) => {
+  };  const handleStatusChange = async (expenseId, status) => {
     const result = await onStatusUpdate(expenseId, { status });
     if (!result?.success) {
       alert('Failed to update expense status. Please try again.');
-    }
-  };
-
-  const handleDeleteClick = (expense) => {
-    setExpenseToDelete(expense);
-    setDeleteConfirmOpen(true);
-  };
-
-  const handleDeleteConfirm = async () => {
-    if (expenseToDelete) {
-      const result = await onDelete(expenseToDelete._id);
-      if (result?.success) {
-        setDeleteConfirmOpen(false);
-        setExpenseToDelete(null);
-      }
     }
   };
 
@@ -109,12 +85,11 @@ const ExpenseTable = ({
               size="sm"
               label="Admin Remarks"
               rows={2}
-            />
-            <div className="flex gap-1">
+            />            <div className="flex gap-1">
               <Button
                 size="sm"
                 color="amber"
-                className="text-xs"
+                className="text-xs px-2 py-1"
                 onClick={() => handleEditSave(expense._id)}
                 disabled={loading}
               >
@@ -123,7 +98,7 @@ const ExpenseTable = ({
               <Button
                 size="sm"
                 variant="outlined"
-                className="text-xs"
+                className="text-xs px-2 py-1"
                 onClick={handleEditCancel}
               >
                 Cancel
@@ -133,13 +108,12 @@ const ExpenseTable = ({
         );
       }
 
-      return (
-        <div className="flex flex-wrap gap-1">
+      return (        <div className="flex gap-1 whitespace-nowrap">
           <Button
             size="sm"
             variant="outlined"
             color="green"
-            className="text-xs"
+            className="text-xs px-2 py-1"
             onClick={() => handleStatusChange(expense._id, EXPENSE_STATUS.APPROVED)}
             disabled={loading}
           >
@@ -149,7 +123,7 @@ const ExpenseTable = ({
             size="sm"
             variant="outlined"
             color="red"
-            className="text-xs"
+            className="text-xs px-2 py-1"
             onClick={() => handleStatusChange(expense._id, EXPENSE_STATUS.REJECTED)}
             disabled={loading}
           >
@@ -159,19 +133,10 @@ const ExpenseTable = ({
             size="sm"
             variant="outlined"
             color="amber"
-            className="text-xs"
+            className="text-xs px-2 py-1"
             onClick={() => handlePartialClick(expense)}
           >
             ⚠ Partial
-          </Button>
-          <Button
-            size="sm"
-            variant="outlined"
-            color="red"
-            className="text-xs"
-            onClick={() => handleDeleteClick(expense)}
-          >
-            🗑 Delete
           </Button>
         </div>
       );
@@ -180,17 +145,6 @@ const ExpenseTable = ({
     return (
       <div className="flex items-center gap-2">
         <StatusBadge status={expense.status} />
-        {(expense.status === EXPENSE_STATUS.APPROVED || expense.status === EXPENSE_STATUS.REJECTED) && (
-          <Button
-            size="sm"
-            variant="outlined"
-            color="red"
-            className="text-xs"
-            onClick={() => handleDeleteClick(expense)}
-          >
-            🗑
-          </Button>
-        )}
       </div>
     );
   };
@@ -240,33 +194,30 @@ const ExpenseTable = ({
                   <td className="px-4 py-3 align-top">
                     {renderActionCell(expense)}
                   </td>
-                  
-                  <td className="px-4 py-3">
-                    <Typography variant="small" className="font-medium">
+                    <td className="px-4 py-3">
+                    <Typography variant="small" className="font-medium whitespace-nowrap">
                       {expense.vehicleNumber || '-'}
                     </Typography>
                   </td>
                   
                   <td className="px-4 py-3">
-                    <Typography variant="small">
+                    <Typography variant="small" className="whitespace-nowrap">
                       {expense.driverName || '-'}
                     </Typography>
                   </td>
-                  
-                  <td className="px-4 py-3">
-                    <Typography variant="small">
+                    <td className="px-4 py-3">
+                    <Typography variant="small" className="whitespace-nowrap">
                       {formatDate(expense.expenseDate)}
                     </Typography>
                   </td>
-                  
-                  <td className="px-4 py-3">
-                    <Typography variant="small" className="capitalize">
+                    <td className="px-4 py-3">
+                    <Typography variant="small" className="capitalize whitespace-nowrap">
                       {getExpenseTypeLabel(expense.expenseType)}
                     </Typography>
                   </td>
                   
                   <td className="px-4 py-3">
-                    <Typography variant="small" className="font-medium">
+                    <Typography variant="small" className="font-medium whitespace-nowrap">
                       {formatCurrency(expense.originalAmount)}
                     </Typography>
                   </td>
@@ -274,7 +225,7 @@ const ExpenseTable = ({
                   <td className="px-4 py-3">
                     <Typography 
                       variant="small" 
-                      className={`font-medium ${
+                      className={`font-medium whitespace-nowrap ${
                         expense.originalAmount !== expense.approvedAmount 
                           ? 'text-amber-600' 
                           : ''
@@ -283,101 +234,64 @@ const ExpenseTable = ({
                       {formatCurrency(expense.approvedAmount)}
                     </Typography>
                   </td>
-                  
-                  <td className="px-4 py-3">
+                    <td className="px-4 py-3">
                     {savings.amount !== 0 && (
-                      <div className={`text-xs ${savings.isSaving ? 'text-green-600' : 'text-red-600'}`}>
-                        {savings.isSaving ? '↓' : '↑'} {formatCurrency(Math.abs(savings.amount))}
-                        <br />
-                        ({Math.abs(savings.percentage).toFixed(1)}%)
+                      <div className={`text-xs whitespace-nowrap ${savings.isSaving ? 'text-green-600' : 'text-red-600'}`}>
+                        {savings.isSaving ? '↓' : '↑'} {formatCurrency(Math.abs(savings.amount))} ({Math.abs(savings.percentage).toFixed(1)}%)
                       </div>
                     )}
                   </td>
-                  
-                  <td className="px-4 py-3">
-                    <StatusBadge status={expense.status} />
-                    {expense.approvalDate && (
-                      <Typography variant="small" className="text-gray-500 mt-1">
-                        {formatDate(expense.approvalDate)}
-                      </Typography>
-                    )}
-                  </td>
-                  
-                  <td className="px-4 py-3 max-w-xs">
-                    <div className="space-y-1">
-                      {expense.remarks && (
-                        <div className="truncate text-gray-600" title={expense.remarks}>
-                          <strong>User:</strong> {expense.remarks}
-                        </div>
+                    <td className="px-4 py-3">
+                    <div className="whitespace-nowrap">
+                      <StatusBadge status={expense.status} />
+                      {expense.approvalDate && (
+                        <Typography variant="small" className="text-gray-500 ml-2 inline">
+                          {formatDate(expense.approvalDate)}
+                        </Typography>
                       )}
-                      {expense.adminRemarks && (
-                        <div className="truncate text-blue-600" title={expense.adminRemarks}>
-                          <strong>Admin:</strong> {expense.adminRemarks}
-                        </div>
-                      )}
-                      {!expense.remarks && !expense.adminRemarks && '-'}
                     </div>
                   </td>
-                  
-                  <td className="px-4 py-3">
+                    <td className="px-4 py-3 max-w-xs">
+                    <div className="truncate whitespace-nowrap">
+                      {expense.remarks && expense.adminRemarks ? (
+                        <span title={`User: ${expense.remarks} | Admin: ${expense.adminRemarks}`}>
+                          <strong>User:</strong> {expense.remarks} | <strong>Admin:</strong> {expense.adminRemarks}
+                        </span>
+                      ) : expense.remarks ? (
+                        <span title={expense.remarks}>
+                          <strong>User:</strong> {expense.remarks}
+                        </span>
+                      ) : expense.adminRemarks ? (
+                        <span title={expense.adminRemarks}>
+                          <strong>Admin:</strong> {expense.adminRemarks}
+                        </span>
+                      ) : (
+                        '-'
+                      )}
+                    </div>
+                  </td>
+                    <td className="px-4 py-3">
                     {expense.receiptFile ? (
                       <Button
                         size="sm"
                         variant="text"
                         color="blue"
                         onClick={() => onFilePreview(expense)}
-                        className="text-xs"
+                        className="text-xs whitespace-nowrap"
                       >
                         {expense.receiptFile.mimetype?.startsWith('image/') ? '🖼️ Image' : '📄 PDF'}
                       </Button>
                     ) : (
-                      <Typography variant="small" className="text-gray-400">
+                      <Typography variant="small" className="text-gray-400 whitespace-nowrap">
                         No file
                       </Typography>
                     )}
                   </td>
                 </tr>
-              );
-            })}
+              );            })}
           </tbody>
         </table>
       </div>
-
-      {/* Delete Confirmation Dialog */}
-      <Dialog open={deleteConfirmOpen} handler={() => setDeleteConfirmOpen(false)}>
-        <DialogHeader>Confirm Delete</DialogHeader>
-        <DialogBody>
-          Are you sure you want to delete this expense? This action cannot be undone.
-          {expenseToDelete && (
-            <div className="mt-4 p-4 bg-gray-50 rounded">
-              <Typography variant="small">
-                <strong>Vehicle:</strong> {expenseToDelete.vehicleNumber}<br />
-                <strong>Amount:</strong> {formatCurrency(expenseToDelete.originalAmount)}<br />
-                <strong>Type:</strong> {getExpenseTypeLabel(expenseToDelete.expenseType)}<br />
-                <strong>Date:</strong> {formatDate(expenseToDelete.expenseDate)}
-              </Typography>
-            </div>
-          )}
-        </DialogBody>
-        <DialogFooter>
-          <Button 
-            variant="text" 
-            color="gray" 
-            onClick={() => setDeleteConfirmOpen(false)}
-            className="mr-2"
-          >
-            Cancel
-          </Button>
-          <Button 
-            variant="gradient" 
-            color="red" 
-            onClick={handleDeleteConfirm}
-            disabled={loading}
-          >
-            {loading ? <LoadingSpinner size="sm" /> : 'Delete'}
-          </Button>
-        </DialogFooter>
-      </Dialog>
     </>
   );
 };
