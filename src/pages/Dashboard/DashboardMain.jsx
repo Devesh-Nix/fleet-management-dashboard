@@ -40,8 +40,7 @@ export default function DashboardMain() {
         // Get vehicle driver assignments
         const token = localStorage.getItem("authToken");
         let driverAssignments = {};
-        
-        if (token) {
+          if (token) {
           try {
             const assignmentsResponse = await fetch("https://api.veyza.in/veyza-api/v0/vehicle-driver-assignments", {
               headers: {
@@ -53,18 +52,48 @@ export default function DashboardMain() {
             
             if (assignmentsResponse.ok) {
               const assignmentsData = await assignmentsResponse.json();
+              console.log('Driver assignments response:', assignmentsData);
               const assignments = assignmentsData.assignments || [];
-              
-              // Create a map of vehicle number to driver info
+                // Create a map of vehicle number to driver info
               assignments.forEach(assignment => {
-                if (assignment.vehicleId && assignment.driverId) {
-                  driverAssignments[assignment.vehicleNumber] = {
+                // Handle different assignment data structures
+                let vehicleNumber = null;
+                let driverInfo = null;
+                
+                // Extract vehicle number
+                if (assignment.vehicleId && typeof assignment.vehicleId === 'object') {
+                  // Populated vehicleId object
+                  vehicleNumber = assignment.vehicleId.vehicleNumber || assignment.vehicleNumber;
+                } else {
+                  // Direct vehicle number
+                  vehicleNumber = assignment.vehicleNumber;
+                }
+                
+                // Extract driver info
+                if (assignment.driverId && typeof assignment.driverId === 'object') {
+                  // Populated driverId object
+                  driverInfo = {
+                    driverName: assignment.driverId.driverName || assignment.driverName,
+                    driverContact: assignment.driverId.mobile || assignment.driverContact,
+                    assignedAt: assignment.assignedAt
+                  };
+                } else {
+                  // Direct driver data
+                  driverInfo = {
                     driverName: assignment.driverName,
                     driverContact: assignment.driverContact,
                     assignedAt: assignment.assignedAt
                   };
                 }
+                
+                // Only add if we have both vehicle number and driver info, and assignment is active
+                if (vehicleNumber && driverInfo && assignment.isActive !== false) {
+                  driverAssignments[vehicleNumber] = driverInfo;
+                }
               });
+              console.log('Driver assignments mapped:', driverAssignments);
+            } else {
+              console.error('Failed to fetch driver assignments:', assignmentsResponse.status, assignmentsResponse.statusText);
             }
           } catch (assignmentError) {
             console.warn("Could not fetch driver assignments:", assignmentError);

@@ -1,4 +1,4 @@
-import React, { useState, useCallback } from 'react';
+import React, { useState, useCallback, useEffect, useRef } from 'react';
 import {
   Typography,
   Button,
@@ -7,6 +7,9 @@ import {
   Option,
   Textarea,
   Alert,
+  Card,
+  List,
+  ListItem,
 } from '@material-tailwind/react';
 import { EXPENSE_TYPES, validateExpenseForm, validateFile } from '../../utils/expenseUtils';
 import LoadingSpinner from '../common/LoadingSpinner';
@@ -29,18 +32,144 @@ const ExpenseForm = ({
     remarks: initialData?.remarks || '',
     uploadedFile: null,
   });
-
   const [errors, setErrors] = useState({});
-  const [submitError, setSubmitError] = useState(null);
+  const [submitError, setSubmitError] = useState(null);  const [vehicleDriverAssignments, setVehicleDriverAssignments] = useState({});
+  const [vehicleSearchTerm, setVehicleSearchTerm] = useState('');
+  const [showVehicleDropdown, setShowVehicleDropdown] = useState(false);
+  const vehicleDropdownRef = useRef(null);
+
+  // Fetch vehicle-driver assignments on component mount
+  useEffect(() => {
+    const fetchVehicleDriverAssignments = async () => {
+      try {
+        const token = localStorage.getItem("authToken");
+        if (!token) return;
+
+        const response = await fetch("https://api.veyza.in/veyza-api/v0/vehicle-driver-assignments", {
+          headers: {
+            "Content-Type": "application/json",
+            "Authorization": `Bearer ${token}`,
+          },
+          credentials: "include",
+        });        if (response.ok) {
+          const data = await response.json();
+          const assignments = data.assignments || [];
+          console.log('ExpenseForm: Fetched vehicle assignments:', assignments);
+          
+          // Create a map of vehicle number to driver info
+          const assignmentMap = {};
+          assignments.forEach(assignment => {
+            // Handle different assignment data structures
+            let vehicleNumber = null;
+            let driverInfo = null;
+            
+            // Extract vehicle number
+            if (assignment.vehicleId && typeof assignment.vehicleId === 'object') {
+              vehicleNumber = assignment.vehicleId.vehicleNumber || assignment.vehicleNumber;
+            } else {
+              vehicleNumber = assignment.vehicleNumber;
+            }
+            
+            // Extract driver info
+            if (assignment.driverId && typeof assignment.driverId === 'object') {
+              driverInfo = {
+                driverName: assignment.driverId.driverName || assignment.driverName,
+                driverContact: assignment.driverId.mobile || assignment.driverContact
+              };
+            } else {
+              driverInfo = {
+                driverName: assignment.driverName,
+                driverContact: assignment.driverContact
+              };
+            }
+            
+            // Only add active assignments with valid data
+            if (vehicleNumber && driverInfo && assignment.isActive !== false) {
+              assignmentMap[vehicleNumber] = driverInfo;
+            }
+          });
+          
+          console.log('ExpenseForm: Assignment map created:', assignmentMap);
+          setVehicleDriverAssignments(assignmentMap);
+        } else {
+          console.error('ExpenseForm: Failed to fetch assignments:', response.status);
+        }
+      } catch (error) {
+        console.error('Failed to fetch vehicle driver assignments:', error);
+      }
+    };    fetchVehicleDriverAssignments();
+  }, []);
+
+  // Handle clicks outside dropdown to close it
+  useEffect(() => {
+    const handleClickOutside = (event) => {
+      if (vehicleDropdownRef.current && !vehicleDropdownRef.current.contains(event.target)) {
+        setShowVehicleDropdown(false);
+        // Reset search term to selected vehicle or empty
+        setVehicleSearchTerm(formData.vehicleNumber || '');
+      }
+    };
+
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+    };
+  }, [formData.vehicleNumber]);
 
   const handleInputChange = useCallback((name, value) => {
     setFormData(prev => ({ ...prev, [name]: value }));
+    
+    // If vehicle is selected, automatically set the assigned driver
+    if (name === 'vehicleNumber' && value && vehicleDriverAssignments[value]) {
+      setFormData(prev => ({ 
+        ...prev, 
+        [name]: value,
+        driverName: vehicleDriverAssignments[value].driverName
+      }));
+    }
     
     // Clear error for this field
     if (errors[name]) {
       setErrors(prev => ({ ...prev, [name]: null }));
     }
-  }, [errors]);
+  }, [errors, vehicleDriverAssignments]);
+
+  // Filter vehicles based on search term
+  const getFilteredVehicles = useCallback(() => {
+    if (!vehicleSearchTerm.trim()) {
+      return vehicles;
+    }
+    return vehicles.filter(vehicle => 
+      vehicle.vehicleNumber.toLowerCase().includes(vehicleSearchTerm.toLowerCase())
+    );
+  }, [vehicles, vehicleSearchTerm]);
+
+  // Handle vehicle selection from filtered list
+  const handleVehicleSelect = useCallback((vehicleNumber) => {
+    handleInputChange('vehicleNumber', vehicleNumber);
+    setVehicleSearchTerm(vehicleNumber);
+    setShowVehicleDropdown(false);
+  }, [handleInputChange]);
+
+  // Handle search input focus
+  const handleVehicleSearchFocus = useCallback(() => {
+    setShowVehicleDropdown(true);
+    if (formData.vehicleNumber) {
+      setVehicleSearchTerm('');
+    }
+  }, [formData.vehicleNumber]);
+
+  // Handle search input change
+  const handleVehicleSearchChange = useCallback((e) => {
+    const value = e.target.value;
+    setVehicleSearchTerm(value);
+    setShowVehicleDropdown(true);
+    
+    // Clear vehicle selection if search term doesn't match current selection
+    if (formData.vehicleNumber && !formData.vehicleNumber.toLowerCase().includes(value.toLowerCase())) {
+      handleInputChange('vehicleNumber', '');
+    }
+  }, [formData.vehicleNumber, handleInputChange]);
 
   const handleFileUpload = useCallback((e) => {
     const file = e.target.files[0];
@@ -64,16 +193,27 @@ const ExpenseForm = ({
       setErrors(prev => ({ ...prev, uploadedFile: null }));
     }
   }, [errors]);
-
   const handleSubmit = async (e) => {
     e.preventDefault();
     setSubmitError(null);
+    
+    // First check if vehicle has assigned driver
+    if (formData.vehicleNumber && !vehicleDriverAssignments[formData.vehicleNumber]) {
+      setSubmitError('Cannot create expense: This vehicle has no assigned driver. Please assign a driver to this vehicle first in Vehicle Management.');
+      return;
+    }
     
     // Validate form
     const validation = validateExpenseForm(formData);
     
     if (!validation.isValid) {
       setErrors(validation.errors);
+      return;
+    }
+
+    // Additional validation: ensure driver name is populated from assignment
+    if (!formData.driverName || formData.driverName.trim() === '') {
+      setErrors({ driverName: 'Driver name is required and must be automatically assigned from vehicle' });
       return;
     }
 
@@ -127,62 +267,113 @@ const ExpenseForm = ({
       )}
 
       {/* Vehicle and Driver Selection */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        <div>
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">        <div>
           <Typography variant="small" className="mb-2 font-semibold text-gray-700">
             Select Vehicle *
           </Typography>
-          <Select
-            value={formData.vehicleNumber}
-            onChange={(value) => handleInputChange('vehicleNumber', value)}
-            label="Select Vehicle"
-            error={!!errors.vehicleNumber}
-          >
-            {vehicles.map((vehicle, index) => (
-              <Option key={index} value={vehicle.vehicleNumber}>
-                {vehicle.vehicleNumber}
-              </Option>
-            ))}
-          </Select>
+          <div className="relative" ref={vehicleDropdownRef}>
+            <Input
+              value={vehicleSearchTerm || formData.vehicleNumber}
+              onChange={handleVehicleSearchChange}
+              onFocus={handleVehicleSearchFocus}
+              label="Search and select vehicle"
+              placeholder="Type to search vehicles..."
+              error={!!errors.vehicleNumber}
+              icon={
+                <svg className="w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                </svg>
+              }
+            />
+            
+            {showVehicleDropdown && (
+              <Card className="absolute z-10 mt-1 w-full max-h-60 overflow-auto shadow-lg">
+                <List className="p-0">
+                  {getFilteredVehicles().length > 0 ? (
+                    getFilteredVehicles().map((vehicle, index) => (
+                      <ListItem
+                        key={index}
+                        className="px-3 py-2 hover:bg-blue-50 cursor-pointer border-b border-gray-100 last:border-b-0"
+                        onClick={() => handleVehicleSelect(vehicle.vehicleNumber)}
+                      >
+                        <div className="flex flex-col">
+                          <Typography variant="small" className="font-semibold text-gray-900">
+                            {vehicle.vehicleNumber}
+                          </Typography>
+                          {vehicle.make && vehicle.model && (
+                            <Typography variant="small" className="text-gray-500">
+                              {vehicle.make} {vehicle.model}
+                            </Typography>
+                          )}
+                        </div>
+                      </ListItem>
+                    ))
+                  ) : (
+                    <ListItem className="px-3 py-2 text-gray-500">
+                      <Typography variant="small">
+                        No vehicles found matching "{vehicleSearchTerm}"
+                      </Typography>
+                    </ListItem>
+                  )}
+                </List>
+              </Card>
+            )}
+          </div>
           {errors.vehicleNumber && (
             <Typography variant="small" color="red" className="mt-1">
               {errors.vehicleNumber}
             </Typography>
           )}
-        </div>        <div>
+        </div><div>
           <Typography variant="small" className="mb-2 font-semibold text-gray-700">
             Driver Name *
           </Typography>
-          {drivers.length > 0 ? (
-            <Select
-              value={formData.driverName}
-              onChange={(value) => handleInputChange('driverName', value)}
-              label="Select Driver"
-              error={!!errors.driverName}
-            >
-              {drivers.map((driver, index) => (
-                <Option 
-                  key={index} 
-                  value={driver.name || driver.driverName || `Driver ${driver.id}`}
-                >
-                  {driver.name || driver.driverName || `Driver ${driver.id}`}
-                </Option>
-              ))}
-            </Select>
+          {formData.vehicleNumber && vehicleDriverAssignments[formData.vehicleNumber] ? (
+            // Show assigned driver (read-only)
+            <div className="relative">
+              <Input
+                value={formData.driverName}
+                label="Assigned Driver"
+                disabled
+                className="bg-blue-50"
+              />
+              <Typography variant="small" className="mt-1 text-blue-600">
+                📍 Automatically assigned to {formData.vehicleNumber}
+                <br />
+                📞 Contact: {vehicleDriverAssignments[formData.vehicleNumber].driverContact}
+              </Typography>
+            </div>
+          ) : formData.vehicleNumber ? (
+            // No driver assigned to selected vehicle - block expense creation
+            <div className="relative">
+              <Input
+                value="No driver assigned to this vehicle"
+                label="Driver Status"
+                disabled
+                className="bg-red-50"
+              />
+              <Typography variant="small" className="mt-1 text-red-600">
+                ⚠️ This vehicle has no assigned driver. Please assign a driver to this vehicle first in Vehicle Management.
+              </Typography>
+            </div>
           ) : (
-            <Input
-              value={formData.driverName}
-              onChange={(e) => handleInputChange('driverName', e.target.value)}
-              label="Enter Driver Name"
-              error={!!errors.driverName}
-              placeholder="Enter driver name"
-            />
+            // No vehicle selected yet
+            <div className="relative">
+              <Input
+                value=""
+                label="Select vehicle first"
+                disabled
+                className="bg-gray-50"
+              />
+              <Typography variant="small" className="mt-1 text-gray-500">
+                💡 Please select a vehicle first to see the assigned driver
+              </Typography>
+            </div>
           )}
           {errors.driverName && (
             <Typography variant="small" color="red" className="mt-1">
               {errors.driverName}
-            </Typography>
-          )}
+            </Typography>          )}
         </div>
       </div>
 
@@ -334,11 +525,10 @@ const ExpenseForm = ({
           disabled={loading}
         >
           Reset
-        </Button>
-        <Button
+        </Button>        <Button
           type="submit"
           color="blue"
-          disabled={loading}
+          disabled={loading || (formData.vehicleNumber && !vehicleDriverAssignments[formData.vehicleNumber])}
           className="flex items-center gap-2"
         >
           {loading && <LoadingSpinner size="sm" />}
