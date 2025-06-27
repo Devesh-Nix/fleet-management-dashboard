@@ -41,8 +41,7 @@ export default function ExpenseTabs() {
   
   // Success popup state
   const [showSuccessPopup, setShowSuccessPopup] = useState(false);
-  
-  // Use our custom hook for expense management
+    // Use our custom hook for expense management
   const {
     expenses,
     stats,
@@ -52,7 +51,6 @@ export default function ExpenseTabs() {
     filters,
     createExpense,
     updateExpenseStatus,
-    deleteExpense,
     updateFilters,
     resetFilters,
     changePage,
@@ -111,13 +109,8 @@ export default function ExpenseTabs() {
     // Add approvedBy field - you can replace 'Admin' with actual logged in user
     const updatedStatusData = {
       ...statusData,
-      approvedBy: 'Admin'
-    };
+      approvedBy: 'Admin'    };
     return await updateExpenseStatus(expenseId, updatedStatusData);
-  };
-
-  const handleExpenseDelete = async (expenseId) => {
-    return await deleteExpense(expenseId);
   };
 
   const handleFilePreview = (expense) => {
@@ -235,10 +228,10 @@ export default function ExpenseTabs() {
         color="gray"
         icon=""
         onClick={() => handleFilterChange("status", "")}
-      />
-      <StatsCard
+      />      <StatsCard
         title="Pending"
         value={stats.pending}
+        subtitle={formatCurrency(stats.totalPendingAmount || 0)}
         color="yellow"
         icon=""
         onClick={() => handleFilterChange("status", EXPENSE_STATUS.PENDING)}
@@ -254,6 +247,7 @@ export default function ExpenseTabs() {
       <StatsCard
         title="Rejected"
         value={stats.rejected}
+        subtitle={formatCurrency(stats.totalRejectedAmount || 0)}
         color="red"
         icon=""
         onClick={() => handleFilterChange("status", EXPENSE_STATUS.REJECTED)}
@@ -354,12 +348,10 @@ export default function ExpenseTabs() {
                 {renderFilters()}
                 
                 {error && <ErrorMessage error={error} onRetry={retry} className="mb-4" />}
-                
-                <ExpenseTable
+                  <ExpenseTable
                   expenses={expenses}
                   loading={loading}
                   onStatusUpdate={handleStatusUpdate}
-                  onDelete={handleExpenseDelete}
                   onFilePreview={handleFilePreview}
                 />
                 

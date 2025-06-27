@@ -92,6 +92,7 @@ export default function ExpenseTab() {
   const [previewOpen, setPreviewOpen] = useState(false);
   const [previewFile, setPreviewFile] = useState(null);
   const [editingExpenseId, setEditingExpenseId] = useState(null);
+  const [vehicleDriverAssignments, setVehicleDriverAssignments] = useState({});
   
   // Form data
   const [formData, setFormData] = useState({
@@ -129,12 +130,48 @@ export default function ExpenseTab() {
   });
 
   const token = localStorage.getItem("authToken");
-
   // Fetch initial data
   useEffect(() => {
     fetchInitialData();
     fetchExpenses();
+    fetchVehicleDriverAssignments();
   }, []);
+
+  // Fetch vehicle-driver assignments
+  const fetchVehicleDriverAssignments = async () => {
+    try {
+      const token = localStorage.getItem("authToken");
+      if (!token) return;
+
+      const response = await fetch("https://api.veyza.in/veyza-api/v0/vehicle-driver-assignments", {
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": `Bearer ${token}`,
+        },
+        credentials: "include",
+      });
+
+      if (response.ok) {
+        const data = await response.json();
+        const assignments = data.assignments || [];
+        
+        // Create a map of vehicle number to driver info
+        const assignmentMap = {};
+        assignments.forEach(assignment => {
+          if (assignment.vehicleNumber && assignment.isActive) {
+            assignmentMap[assignment.vehicleNumber] = {
+              driverName: assignment.driverName,
+              driverContact: assignment.driverContact
+            };
+          }
+        });
+        
+        setVehicleDriverAssignments(assignmentMap);
+      }
+    } catch (error) {
+      console.error('Failed to fetch vehicle driver assignments:', error);
+    }
+  };
 
   const fetchInitialData = async () => {
     try {
@@ -205,10 +242,18 @@ export default function ExpenseTab() {
       setLoading(false);
     }
   };
-
   // Handlers
   const handleInputChange = (field, value) => {
     setFormData(prev => ({ ...prev, [field]: value }));
+    
+    // If vehicle is selected, automatically set the assigned driver
+    if (field === 'vehicleNumber' && value && vehicleDriverAssignments[value]) {
+      setFormData(prev => ({ 
+        ...prev, 
+        [field]: value,
+        driverName: vehicleDriverAssignments[value].driverName
+      }));
+    }
   };
 
   const handleFileUpload = (e) => {
@@ -221,10 +266,20 @@ export default function ExpenseTab() {
   const removeFile = () => {
     setFormData(prev => ({ ...prev, uploadedFile: null }));
   };
-
   const handleAddExpense = async () => {
+    // Check if vehicle has assigned driver
+    if (formData.vehicleNumber && !vehicleDriverAssignments[formData.vehicleNumber]) {
+      alert("Cannot create expense: This vehicle has no assigned driver. Please assign a driver to this vehicle first in Vehicle Management.");
+      return;
+    }
+    
     if (!formData.vehicleNumber || !formData.expenseType || !formData.originalAmount) {
       alert("Please fill all required fields");
+      return;
+    }
+    
+    if (!formData.driverName || formData.driverName.trim() === '') {
+      alert("Driver name is required and must be automatically assigned from vehicle");
       return;
     }
 
@@ -347,23 +402,52 @@ export default function ExpenseTab() {
               </Option>
             ))}
           </Select>
-        </div>
-        
-        <div>
+        </div>          <div>
           <Typography variant="small" className="mb-2 font-semibold text-gray-700">
             Select Driver *
           </Typography>
-          <Select
-            value={formData.driverName}
-            onChange={(value) => handleInputChange("driverName", value)}
-            label="Select Driver"
-          >
-            {drivers.map((driver, index) => (
-              <Option key={index} value={driver.driverName || `Driver ${index + 1}`}>
-                {driver.driverName || `Driver ${index + 1}`}
-              </Option>
-            ))}
-          </Select>
+          {formData.vehicleNumber && vehicleDriverAssignments[formData.vehicleNumber] ? (
+            // Show assigned driver (read-only)
+            <div className="relative">
+              <Input
+                value={formData.driverName}
+                label="Assigned Driver"
+                disabled
+                className="bg-blue-50"
+              />
+              <Typography variant="small" className="mt-1 text-blue-600">
+                📍 Automatically assigned to {formData.vehicleNumber}
+                <br />
+                📞 Contact: {vehicleDriverAssignments[formData.vehicleNumber].driverContact}
+              </Typography>
+            </div>
+          ) : formData.vehicleNumber ? (
+            // No driver assigned to selected vehicle - block expense creation
+            <div className="relative">
+              <Input
+                value="No driver assigned to this vehicle"
+                label="Driver Status"
+                disabled
+                className="bg-red-50"
+              />
+              <Typography variant="small" className="mt-1 text-red-600">
+                ⚠️ This vehicle has no assigned driver. Please assign a driver to this vehicle first in Vehicle Management.
+              </Typography>
+            </div>
+          ) : (
+            // No vehicle selected yet
+            <div className="relative">
+              <Input
+                value=""
+                label="Select vehicle first"
+                disabled
+                className="bg-gray-50"
+              />
+              <Typography variant="small" className="mt-1 text-gray-500">
+                💡 Please select a vehicle first to see the assigned driver
+              </Typography>
+            </div>
+          )}
         </div>
       </div>
 
@@ -582,11 +666,10 @@ export default function ExpenseTab() {
                     disabled={loading}
                   >
                     Cancel
-                  </Button>
-                  <Button 
+                  </Button>                  <Button 
                     color="blue" 
                     onClick={handleAddExpense}
-                    disabled={loading}
+                    disabled={loading || (formData.vehicleNumber && !vehicleDriverAssignments[formData.vehicleNumber])}
                   >
                     {loading ? "Adding..." : "Add Expense"}
                   </Button>

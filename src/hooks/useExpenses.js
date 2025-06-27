@@ -186,13 +186,11 @@ export const useExpenses = (initialFilters = {}) => {
     stats,
     loading,
     error,
-    pagination,
-    filters,
+    pagination,    filters,
     
     // Actions
     createExpense,
     updateExpenseStatus,
-    deleteExpense,
     updateFilters,
     resetFilters,
     changePage,
