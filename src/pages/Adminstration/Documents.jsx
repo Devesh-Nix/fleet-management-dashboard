@@ -112,7 +112,12 @@ export default function DocumentReminders() {
         <Card className="rounded-xl shadow-sm mb-4">
           <div className="px-4 py-2">
             <Tabs value={activeTab} onChange={setActiveTab}>
-              <TabsHeader>
+              <TabsHeader
+                indicatorProps={{
+                  className:
+                    "bg-gradient-to-r from-[#b39ddb] to-[#7e57c2]",
+                }}
+              >
                 <Tab value="all">All Reminders</Tab>
                 <Tab value="upcoming">Upcoming</Tab>
                 <Tab value="overdue">Overdue</Tab>
@@ -148,3 +153,4 @@ export default function DocumentReminders() {
     </Fragment>
   );
 }
+

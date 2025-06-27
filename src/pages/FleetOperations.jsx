@@ -65,6 +65,10 @@ export default function FleetOperations() {
           <Tabs value={activeTab} onChange={(val) => setActiveTab(val)}>
             <TabsHeader
               className="flex-nowrap overflow-x-auto whitespace-nowrap scrollbar-hide bg-blue-gray-50 p-4"
+              indicatorProps={{
+                // Changed to gradient
+                className: "bg-gradient-to-r from-[#b39ddb] to-[#7e57c2]",
+              }}
             >
               <Tab value="geofences">Geofences</Tab>
               
@@ -79,8 +83,6 @@ export default function FleetOperations() {
               <Tab value="toll">Toll Tax</Tab>
 
             </TabsHeader>
-
-
             <TabsBody>
               {/* Fleet Ops Tabs */}
               <TabPanel value="geofences">
@@ -154,3 +156,4 @@ export default function FleetOperations() {
     </div>
   );
 }
+

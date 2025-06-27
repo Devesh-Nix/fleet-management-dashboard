@@ -166,7 +166,12 @@ export default function Alerts() {
               </Button>
             </div>
             <Tabs value={activeTab} onChange={setActiveTab}>
-              <TabsHeader>
+              <TabsHeader
+                indicatorProps={{
+                  // Changed to gradient
+                  className: "bg-gradient-to-r from-[#b39ddb] to-[#7e57c2]",
+                }}
+              >
                 <Tab value="all">All Alerts</Tab>
                 <Tab value="upcoming">Upcoming</Tab>
                 <Tab value="overdue">Overdue</Tab>
@@ -190,3 +195,4 @@ export default function Alerts() {
     </Fragment>
   );
 }
+

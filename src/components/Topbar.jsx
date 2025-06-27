@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate, useLocation } from "react-router-dom";
 import { BellIcon, UserIcon } from "@heroicons/react/24/outline";
 import { MdKeyboardArrowDown, MdDownload } from "react-icons/md";
 import logo from "../assets/logo.svg"; // Adjust the path if needed
@@ -12,6 +12,7 @@ const Topbar = () => {
   const [selectedCountry, setSelectedCountry] = useState("in");
   const [showResetModal, setShowResetModal] = useState(false);
   const navigate = useNavigate();
+  const location = useLocation(); // <-- Add this
 
   // Refs for click-outside detection
   const accountDropdownRef = useRef(null);
@@ -156,18 +157,47 @@ const Topbar = () => {
 
       {/* Row 2: Main Navigation */}
       <nav className="flex items-center justify-center gap-x-10 py-4 border-t">
-        {menuConfig.map((item) => (
-          <Link
-            key={item.route}
-            to={item.route}
-            className="flex items-center gap-x-0.5 text-gray-700 hover:text-blue-600"
-          >
-            {item.icon}
-            <span>{item.name}</span>
-          </Link>
-        ))}
+        {menuConfig.map((item) => {
+          const isActive = location.pathname === item.route;
+          return (
+            <Link
+              key={item.route}
+              to={item.route}
+              className={`flex items-center px-1 py-1 rounded-lg transition-colors duration-150 ${
+                isActive
+                  ? "bg-white"
+                  : "text-gray-700 hover:text-blue-600 hover:bg-blue-gray-50"
+              }`}
+              style={isActive ? {} : {}}
+            >
+              <span className="flex items-center">
+                {isActive ? (
+                  <span
+                    className="bg-gradient-to-r from-[#7b1fa2] to-[#512da8] bg-clip-text text-transparent flex items-center"
+                  >
+                    {React.cloneElement(
+                      item.icon,
+                      {
+                        className:
+                          (item.icon.props.className || "") +
+                          " bg-gradient-to-r from-[#7b1fa2] to-[#512da8] bg-clip-text text-transparent"
+                      }
+                    )}
+                    <span className="ml-1 bg-gradient-to-r from-[#7b1fa2] to-[#512da8] bg-clip-text text-transparent">
+                      {item.name}
+                    </span>
+                  </span>
+                ) : (
+                  <>
+                    {item.icon}
+                    <span className="ml-1">{item.name}</span>
+                  </>
+                )}
+              </span>
+            </Link>
+          );
+        })}
       </nav>
-
 
       {/* Reset Password Modal */}
       <ResetPasswordModal
@@ -179,3 +209,4 @@ const Topbar = () => {
 };
 
 export default Topbar;
+
