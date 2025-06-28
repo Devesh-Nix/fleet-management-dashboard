@@ -400,18 +400,16 @@ const ExpenseForm = ({
               {errors.expenseType}
             </Typography>
           )}
-        </div>
-
-        <div>
+        </div>        <div>
           <Typography variant="small" className="mb-2 font-semibold text-gray-700">
-            Expense Date *
+            Expense Date/Time *
           </Typography>
           <Input
-            type="date"
+            type="datetime-local"
             value={formData.expenseDate}
             onChange={(e) => handleInputChange('expenseDate', e.target.value)}
             error={!!errors.expenseDate}
-            max={new Date().toISOString().split('T')[0]} // Prevent future dates
+            max={new Date().toISOString().slice(0, 16)} // Prevent future dates/times
           />
           {errors.expenseDate && (
             <Typography variant="small" color="red" className="mt-1">

@@ -136,13 +136,13 @@ export default function ExpenseTabs() {
       'Vehicle Number': expense.vehicleNumber,
       'Driver Name': expense.driverName,
       'Expense Type': expense.expenseType,
-      'Expense Date': new Date(expense.expenseDate).toLocaleDateString(),
+      'Expense Date/Time': new Date(expense.expenseDate).toLocaleString(),
       'Original Amount': expense.originalAmount,
       'Approved Amount': expense.approvedAmount,
       'Status': expense.status,
       'Remarks': expense.remarks || '',
       'Admin Remarks': expense.adminRemarks || '',
-      'Created Date': new Date(expense.createdAt).toLocaleDateString(),
+      'Created Date/Time': new Date(expense.createdAt).toLocaleString(),
     }));
 
     downloadAsCSV(exportData, `expenses_${new Date().toISOString().split('T')[0]}`);
@@ -200,20 +200,18 @@ export default function ExpenseTabs() {
               {type.label}
             </Option>
           ))}
-        </Select>
-
-        <Input
-          type="date"
+        </Select>        <Input
+          type="datetime-local"
           value={filters.startDate || ""}
           onChange={(e) => handleFilterChange("startDate", e.target.value)}
-          label="Start Date"
+          label="Start Date/Time"
         />
 
         <Input
-          type="date"
+          type="datetime-local"
           value={filters.endDate || ""}
           onChange={(e) => handleFilterChange("endDate", e.target.value)}
-          label="End Date"
+          label="End Date/Time"
         />
       </div>
     </div>
