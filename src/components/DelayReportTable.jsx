@@ -12,6 +12,7 @@ import {
 } from "@material-tailwind/react";
 import { ChevronLeftIcon, ChevronRightIcon, ArrowDownTrayIcon } from "@heroicons/react/24/outline";
 import { fetchDelayReports, formatDate, calculateDuration } from "../utils/delayReasonUtils.js";
+import { downloadCSV } from "../utils/downloadUtils";
 import SimpleTable from "./SimpleTable";
 
 const DelayReportTable = ({ 
@@ -135,14 +136,7 @@ const DelayReportTable = ({
       row.map(cell => `"${cell}"`).join(",")
     ).join("\n");
     
-    const csv = `${headers}\n${csvData}`;
-    const blob = new Blob([csv], { type: "text/csv" });
-    const url = window.URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `delay-report-${new Date().toISOString().split('T')[0]}.csv`;
-    a.click();
-    window.URL.revokeObjectURL(url);
+    downloadCSV(`${headers}\n${csvData}`, `delay-report-${new Date().toISOString().split('T')[0]}`);
   };
   // Get unique values for filter dropdowns
   const uniqueVehicles = [...new Set(delayReports.map(r => r.vehicleNumber))];

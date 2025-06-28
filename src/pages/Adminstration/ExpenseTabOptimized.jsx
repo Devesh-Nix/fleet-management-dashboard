@@ -27,6 +27,7 @@ import {
   formatCurrency,
   downloadAsCSV 
 } from "../../utils/expenseUtils";
+import { downloadCSV } from "../../utils/downloadUtils";
 
 export default function ExpenseTabs() {
   // State management

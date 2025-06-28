@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from "react";
 import { Link, useNavigate, useLocation } from "react-router-dom";
 import { BellIcon, UserIcon } from "@heroicons/react/24/outline";
 import { MdKeyboardArrowDown, MdDownload } from "react-icons/md";
+import { downloadDriverApp } from "../utils/downloadUtils";
 import logo from "../assets/logo.svg"; // Adjust the path if needed
 import menuConfig from "./Sidebar/MenuConfig";
 import ResetPasswordModal from "./ResetPasswordModal";
@@ -124,16 +125,16 @@ const Topbar = () => {
             </button>
             {dropdownOpen && (
               <div className="absolute right-0 mt-2 w-40 bg-white border border-gray-200 rounded shadow-lg z-10">
-                <a
-                  href="http://localhost:4000/veyza-api/v0/download/app"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  download="veyza.apk"
+                <button
+                  onClick={() => {
+                    downloadDriverApp();
+                    setDropdownOpen(false);
+                  }}
                   className="flex items-center space-x-2 w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-100"
                 >
                   <MdDownload className="w-4 h-4" />
                   <span>Driver App</span>
-                </a>
+                </button>
                 <button
                   onClick={() => {
                     setShowResetModal(true);
