@@ -111,34 +111,28 @@ export default function VehicleTab() {
             let vehicleNumber = null;
             
             if (assignment.vehicleId) {
-              // If vehicleId is populated (object), get the _id and vehicleNumber
+              // vehicleId should always be populated (object)
               if (typeof assignment.vehicleId === 'object') {
                 vehicleId = assignment.vehicleId._id;
-                vehicleNumber = assignment.vehicleId.vehicleNumber || assignment.vehicleNumber;
+                vehicleNumber = assignment.vehicleId.vehicleNumber;
               } else {
-                // If vehicleId is just a string (ObjectId)
-                vehicleId = assignment.vehicleId;
-                vehicleNumber = assignment.vehicleNumber;
+                console.warn('VehicleTab: Assignment vehicleId not populated:', assignment);
+                return; // Skip this assignment
               }
             }
             
-            // Extract driver information
+            // Extract driver information (should always be populated)
             let driverInfo = null;
             if (assignment.driverId) {
               if (typeof assignment.driverId === 'object') {
-                // Populated driver object
                 driverInfo = {
                   _id: assignment.driverId._id,
-                  driverName: assignment.driverId.driverName || assignment.driverName,
-                  mobile: assignment.driverId.mobile || assignment.driverContact
+                  driverName: assignment.driverId.driverName,
+                  mobile: assignment.driverId.mobile
                 };
               } else {
-                // Just driver ID - use assignment data
-                driverInfo = {
-                  _id: assignment.driverId,
-                  driverName: assignment.driverName,
-                  mobile: assignment.driverContact
-                };
+                console.warn('VehicleTab: Assignment driverId not populated:', assignment);
+                return; // Skip this assignment
               }
             }
             

@@ -60,30 +60,24 @@ export default function DashboardMain() {
                 let vehicleNumber = null;
                 let driverInfo = null;
                 
-                // Extract vehicle number
+                // Extract vehicle number (always from populated vehicleId)
                 if (assignment.vehicleId && typeof assignment.vehicleId === 'object') {
-                  // Populated vehicleId object
-                  vehicleNumber = assignment.vehicleId.vehicleNumber || assignment.vehicleNumber;
+                  vehicleNumber = assignment.vehicleId.vehicleNumber;
                 } else {
-                  // Direct vehicle number
-                  vehicleNumber = assignment.vehicleNumber;
+                  console.warn('Assignment missing populated vehicleId:', assignment);
+                  return; // Skip this assignment
                 }
                 
-                // Extract driver info
+                // Extract driver info (always from populated driverId)
                 if (assignment.driverId && typeof assignment.driverId === 'object') {
-                  // Populated driverId object
                   driverInfo = {
-                    driverName: assignment.driverId.driverName || assignment.driverName,
-                    driverContact: assignment.driverId.mobile || assignment.driverContact,
+                    driverName: assignment.driverId.driverName,
+                    driverContact: assignment.driverId.mobile,
                     assignedAt: assignment.assignedAt
                   };
                 } else {
-                  // Direct driver data
-                  driverInfo = {
-                    driverName: assignment.driverName,
-                    driverContact: assignment.driverContact,
-                    assignedAt: assignment.assignedAt
-                  };
+                  console.warn('Assignment missing populated driverId:', assignment);
+                  return; // Skip this assignment
                 }
                 
                 // Only add if we have both vehicle number and driver info, and assignment is active
