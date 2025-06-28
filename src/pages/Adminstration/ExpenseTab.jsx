@@ -206,8 +206,7 @@ export default function ExpenseTab() {
   };
 
   const fetchExpenses = async () => {
-    try {
-      setLoading(true);
+    try {      setLoading(true);
       // Mock data for now - replace with actual API call
       const mockExpenses = [
         {
@@ -215,13 +214,16 @@ export default function ExpenseTab() {
           vehicleNumber: "MH12AB3456",
           driverName: "John Doe",
           expenseType: "fuel",
-          expenseDate: "2025-01-15",
+          expenseDate: "2025-01-15T10:30:00",
           originalAmount: 1000,
           approvedAmount: 1000,
           status: "pending",
           remarks: "Fuel expense",
           adminRemarks: "",
           receiptFile: null,
+          approvalDate: null,
+          createdAt: "2025-01-15T10:30:00",
+          updatedAt: "2025-01-15T10:30:00",
         },
       ];
       setExpenses(mockExpenses);
@@ -296,8 +298,7 @@ export default function ExpenseTab() {
       };
       
       setExpenses(prev => [newExpense, ...prev]);
-      
-      // Reset form
+        // Reset form
       setFormData({
         vehicleNumber: "",
         driverName: "",
@@ -317,12 +318,16 @@ export default function ExpenseTab() {
       setLoading(false);
     }
   };
-
   const updateExpenseStatus = async (expenseId, status) => {
     setExpenses(prev => 
       prev.map(expense => 
         expense._id === expenseId 
-          ? { ...expense, status }
+          ? { 
+              ...expense, 
+              status,
+              approvalDate: new Date().toISOString(),
+              updatedAt: new Date().toISOString()
+            }
           : expense
       )
     );
@@ -353,7 +358,6 @@ export default function ExpenseTab() {
       adminRemarks: "",
     });
   };
-
   const savePartialUpdate = async (expenseId) => {
     setExpenses(prev => 
       prev.map(expense => 
@@ -362,7 +366,9 @@ export default function ExpenseTab() {
               ...expense, 
               status: "partially_approved",
               approvedAmount: parseFloat(editData.approvedAmount),
-              adminRemarks: editData.adminRemarks
+              adminRemarks: editData.adminRemarks,
+              approvalDate: new Date().toISOString(),
+              updatedAt: new Date().toISOString()
             }
           : expense
       )
@@ -468,13 +474,12 @@ export default function ExpenseTab() {
             ))}
           </Select>
         </div>
-        
-        <div>
+          <div>
           <Typography variant="small" className="mb-2 font-semibold text-gray-700">
-            Expense Date *
+            Expense Date/Time *
           </Typography>
           <Input
-            type="date"
+            type="datetime-local"
             value={formData.expenseDate}
             onChange={(e) => handleInputChange("expenseDate", e.target.value)}
           />
@@ -616,20 +621,18 @@ export default function ExpenseTab() {
               {type.label}
             </Option>
           ))}
-        </Select>
-
-        <Input
-          type="date"
+        </Select>        <Input
+          type="datetime-local"
           value={filters.startDate}
           onChange={(e) => handleFilterChange("startDate", e.target.value)}
-          label="Start Date"
+          label="Start Date/Time"
         />
 
         <Input
-          type="date"
+          type="datetime-local"
           value={filters.endDate}
           onChange={(e) => handleFilterChange("endDate", e.target.value)}
-          label="End Date"
+          label="End Date/Time"
         />
       </div>
       
@@ -690,17 +693,16 @@ export default function ExpenseTab() {
                   </div>
                 ) : (
                   <div className="overflow-x-auto rounded-xl border border-gray-200 shadow-sm">
-                    <table className="min-w-full table-auto text-sm text-gray-700 bg-white">
-                      <thead className="bg-gray-50 border-b border-gray-200">
+                    <table className="min-w-full table-auto text-sm text-gray-700 bg-white">                      <thead className="bg-gray-50 border-b border-gray-200">
                         <tr>
                           <th className="px-4 py-3 text-left">Action</th>
                           <th className="px-4 py-3 text-left">Vehicle</th>
                           <th className="px-4 py-3 text-left">Driver</th>
-                          <th className="px-4 py-3 text-left">Date</th>
+                          <th className="px-4 py-3 text-left">Date/Time</th>
                           <th className="px-4 py-3 text-left">Type</th>
                           <th className="px-4 py-3 text-left">Original Amount</th>
                           <th className="px-4 py-3 text-left">Approved Amount</th>
-                          <th className="px-4 py-3 text-left">Status</th>
+                          <th className="px-4 py-3 text-left">Action Date/Time</th>
                           <th className="px-4 py-3 text-left">Remarks</th>
                           <th className="px-4 py-3 text-left">File</th>
                         </tr>
@@ -782,23 +784,26 @@ export default function ExpenseTab() {
                               ) : (
                                 <StatusBadge status={expense.status} />
                               )}
-                            </td>
-                            <td className="px-4 py-3">{expense.vehicleNumber || "-"}</td>
+                            </td>                            <td className="px-4 py-3">{expense.vehicleNumber || "-"}</td>
                             <td className="px-4 py-3">{expense.driverName || "-"}</td>
                             <td className="px-4 py-3">
-                              {new Date(expense.expenseDate).toLocaleDateString()}
+                              {new Date(expense.expenseDate).toLocaleString()}
                             </td>
                             <td className="px-4 py-3 capitalize">
                               {expense.expenseType.replace('_', ' ')}
                             </td>
-                            <td className="px-4 py-3">₹{expense.originalAmount.toFixed(2)}</td>
-                            <td className="px-4 py-3">
+                            <td className="px-4 py-3">₹{expense.originalAmount.toFixed(2)}</td>                            <td className="px-4 py-3">
                               <span className={expense.originalAmount !== expense.approvedAmount ? 'text-amber-600 font-medium' : ''}>
                                 ₹{expense.approvedAmount.toFixed(2)}
                               </span>
                             </td>
                             <td className="px-4 py-3">
-                              <StatusBadge status={expense.status} />
+                              {expense.status !== 'pending' && expense.approvalDate ? 
+                                new Date(expense.approvalDate).toLocaleString() : 
+                                expense.status !== 'pending' && expense.updatedAt ? 
+                                new Date(expense.updatedAt).toLocaleString() : 
+                                "-"
+                              }
                             </td>
                             <td className="px-4 py-3 max-w-xs">
                               <div className="truncate" title={expense.remarks || expense.adminRemarks}>

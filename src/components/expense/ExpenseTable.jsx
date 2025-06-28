@@ -7,11 +7,11 @@ import {
   Option,
   Textarea,
 } from '@material-tailwind/react';
-import StatusBadge from '../common/StatusBadge';
 import LoadingSpinner from '../common/LoadingSpinner';
 import { 
   formatCurrency, 
   formatDate, 
+  formatDateTime,
   getExpenseTypeLabel,
   calculateSavings,
   EXPENSE_STATUS 
@@ -140,11 +140,11 @@ const ExpenseTable = ({
           </Button>
         </div>
       );
-    }
-
-    return (
+    }    return (
       <div className="flex items-center gap-2">
-        <StatusBadge status={expense.status} />
+        <Typography variant="small" className="text-gray-500">
+          {expense.status.replace('_', ' ').toUpperCase()}
+        </Typography>
       </div>
     );
   };
@@ -169,18 +169,17 @@ const ExpenseTable = ({
   return (
     <>
       <div className="overflow-x-auto rounded-xl border border-gray-200 shadow-sm">
-        <table className="min-w-full table-auto text-sm text-gray-700 bg-white">
-          <thead className="bg-gray-50 border-b border-gray-200">
+        <table className="min-w-full table-auto text-sm text-gray-700 bg-white">          <thead className="bg-gray-50 border-b border-gray-200">
             <tr>
               <th className="px-4 py-3 text-left font-semibold">Actions</th>
               <th className="px-4 py-3 text-left font-semibold">Vehicle</th>
               <th className="px-4 py-3 text-left font-semibold">Driver</th>
-              <th className="px-4 py-3 text-left font-semibold">Date</th>
+              <th className="px-4 py-3 text-left font-semibold">Date/Time</th>
               <th className="px-4 py-3 text-left font-semibold">Type</th>
               <th className="px-4 py-3 text-left font-semibold">Original Amount</th>
               <th className="px-4 py-3 text-left font-semibold">Approved Amount</th>
               <th className="px-4 py-3 text-left font-semibold">Savings</th>
-              <th className="px-4 py-3 text-left font-semibold">Status</th>
+              <th className="px-4 py-3 text-left font-semibold">Action Date/Time</th>
               <th className="px-4 py-3 text-left font-semibold">Remarks</th>
               <th className="px-4 py-3 text-left font-semibold">Receipt</th>
             </tr>
@@ -204,10 +203,9 @@ const ExpenseTable = ({
                     <Typography variant="small" className="whitespace-nowrap">
                       {expense.driverName || '-'}
                     </Typography>
-                  </td>
-                    <td className="px-4 py-3">
+                  </td>                  <td className="px-4 py-3">
                     <Typography variant="small" className="whitespace-nowrap">
-                      {formatDate(expense.expenseDate)}
+                      {formatDateTime(expense.expenseDate)}
                     </Typography>
                   </td>
                     <td className="px-4 py-3">
@@ -238,17 +236,15 @@ const ExpenseTable = ({
                     {savings.amount !== 0 && (
                       <div className={`text-xs whitespace-nowrap ${savings.isSaving ? 'text-green-600' : 'text-red-600'}`}>
                         {savings.isSaving ? '↓' : '↑'} {formatCurrency(Math.abs(savings.amount))} ({Math.abs(savings.percentage).toFixed(1)}%)
-                      </div>
-                    )}
-                  </td>
-                    <td className="px-4 py-3">
+                      </div>                    )}                  </td>
+                  <td className="px-4 py-3">
                     <div className="whitespace-nowrap">
-                      <StatusBadge status={expense.status} />
-                      {expense.approvalDate && (
-                        <Typography variant="small" className="text-gray-500 ml-2 inline">
-                          {formatDate(expense.approvalDate)}
-                        </Typography>
-                      )}
+                      {expense.status !== 'pending' && expense.approvalDate ? 
+                        formatDateTime(expense.approvalDate) : 
+                        expense.status !== 'pending' && expense.updatedAt ? 
+                        formatDateTime(expense.updatedAt) : 
+                        "-"
+                      }
                     </div>
                   </td>
                     <td className="px-4 py-3 max-w-xs">
