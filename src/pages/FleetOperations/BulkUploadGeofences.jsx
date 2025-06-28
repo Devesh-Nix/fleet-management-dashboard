@@ -7,18 +7,14 @@ import {
   Button,
 } from "@material-tailwind/react";
 import * as XLSX from 'xlsx';
+import { downloadFile } from "../../utils/downloadUtils";
 
 export default function BulkUploadGeofences() {
   const [selectedFile, setSelectedFile] = useState(null);
   const [isProcessing, setIsProcessing] = useState(false);
 
   const handleDownload = () => {
-    const link = document.createElement("a");
-    link.href = "/Test22.xlsx"; // Path to your sample file
-    link.download = "Test22.xlsx";
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
+    downloadFile("/Test22.xlsx", "geofence-template.xlsx");
   };
 
   const handleFileChange = (e) => {
