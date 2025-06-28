@@ -59,28 +59,27 @@ const ExpenseForm = ({
           // Create a map of vehicle number to driver info
           const assignmentMap = {};
           assignments.forEach(assignment => {
-            // Handle different assignment data structures
+            // Handle assignment data with clean schema
             let vehicleNumber = null;
             let driverInfo = null;
             
-            // Extract vehicle number
+            // Extract vehicle number (always from populated vehicleId)
             if (assignment.vehicleId && typeof assignment.vehicleId === 'object') {
-              vehicleNumber = assignment.vehicleId.vehicleNumber || assignment.vehicleNumber;
+              vehicleNumber = assignment.vehicleId.vehicleNumber;
             } else {
-              vehicleNumber = assignment.vehicleNumber;
+              console.warn('ExpenseForm: Assignment missing populated vehicleId:', assignment);
+              return; // Skip this assignment
             }
             
-            // Extract driver info
+            // Extract driver info (always from populated driverId)
             if (assignment.driverId && typeof assignment.driverId === 'object') {
               driverInfo = {
-                driverName: assignment.driverId.driverName || assignment.driverName,
-                driverContact: assignment.driverId.mobile || assignment.driverContact
+                driverName: assignment.driverId.driverName,
+                driverContact: assignment.driverId.mobile
               };
             } else {
-              driverInfo = {
-                driverName: assignment.driverName,
-                driverContact: assignment.driverContact
-              };
+              console.warn('ExpenseForm: Assignment missing populated driverId:', assignment);
+              return; // Skip this assignment
             }
             
             // Only add active assignments with valid data

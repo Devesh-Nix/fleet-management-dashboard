@@ -158,11 +158,29 @@ export default function ExpenseTab() {
         // Create a map of vehicle number to driver info
         const assignmentMap = {};
         assignments.forEach(assignment => {
-          if (assignment.vehicleNumber && assignment.isActive) {
-            assignmentMap[assignment.vehicleNumber] = {
-              driverName: assignment.driverName,
-              driverContact: assignment.driverContact
+          // Extract vehicle number from populated vehicleId
+          let vehicleNumber = null;
+          if (assignment.vehicleId && typeof assignment.vehicleId === 'object') {
+            vehicleNumber = assignment.vehicleId.vehicleNumber;
+          } else {
+            console.warn('ExpenseTab: Assignment missing populated vehicleId:', assignment);
+            return; // Skip this assignment
+          }
+          
+          // Extract driver info from populated driverId  
+          let driverInfo = null;
+          if (assignment.driverId && typeof assignment.driverId === 'object') {
+            driverInfo = {
+              driverName: assignment.driverId.driverName,
+              driverContact: assignment.driverId.mobile
             };
+          } else {
+            console.warn('ExpenseTab: Assignment missing populated driverId:', assignment);
+            return; // Skip this assignment
+          }
+          
+          if (vehicleNumber && driverInfo && assignment.isActive) {
+            assignmentMap[vehicleNumber] = driverInfo;
           }
         });
         
