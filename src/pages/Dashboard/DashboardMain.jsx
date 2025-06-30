@@ -419,7 +419,7 @@ export default function DashboardMain() {
               />
               {/* GPS KPI Card (functional, now clickable) */}
               <KpiCard
-                title="GPS"
+                title="APP"
                 value={gpsCount.toString()}
                 percentage={0}
                 onClick={() => handleKpiClick("gps")}
