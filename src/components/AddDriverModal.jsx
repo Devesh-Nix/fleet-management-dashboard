@@ -31,6 +31,7 @@ export default function AddDriverModal({ open, handleClose, onDriverAdded, curre
     dlExpiryDate: "",
     base_salary: "",
     variablePay: "",
+    variablePayType: "km", // Add missing field
     bank_account_no: "",
     bank_ifsc_code: "",
     bank_name: "",
@@ -67,21 +68,66 @@ export default function AddDriverModal({ open, handleClose, onDriverAdded, curre
     setLoading(true);
     setError("");
 
+    // Basic validation
+    if (!formData.driverName || !formData.mobile || !formData.aadhar || !formData.dlNumber) {
+      setError("Please fill in all required fields: Driver Name, Mobile, Aadhaar, and DL Number");
+      setLoading(false);
+      return;
+    }
+
+    // Validate required financial fields
+    if (!formData.base_salary || !formData.variablePay) {
+      setError("Please fill in Base Salary and Variable Pay");
+      setLoading(false);
+      return;
+    }
+
+    // Validate required bank details
+    if (!formData.bank_account_no || !formData.bank_ifsc_code || !formData.bank_name) {
+      setError("Please fill in all bank details: Account Number, IFSC Code, and Bank Name");
+      setLoading(false);
+      return;
+    }
+
+    // Validate mobile number (10 digits)
+    if (!/^[0-9]{10}$/.test(formData.mobile)) {
+      setError("Mobile number must be exactly 10 digits");
+      setLoading(false);
+      return;
+    }
+
+    // Validate Aadhaar number (12 digits)
+    if (!/^[0-9]{12}$/.test(formData.aadhar)) {
+      setError("Aadhaar number must be exactly 12 digits");
+      setLoading(false);
+      return;
+    }
+
+    // Validate DL Number (basic check)
+    if (formData.dlNumber.length < 8) {
+      setError("DL Number seems too short");
+      setLoading(false);
+      return;
+    }
+
     try {
-      let uploadedUrl = formData.fileUrl;
+      let uploadedUrl = "http://example.com/default-document.pdf"; // Default URL
       if (file) {
         uploadedUrl = await uploadFile(file);
+      } else if (formData.fileUrl) {
+        uploadedUrl = formData.fileUrl;
       }
 
       const payload = {
         driverName: formData.driverName,
         mobile: formData.mobile,
         aadhar: formData.aadhar,
-        dlNumber: formData.dlNumber, // DL Number field included
+        dlNumber: formData.dlNumber,
         dlIssueDate: formData.dlIssueDate,
         dlExpiryDate: formData.dlExpiryDate,
         base_salary: parseFloat(formData.base_salary) || 0,
         variablePay: parseFloat(formData.variablePay) || 0,
+        variablePayType: formData.variablePayType, // Add missing field
         bank_details: {
           account_no: formData.bank_account_no,
           ifsc_code: formData.bank_ifsc_code,
@@ -97,25 +143,35 @@ export default function AddDriverModal({ open, handleClose, onDriverAdded, curre
         assignedUsers: currentUserId ? [currentUserId] : [],
       };
 
+      console.log("Sending payload to API:", payload);
+      console.log("Using token:", token ? "Token present" : "No token");
+
       const response = await fetch("https://api.veyza.in/veyza-api/v0/create-driver", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          // Uncomment the following line if the API requires a Bearer token
           "Authorization": token ? `Bearer ${token}` : "",
-      },
+        },
+        credentials: "include",
         body: JSON.stringify(payload),
       });
 
       if (!response.ok) {
         const errData = await response.json();
-        throw new Error(errData.message || "Failed to create driver.");
+        console.error("API Error Response:", errData);
+        throw new Error(errData.message || errData.error || "Failed to create driver.");
       }
 
       const result = await response.json();
+      console.log("Driver created successfully:", result);
+      
       if (onDriverAdded) {
         onDriverAdded(result.driver || result);
       }
+      
+      // Show success message
+      alert("Driver added successfully!");
+      
       handleClose();
       // Reset form state
       setFormData({
@@ -127,6 +183,7 @@ export default function AddDriverModal({ open, handleClose, onDriverAdded, curre
         dlExpiryDate: "",
         base_salary: "",
         variablePay: "",
+        variablePayType: "km", // Reset with default value
         bank_account_no: "",
         bank_ifsc_code: "",
         bank_name: "",
@@ -136,7 +193,17 @@ export default function AddDriverModal({ open, handleClose, onDriverAdded, curre
       setFile(null);
     } catch (err) {
       console.error("Error adding driver data:", err);
-      setError(err.message);
+      
+      // Provide more specific error messages
+      if (err.message.includes("Driver with same Aadhar")) {
+        setError("A driver with this Aadhaar number already exists");
+      } else if (err.message.includes("Unauthorized")) {
+        setError("You are not authorized to add drivers. Please login again.");
+      } else if (err.message.includes("Failed to fetch")) {
+        setError("Network error. Please check your internet connection and try again.");
+      } else {
+        setError(err.message || "Failed to add driver. Please try again.");
+      }
     } finally {
       setLoading(false);
     }
@@ -146,33 +213,44 @@ export default function AddDriverModal({ open, handleClose, onDriverAdded, curre
     <Dialog open={open} handler={handleClose} size="lg">
       <DialogHeader>Add New Driver</DialogHeader>
       <DialogBody divider>
+        {error && (
+          <div className="mb-4 p-3 bg-red-50 border border-red-200 rounded-lg">
+            <p className="text-red-600 text-sm">{error}</p>
+          </div>
+        )}
         <div className="grid grid-cols-2 gap-6">
           {/* LEFT COLUMN */}
           <Input
-            label="Driver Name"
+            label="Driver Name *"
             name="driverName"
             value={formData.driverName}
             onChange={handleChange}
+            required
           />
           <Input
-            label="Mobile"
+            label="Mobile *"
             name="mobile"
             value={formData.mobile}
             onChange={handleChange}
             type="tel"
+            placeholder="10-digit mobile number"
+            required
           />
           <Input
-            label="Aadhaar"
+            label="Aadhaar *"
             name="aadhar"
             value={formData.aadhar}
             onChange={handleChange}
+            placeholder="12-digit Aadhaar number"
+            required
           />
           <Input
-            label="DL Number"
+            label="DL Number *"
             name="dlNumber"
             value={formData.dlNumber}
             onChange={handleChange}
             placeholder="DL123456789"
+            required
           />
           <Input
             label="DL Issue Date"
@@ -189,37 +267,55 @@ export default function AddDriverModal({ open, handleClose, onDriverAdded, curre
             onChange={handleChange}
           />
           <Input
-            label="Base Salary"
+            label="Base Salary *"
             type="number"
             name="base_salary"
             value={formData.base_salary}
             onChange={handleChange}
+            placeholder="Enter amount"
+            required
           />
           <Input
-            label="Variable Pay"
+            label="Variable Pay *"
             type="number"
             name="variablePay"
             value={formData.variablePay}
             onChange={handleChange}
+            placeholder="Enter amount"
+            required
           />
+          <Select
+            label="Variable Pay Type *"
+            value={formData.variablePayType}
+            onChange={(value) => setFormData((prev) => ({ ...prev, variablePayType: value }))}
+          >
+            <Option value="km">Per KM</Option>
+            <Option value="trip">Per Trip</Option>
+          </Select>
           {/* RIGHT COLUMN */}
           <Input
-            label="Bank Account No."
+            label="Bank Account No. *"
             name="bank_account_no"
             value={formData.bank_account_no}
             onChange={handleChange}
+            placeholder="Account number"
+            required
           />
           <Input
-            label="IFSC Code"
+            label="IFSC Code *"
             name="bank_ifsc_code"
             value={formData.bank_ifsc_code}
             onChange={handleChange}
+            placeholder="IFSC code"
+            required
           />
           <Input
-            label="Bank Name"
+            label="Bank Name *"
             name="bank_name"
             value={formData.bank_name}
             onChange={handleChange}
+            placeholder="Bank name"
+            required
           />
           <Select
             label="Document Type"
@@ -248,12 +344,11 @@ export default function AddDriverModal({ open, handleClose, onDriverAdded, curre
         </div>
       </DialogBody>
       <DialogFooter>
-        {error && <span className="text-red-500 text-sm mr-4">{error}</span>}
         <Button variant="outlined" color="red" onClick={handleClose} className="mr-2">
           Cancel
         </Button>
         <Button color="green" onClick={handleSubmit} disabled={loading}>
-          {loading ? "Adding..." : "Add Driver"}
+          {loading ? "Adding..." : "ADD DRIVER"}
         </Button>
       </DialogFooter>
     </Dialog>

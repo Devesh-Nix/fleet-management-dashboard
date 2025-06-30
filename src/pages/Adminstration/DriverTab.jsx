@@ -10,7 +10,25 @@ export default function DriverTab() {
   const [showModal, setShowModal] = useState(false);
   const [selectedDriver, setSelectedDriver] = useState(null);
   const [showFlyout, setShowFlyout] = useState(false);
+  const [currentUserId, setCurrentUserId] = useState(null);
   const token = localStorage.getItem("authToken");
+
+  // Extract userId from token
+  useEffect(() => {
+    if (token) {
+      try {
+        const base64Url = token.split('.')[1];
+        const base64 = base64Url.replace(/-/g, '+').replace(/_/g, '/');
+        const jsonPayload = decodeURIComponent(atob(base64).split('').map(function(c) {
+          return '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2);
+        }).join(''));
+        const decoded = JSON.parse(jsonPayload);
+        setCurrentUserId(decoded.userId || decoded.accountId);
+      } catch (error) {
+        console.error("Error decoding token:", error);
+      }
+    }
+  }, [token]);
 
   useEffect(() => {
     async function fetchDrivers() {
@@ -318,6 +336,7 @@ Data will remain confidential.
         open={showModal}
         handleClose={() => setShowModal(false)}
         onDriverAdded={handleDriverAdded}
+        currentUserId={currentUserId}
       />
 
       {selectedDriver &&
