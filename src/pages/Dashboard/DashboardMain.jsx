@@ -12,6 +12,7 @@ import {
 import { MagnifyingGlassIcon } from "@heroicons/react/24/outline";
 import KpiCard from "./KpiCard";
 import MapView from "./MapView";
+import VehicleHistoryModal from "../../components/VehicleHistoryModal";
 
 export default function DashboardMain() {
   const [vehicles, setVehicles] = useState([]);
@@ -26,6 +27,12 @@ export default function DashboardMain() {
   const mapRef = useRef(null);
   const vehicleMarkersRef = useRef(new Map());
   const driverMarkersRef = useRef(new Map());
+  
+  // Vehicle history state
+  const [historyModalOpen, setHistoryModalOpen] = useState(false);
+  const [selectedVehicleForHistory, setSelectedVehicleForHistory] = useState(null);
+  const [vehicleHistoryData, setVehicleHistoryData] = useState(null);
+  const [isHistoryDisplayed, setIsHistoryDisplayed] = useState(false);
   // Fetch vehicle data with driver assignments
   useEffect(() => {
     async function fetchVehicles() {
@@ -288,6 +295,31 @@ export default function DashboardMain() {
     driverMarkersRef.current = markers;
   };
 
+  // Vehicle history handlers
+  const handleShowVehicleHistory = (vehicleNumber = null) => {
+    setSelectedVehicleForHistory(vehicleNumber);
+    setHistoryModalOpen(true);
+  };
+
+  const handleHistoryModalClose = () => {
+    setHistoryModalOpen(false);
+    setSelectedVehicleForHistory(null);
+    setVehicleHistoryData(null);
+  };
+
+  const handleShowHistoryOnMap = (historyData) => {
+    setVehicleHistoryData(historyData);
+    setHistoryModalOpen(false);
+  };
+
+  const handleClearHistory = () => {
+    setVehicleHistoryData(null);
+  };
+
+  const handleHistoryDisplayed = (displayed) => {
+    setIsHistoryDisplayed(displayed);
+  };
+
   return (
     <div className="flex flex-col h-screen">
       {/* TOP: KPI Indicators */}
@@ -418,6 +450,34 @@ export default function DashboardMain() {
               >
                 🌍 Show All
               </Button>
+
+              {/* Vehicle History Button - only show on vehicles tab */}
+              {activeTab === "vehicles" && (
+                <>
+                  <Button
+                    size="sm"
+                    variant={isHistoryDisplayed ? "filled" : "outlined"}
+                    color="purple"
+                    onClick={() => handleShowVehicleHistory()}
+                    className="px-3 py-2 text-xs whitespace-nowrap"
+                  >
+                    📍 History
+                  </Button>
+                  
+                  {/* Clear History Button - only show when history is displayed */}
+                  {isHistoryDisplayed && (
+                    <Button
+                      size="sm"
+                      variant="text"
+                      color="red"
+                      onClick={handleClearHistory}
+                      className="px-2 py-2 text-xs"
+                    >
+                      ✕
+                    </Button>
+                  )}
+                </>
+              )}
               
               {/* Tabs */}
               <div className="flex-1">
@@ -556,9 +616,25 @@ export default function DashboardMain() {
                         <Typography variant="small" className="text-gray-500 mb-2">
                           {veh.location || "No location data"}
                         </Typography>
-                        <Typography variant="small" className="text-gray-400">
+                        <Typography variant="small" className="text-gray-400 mb-3">
                           Last Updated: {new Date(veh.lastPacketReceivedAt).toLocaleString()}
                         </Typography>
+                        
+                        {/* Action Buttons */}
+                        <div className="flex gap-2 mt-2">
+                          <Button
+                            size="sm"
+                            variant="outlined"
+                            color="purple"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              handleShowVehicleHistory(veh.vehicleNumber);
+                            }}
+                            className="px-3 py-1 text-xs"
+                          >
+                            📍 History
+                          </Button>
+                        </div>
                       </CardBody>
                     </Card>
                   ))}
@@ -624,9 +700,19 @@ export default function DashboardMain() {
             showAll={showAll}
             onVehicleMarkerReady={handleVehicleMarkersReady}
             onDriverMarkerReady={handleDriverMarkersReady}
+            historyData={vehicleHistoryData}
+            onHistoryDisplayed={handleHistoryDisplayed}
           />
         </div>
       </div>
+
+      {/* Vehicle History Modal */}
+      <VehicleHistoryModal
+        open={historyModalOpen}
+        onClose={handleHistoryModalClose}
+        onShowHistory={handleShowHistoryOnMap}
+        selectedVehicle={selectedVehicleForHistory}
+      />
     </div>
   );
 }

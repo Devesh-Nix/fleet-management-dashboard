@@ -7,14 +7,33 @@ import {
   formatDate,
   calculateDuration
 } from "../../utils/delayReasonUtils.js";
+import {
+  createHistoryPolyline,
+  createStoppageMarkers,
+  fitMapToHistory,
+  clearHistoryFromMap
+} from "../../utils/vehicleHistoryUtils.js";
 
-export default function MapView({ vehicles = [], drivers = [], mapRef, activeTab, showAll = false, onVehicleMarkerReady, onDriverMarkerReady }) {
+export default function MapView({ 
+  vehicles = [], 
+  drivers = [], 
+  mapRef, 
+  activeTab, 
+  showAll = false, 
+  onVehicleMarkerReady, 
+  onDriverMarkerReady,
+  historyData = null,
+  onHistoryDisplayed 
+}) {
   const vehicleLocations = vehicles;
   const driverLocations = drivers;
   const vehicleMarkersRef = useRef(new Map());
   const driverMarkersRef = useRef(new Map());
   // State to store delay history for each vehicle
   const [delayHistory, setDelayHistory] = useState({});
+  // Vehicle history display state
+  const [historyPolyline, setHistoryPolyline] = useState(null);
+  const [stoppageMarkers, setStoppageMarkers] = useState([]);
   // Fetch delay reports from database on component mount
   useEffect(() => {
     const loadDelayReports = async () => {
@@ -291,6 +310,69 @@ export default function MapView({ vehicles = [], drivers = [], mapRef, activeTab
       }
     }
   }, [vehicleLocations, driverLocations, mapRef, activeTab, showAll, onVehicleMarkerReady, onDriverMarkerReady, delayHistory]);
+
+  // Handle vehicle history display
+  useEffect(() => {
+    if (!window.google || !mapRef?.current || !historyData) {
+      return;
+    }
+
+    const map = mapRef.current;
+
+    // Clear existing history display
+    clearHistoryFromMap(historyPolyline, stoppageMarkers);
+
+    // Create new polyline for route
+    const polyline = createHistoryPolyline(historyData.locations, map);
+    setHistoryPolyline(polyline);
+
+    // Create markers for stoppages
+    const markers = createStoppageMarkers(historyData.stoppages, map);
+    setStoppageMarkers(markers);
+
+    // Fit map to show all history data
+    fitMapToHistory(historyData.locations, historyData.stoppages, map);
+
+    // Hide live vehicle markers when showing history
+    vehicleMarkersRef.current.forEach(({ marker }) => {
+      marker.setVisible(false);
+    });
+
+    // Notify parent that history is displayed
+    if (onHistoryDisplayed) {
+      onHistoryDisplayed(true);
+    }
+
+    return () => {
+      // Cleanup function
+      clearHistoryFromMap(polyline, markers);
+      // Show live markers again
+      vehicleMarkersRef.current.forEach(({ marker }) => {
+        marker.setVisible(true);
+      });
+      if (onHistoryDisplayed) {
+        onHistoryDisplayed(false);
+      }
+    };
+  }, [historyData, mapRef]);
+
+  // Clear history when historyData becomes null
+  useEffect(() => {
+    if (!historyData && historyPolyline) {
+      clearHistoryFromMap(historyPolyline, stoppageMarkers);
+      setHistoryPolyline(null);
+      setStoppageMarkers([]);
+      
+      // Show live markers again
+      vehicleMarkersRef.current.forEach(({ marker }) => {
+        marker.setVisible(true);
+      });
+      
+      if (onHistoryDisplayed) {
+        onHistoryDisplayed(false);
+      }
+    }
+  }, [historyData, historyPolyline, stoppageMarkers, onHistoryDisplayed]);
 
   return <div id="map-container" style={{ height: "100%", width: "100%" }}></div>;
 }
