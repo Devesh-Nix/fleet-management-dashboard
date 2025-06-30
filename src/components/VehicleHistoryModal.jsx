@@ -1,0 +1,431 @@
+import React, { useState, useEffect } from "react";
+import {
+  Dialog,
+  DialogHeader,
+  DialogBody,
+  DialogFooter,
+  Button,
+  Input,
+  Typography,
+  Card,
+  CardBody,
+  Chip,
+  Spinner,
+} from "@material-tailwind/react";
+import { XMarkIcon, ClockIcon, MapPinIcon } from "@heroicons/react/24/outline";
+
+export default function VehicleHistoryModal({ 
+  open, 
+  onClose, 
+  onShowHistory, 
+  selectedVehicle = null 
+}) {
+  const [vehicles, setVehicles] = useState([]);
+  const [selectedVehicleNumber, setSelectedVehicleNumber] = useState("");
+  const [startDate, setStartDate] = useState("");
+  const [endDate, setEndDate] = useState("");
+  const [startTime, setStartTime] = useState("00:00");
+  const [endTime, setEndTime] = useState("23:59");
+  const [loading, setLoading] = useState(false);
+  const [vehiclesLoading, setVehiclesLoading] = useState(false);
+  const [historyData, setHistoryData] = useState(null);
+
+  // Set default dates (last 24 hours)
+  useEffect(() => {
+    const now = new Date();
+    const yesterday = new Date(now);
+    yesterday.setDate(yesterday.getDate() - 1);
+    
+    setEndDate(now.toISOString().split('T')[0]);
+    setStartDate(yesterday.toISOString().split('T')[0]);
+  }, []);
+
+  // Fetch available vehicles
+  useEffect(() => {
+    if (open) {
+      fetchVehicles();
+    }
+  }, [open]);
+
+  // Set selected vehicle if passed as prop
+  useEffect(() => {
+    if (selectedVehicle && open) {
+      setSelectedVehicleNumber(selectedVehicle);
+    }
+  }, [selectedVehicle, open]);
+
+  const fetchVehicles = async () => {
+    setVehiclesLoading(true);
+    console.log("🚀 Starting to fetch vehicles...");
+    
+    try {
+      // Try the vehicle-numbers endpoint first
+      console.log("📡 Trying vehicle-numbers endpoint...");
+      const response = await fetch("https://api.veyza.in/veyza-api/v0/vehicle-numbers");
+      const data = await response.json();
+      
+      console.log("📊 Vehicle-numbers response:", data);
+      
+      if (data.success && data.data && data.data.length > 0) {
+        console.log("✅ Got vehicles from vehicle-numbers:", data.data);
+        setVehicles(data.data);
+      } else {
+        // Fallback to live location endpoint
+        console.log("⚠️ Falling back to live location endpoint for vehicles");
+        const liveLocationResponse = await fetch("https://api.veyza.in/veyza-api/v0/get-live-location");
+        const liveLocationData = await liveLocationResponse.json();
+        
+        console.log("📊 Live location response:", liveLocationData);
+        
+        if (Array.isArray(liveLocationData)) {
+          const vehicleNumbers = liveLocationData.map(vehicle => vehicle.vehicleNumber).filter(Boolean);
+          const uniqueVehicleNumbers = [...new Set(vehicleNumbers)].sort();
+          console.log("✅ Got vehicles from live location:", uniqueVehicleNumbers);
+          setVehicles(uniqueVehicleNumbers);
+        } else {
+          console.error("❌ Failed to fetch vehicles from both endpoints");
+          setVehicles([]);
+        }
+      }
+    } catch (error) {
+      console.error("❌ Error fetching vehicles:", error);
+      // Try fallback endpoint
+      try {
+        console.log("🔄 Attempting fallback...");
+        const liveLocationResponse = await fetch("https://api.veyza.in/veyza-api/v0/get-live-location");
+        const liveLocationData = await liveLocationResponse.json();
+        
+        if (Array.isArray(liveLocationData)) {
+          const vehicleNumbers = liveLocationData.map(vehicle => vehicle.vehicleNumber).filter(Boolean);
+          const uniqueVehicleNumbers = [...new Set(vehicleNumbers)].sort();
+          console.log("✅ Fallback successful:", uniqueVehicleNumbers);
+          setVehicles(uniqueVehicleNumbers);
+        } else {
+          console.log("❌ Fallback failed");
+          setVehicles([]);
+        }
+      } catch (fallbackError) {
+        console.error("❌ Fallback also failed:", fallbackError);
+        setVehicles([]);
+      }
+    } finally {
+      setVehiclesLoading(false);
+      console.log("🏁 Vehicle fetching completed");
+    }
+  };
+
+  const fetchVehicleHistory = async () => {
+    if (!selectedVehicleNumber) {
+      alert("Please select a vehicle");
+      return;
+    }
+
+    setLoading(true);
+    try {
+      const startDateTime = `${startDate}T${startTime}:00.000Z`;
+      const endDateTime = `${endDate}T${endTime}:59.999Z`;
+      
+      const params = new URLSearchParams({
+        vehicleNumber: selectedVehicleNumber,
+        startDate: startDateTime,
+        endDate: endDateTime,
+      });
+
+      const response = await fetch(`https://api.veyza.in/veyza-api/v0/vehicle-history?${params}`);
+      const data = await response.json();
+
+      if (data.success) {
+        setHistoryData(data.data);
+        onShowHistory(data.data);
+      } else {
+        alert(`Error: ${data.message}`);
+      }
+    } catch (error) {
+      console.error("Error fetching vehicle history:", error);
+      alert("Failed to fetch vehicle history. Please try again.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const formatDuration = (minutes) => {
+    const hours = Math.floor(minutes / 60);
+    const mins = minutes % 60;
+    return `${hours}h ${mins}m`;
+  };
+
+  const formatDate = (dateString) => {
+    return new Date(dateString).toLocaleString();
+  };
+
+  const handleClose = () => {
+    setHistoryData(null);
+    onClose();
+  };
+
+  const quickDateFilters = [
+    { label: "Last 24 Hours", days: 1 },
+    { label: "Last 3 Days", days: 3 },
+    { label: "Last Week", days: 7 },
+    { label: "Last Month", days: 30 },
+  ];
+
+  const setQuickFilter = (days) => {
+    const now = new Date();
+    const past = new Date(now);
+    past.setDate(past.getDate() - days);
+    
+    setEndDate(now.toISOString().split('T')[0]);
+    setStartDate(past.toISOString().split('T')[0]);
+    setStartTime("00:00");
+    setEndTime("23:59");
+  };
+
+  return (
+    <Dialog open={open} handler={handleClose} size="lg" className="max-h-[90vh] overflow-y-auto">
+      <DialogHeader className="flex items-center justify-between">
+        <Typography variant="h5" color="blue-gray">
+          Vehicle Route History
+        </Typography>
+        <Button
+          variant="text"
+          color="blue-gray"
+          onClick={handleClose}
+          className="p-2"
+        >
+          <XMarkIcon className="h-5 w-5" />
+        </Button>
+      </DialogHeader>
+      
+      <DialogBody className="space-y-6">
+        {/* Vehicle Selection */}
+        <div>
+          <Typography variant="h6" color="blue-gray" className="mb-2">
+            Select Vehicle
+          </Typography>
+          {vehiclesLoading ? (
+            <div className="flex items-center gap-2 p-3 border rounded-lg">
+              <Spinner className="h-4 w-4" />
+              <Typography variant="small" color="gray">
+                Loading vehicles...
+              </Typography>
+            </div>
+          ) : vehicles.length === 0 ? (
+            <div className="p-3 border rounded-lg bg-red-50">
+              <Typography variant="small" color="red">
+                No vehicles found. Please try refreshing the page.
+              </Typography>
+            </div>
+          ) : (
+            <div className="w-full">
+              <select
+                value={selectedVehicleNumber}
+                onChange={(e) => setSelectedVehicleNumber(e.target.value)}
+                className="w-full p-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+              >
+                <option value="">Choose Vehicle</option>
+                {vehicles.map((vehicleNumber) => (
+                  <option key={vehicleNumber} value={vehicleNumber}>
+                    {vehicleNumber}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
+          
+          {/* Debug info */}
+          {!vehiclesLoading && (
+            <div className="flex items-center justify-between mt-1">
+              <Typography variant="small" color="gray">
+                {vehicles.length} vehicle(s) available
+                {vehicles.length > 0 && (
+                  <span className="ml-2 text-blue-600">
+                    [{vehicles.slice(0, 3).join(", ")}{vehicles.length > 3 ? "..." : ""}]
+                  </span>
+                )}
+              </Typography>
+              <Button
+                size="sm"
+                variant="text"
+                color="blue"
+                onClick={fetchVehicles}
+                className="px-2 py-1 text-xs"
+              >
+                🔄 Refresh
+              </Button>
+            </div>
+          )}
+          
+          {/* Debug section - show current selection */}
+          {selectedVehicleNumber && (
+            <div className="mt-2 p-2 bg-blue-50 rounded">
+              <Typography variant="small" color="blue">
+                Selected: {selectedVehicleNumber}
+              </Typography>
+            </div>
+          )}
+        </div>
+
+        {/* Quick Date Filters */}
+        <div>
+          <Typography variant="h6" color="blue-gray" className="mb-2">
+            Quick Filters
+          </Typography>
+          <div className="flex flex-wrap gap-2">
+            {quickDateFilters.map((filter) => (
+              <Button
+                key={filter.days}
+                size="sm"
+                variant="outlined"
+                color="blue"
+                onClick={() => setQuickFilter(filter.days)}
+              >
+                {filter.label}
+              </Button>
+            ))}
+          </div>
+        </div>
+
+        {/* Date & Time Selection */}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div>
+            <Typography variant="h6" color="blue-gray" className="mb-2">
+              Start Date & Time
+            </Typography>
+            <div className="space-y-2">
+              <Input
+                type="date"
+                value={startDate}
+                onChange={(e) => setStartDate(e.target.value)}
+                label="Start Date"
+              />
+              <Input
+                type="time"
+                value={startTime}
+                onChange={(e) => setStartTime(e.target.value)}
+                label="Start Time"
+              />
+            </div>
+          </div>
+          
+          <div>
+            <Typography variant="h6" color="blue-gray" className="mb-2">
+              End Date & Time
+            </Typography>
+            <div className="space-y-2">
+              <Input
+                type="date"
+                value={endDate}
+                onChange={(e) => setEndDate(e.target.value)}
+                label="End Date"
+              />
+              <Input
+                type="time"
+                value={endTime}
+                onChange={(e) => setEndTime(e.target.value)}
+                label="End Time"
+              />
+            </div>
+          </div>
+        </div>
+
+        {/* History Summary */}
+        {historyData && (
+          <Card>
+            <CardBody>
+              <Typography variant="h6" color="blue-gray" className="mb-4">
+                Route Summary for {historyData.vehicleNumber}
+              </Typography>
+              
+              <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-4">
+                <div className="text-center">
+                  <Typography color="blue-gray" className="font-semibold">
+                    {historyData.totalPoints}
+                  </Typography>
+                  <Typography variant="small" color="gray">
+                    Total Points
+                  </Typography>
+                </div>
+                
+                <div className="text-center">
+                  <Typography color="blue-gray" className="font-semibold">
+                    {historyData.stoppages.length}
+                  </Typography>
+                  <Typography variant="small" color="gray">
+                    Stoppages
+                  </Typography>
+                </div>
+                
+                <div className="text-center">
+                  <Typography color="blue-gray" className="font-semibold">
+                    {historyData.summary.startTime ? formatDate(historyData.summary.startTime) : 'N/A'}
+                  </Typography>
+                  <Typography variant="small" color="gray">
+                    Start Time
+                  </Typography>
+                </div>
+                
+                <div className="text-center">
+                  <Typography color="blue-gray" className="font-semibold">
+                    {historyData.summary.endTime ? formatDate(historyData.summary.endTime) : 'N/A'}
+                  </Typography>
+                  <Typography variant="small" color="gray">
+                    End Time
+                  </Typography>
+                </div>
+              </div>
+
+              {/* Stoppages List */}
+              {historyData.stoppages.length > 0 && (
+                <div>
+                  <Typography variant="h6" color="blue-gray" className="mb-3 flex items-center gap-2">
+                    <MapPinIcon className="h-5 w-5" />
+                    Stoppages
+                  </Typography>
+                  <div className="space-y-2 max-h-40 overflow-y-auto">
+                    {historyData.stoppages.map((stoppage, index) => (
+                      <div
+                        key={index}
+                        className="flex items-center justify-between p-3 bg-gray-50 rounded-lg"
+                      >
+                        <div className="flex-1">
+                          <Typography variant="small" color="blue-gray" className="font-medium">
+                            {stoppage.location.address}
+                          </Typography>
+                          <Typography variant="small" color="gray">
+                            {formatDate(stoppage.startTime)} - {formatDate(stoppage.endTime)}
+                          </Typography>
+                        </div>
+                        <Chip
+                          value={formatDuration(stoppage.duration)}
+                          color="red"
+                          size="sm"
+                          icon={<ClockIcon className="h-3 w-3" />}
+                        />
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </CardBody>
+          </Card>
+        )}
+      </DialogBody>
+      
+      <DialogFooter className="space-x-2">
+        <Button variant="text" color="red" onClick={handleClose}>
+          Close
+        </Button>
+        <Button
+          color="blue"
+          onClick={fetchVehicleHistory}
+          disabled={loading || !selectedVehicleNumber}
+          className="flex items-center gap-2"
+        >
+          {loading && <Spinner className="h-4 w-4" />}
+          {loading ? "Loading..." : "Show Route History"}
+        </Button>
+      </DialogFooter>
+    </Dialog>
+  );
+}
