@@ -161,6 +161,17 @@ export default function DashboardMain() {
   }).length;
   const offlineDriversCount = totalDriversCount - onlineDriversCount;
 
+  // --- Add SIM and GPS counts ---
+  // SIM: dummy count (e.g. 42)
+  const simCount = 0;
+  // GPS: count of drivers with valid live location (latitude & longitude present)
+  const gpsCount = drivers.filter(
+    (driver) =>
+      driver.lastKnownLocation &&
+      driver.lastKnownLocation.latitude &&
+      driver.lastKnownLocation.longitude
+  ).length;
+
   // Filter vehicles based on status and search term
   const getFilteredVehicles = () => {
     let filtered = vehicles;
@@ -197,6 +208,14 @@ export default function DashboardMain() {
     // Apply status filter
     if (activeFilter !== "all") {
       filtered = drivers.filter((driver) => {
+        if (activeFilter === "gps") {
+          // GPS filter: driver has valid lat/lng
+          return (
+            driver.lastKnownLocation &&
+            driver.lastKnownLocation.latitude &&
+            driver.lastKnownLocation.longitude
+          );
+        }
         if (!driver.lastKnownLocation?.timestamp) {
           return activeFilter === "offline";
         }
@@ -330,7 +349,7 @@ export default function DashboardMain() {
               />
             </>
           ) : (
-            // Driver KPIs - centered layout for 3 cards
+            // Driver KPIs - now with SIM & GPS
             <>
               <div className="col-span-2 sm:col-span-1 lg:col-span-1">
                 <KpiCard 
@@ -363,6 +382,25 @@ export default function DashboardMain() {
                   color="red"
                 />
               </div>
+              {/* SIM KPI Card (dummy) */}
+              <KpiCard
+                title="SIM"
+                value={simCount.toString()}
+                percentage={0}
+                size="small"
+                color="orange"
+                // No filter for SIM
+              />
+              {/* GPS KPI Card (functional, now clickable) */}
+              <KpiCard
+                title="GPS"
+                value={gpsCount.toString()}
+                percentage={0}
+                onClick={() => handleKpiClick("gps")}
+                isActive={activeFilter === "gps"}
+                size="small"
+                color="purple"
+              />
               {/* Empty divs for spacing on larger screens */}
               <div className="hidden lg:block"></div>
               <div className="hidden lg:block"></div>

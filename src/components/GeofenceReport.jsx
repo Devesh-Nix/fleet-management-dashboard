@@ -20,26 +20,42 @@ const GeofenceEventsReport = ({ tab = "vehicle-no" }) => {
   // Map tab columns to API response headers
   const tabColumns = {
     "vehicle-no": [
-      "vehicleNumber", "geofenceName", "entryDate", "entryTime", "exitDate", "exitTime", "status", "stopDuration"
+      "vehicleNumber", "geofenceName", "entryDate", "entryTime", "exitDate", "exitTime", "stopDuration"
     ],
     "geofence-name": [
-      "geofenceName", "vehicleNumber", "entryDate", "entryTime", "exitDate", "exitTime", "status", "stopDuration"
+      "geofenceName", "vehicleNumber", "entryDate", "entryTime", "exitDate", "exitTime", "stopDuration"
     ],
     "entry-date": [
-      "entryDate", "vehicleNumber", "geofenceName", "entryTime", "exitDate", "exitTime", "status", "stopDuration"
+      "entryDate", "vehicleNumber", "geofenceName", "entryTime", "exitDate", "exitTime", "stopDuration"
     ],
     "entry-time": [
-      "entryTime", "vehicleNumber", "geofenceName", "entryDate", "exitDate", "exitTime", "status", "stopDuration"
+      "entryTime", "vehicleNumber", "geofenceName", "entryDate", "exitDate", "exitTime", "stopDuration"
     ],
     "exit-date": [
-      "exitDate", "vehicleNumber", "geofenceName", "entryDate", "entryTime", "exitTime", "status", "stopDuration"
+      "exitDate", "vehicleNumber", "geofenceName", "entryDate", "entryTime", "exitTime", "stopDuration"
     ],
     "exit-time": [
-      "exitTime", "vehicleNumber", "geofenceName", "entryDate", "entryTime", "exitDate", "status", "stopDuration"
+      "exitTime", "vehicleNumber", "geofenceName", "entryDate", "entryTime", "exitDate", "stopDuration"
     ],
     "stop-duration": [
-      "stopDuration", "vehicleNumber", "geofenceName", "entryDate", "entryTime", "exitDate", "exitTime", "status"
+      "stopDuration", "vehicleNumber", "geofenceName", "entryDate", "entryTime", "exitDate", "exitTime"
     ],
+  };
+
+  // Helper to format time to IST in HH:MM:SS (24-hour)
+  const formatISTTime = (dateString) => {
+    if (!dateString) return "-";
+    const date = new Date(dateString);
+    if (isNaN(date.getTime())) return dateString; // fallback if not a valid date
+    // Convert to IST (UTC+5:30)
+    const utc = date.getTime() + (date.getTimezoneOffset() * 60000);
+    const istOffset = 5.5 * 60 * 60 * 1000;
+    const istDate = new Date(utc + istOffset);
+    // Format as HH:MM:SS (24-hour)
+    const hours = istDate.getHours().toString().padStart(2, '0');
+    const minutes = istDate.getMinutes().toString().padStart(2, '0');
+    const seconds = istDate.getSeconds().toString().padStart(2, '0');
+    return `${hours}:${minutes}:${seconds}`;
   };
 
   // Helper to get row data as per tab, using API response keys
@@ -56,6 +72,10 @@ const GeofenceEventsReport = ({ tab = "vehicle-no" }) => {
           return "-";
         }
         return "";
+      }
+      // Format exitTime and entryTime as IST HH:MM:SS AM/PM
+      if (key === "exitTime" || key === "entryTime") {
+        return formatISTTime(event[key]);
       }
       return event[key];
     });
@@ -175,22 +195,7 @@ const GeofenceEventsReport = ({ tab = "vehicle-no" }) => {
                         key={idx}
                         className="px-4 py-2 border-b border-gray-100 text-sm text-gray-800 whitespace-nowrap"
                       >
-                        {tabColumns[tab][idx] === "status" ? (
-                          <Chip
-                            value={cell}
-                            color={
-                              cell === "active"
-                                ? "green"
-                                : cell === "completed"
-                                ? "blue"
-                                : "gray"
-                            }
-                            size="sm"
-                            className="capitalize"
-                          />
-                        ) : (
-                          cell
-                        )}
+                        {cell}
                       </td>
                     ))}
                   </tr>
