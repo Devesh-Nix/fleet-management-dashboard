@@ -110,7 +110,11 @@ const getVehicleIcon = (status, isInGeofence = false) => {
 // Function to calculate stop duration
 const calculateDuration = (entryTime, exitTime) => {
   if (!entryTime || !exitTime) return "N/A";
-  const diffMs = new Date(exitTime) - new Date(entryTime);
+  const entry = new Date(entryTime);
+  const exit = new Date(exitTime);
+  if (isNaN(entry.getTime()) || isNaN(exit.getTime())) return "N/A";
+  let diffMs = exit - entry;
+  if (diffMs < 0) diffMs = 0;
   const diffHrs = Math.floor(diffMs / (1000 * 60 * 60));
   const diffMins = Math.floor((diffMs % (1000 * 60 * 60)) / (1000 * 60));
   const diffSecs = Math.floor((diffMs % (1000 * 60)) / 1000);
@@ -119,17 +123,30 @@ const calculateDuration = (entryTime, exitTime) => {
 
 // Function to format date
 const formatDate = (date) => {
-  return date.toLocaleDateString('en-GB'); // DD/MM/YYYY format
+  const d = typeof date === "string" ? new Date(date) : date;
+  if (isNaN(d.getTime())) return "";
+  return d.toLocaleDateString('en-GB'); // DD/MM/YYYY format
 };
 
-// Function to format time
+// Function to format time in 12-hour format
 const formatTime = (date) => {
-  return date.toLocaleTimeString('en-GB', { 
-    hour12: false, 
-    hour: '2-digit', 
-    minute: '2-digit', 
-    second: '2-digit' 
-  });
+  const d = typeof date === "string" ? new Date(date) : date;
+  if (isNaN(d.getTime())) return "";
+  const hours = d.getHours() % 12 || 12;
+  const minutes = d.getMinutes().toString().padStart(2, '0');
+  const seconds = d.getSeconds().toString().padStart(2, '0');
+  const ampm = d.getHours() < 12 ? 'AM' : 'PM';
+  return `${hours}:${minutes}:${seconds} ${ampm}`;
+};
+
+// Function to format time in 24-hour format (returns HH:MM:SS)
+const formatTime24 = (date) => {
+  const d = typeof date === "string" ? new Date(date) : date;
+  if (isNaN(d.getTime())) return "";
+  const hours = d.getHours().toString().padStart(2, '0');
+  const minutes = d.getMinutes().toString().padStart(2, '0');
+  const seconds = d.getSeconds().toString().padStart(2, '0');
+  return `${hours}:${minutes}:${seconds}`;
 };
 
 export default function GeofenceTrackingSystem() {
@@ -162,8 +179,10 @@ export default function GeofenceTrackingSystem() {
       timestamp,
       entryDate: eventType === 'entry' ? formatDate(timestamp) : null,
       entryTime: eventType === 'entry' ? formatTime(timestamp) : null,
+      entryTime24: eventType === 'entry' ? formatTime24(timestamp) : null,
       exitDate: eventType === 'exit' ? formatDate(timestamp) : null,
       exitTime: eventType === 'exit' ? formatTime(timestamp) : null,
+      exitTime24: eventType === 'exit' ? formatTime24(timestamp) : null,
     };
 
     // Log the event data (you can replace this with API call to save to database)
@@ -202,6 +221,16 @@ export default function GeofenceTrackingSystem() {
   }
 };
 
+  // Helper: Check if an active entry event already exists for this vehicle-geofence-timestamp
+  const hasActiveEntryEvent = useCallback((vehicleNumber, geofenceId, entryTime) => {
+    return geofenceEvents.some(event =>
+      event.vehicleNumber === vehicleNumber &&
+      event.geofenceId === geofenceId &&
+      event.entryTime24 === formatTime24(entryTime) &&
+      event.status === 'active'
+    );
+  }, [geofenceEvents]);
+
   // Fix: Avoid infinite update loop by using functional updates and removing vehicleGeofenceStatus from checkGeofenceStatus dependencies.
   const checkGeofenceStatus = useCallback(() => {
     setVehicleGeofenceStatus(prevStatus => {
@@ -223,47 +252,81 @@ export default function GeofenceTrackingSystem() {
           const statusKey = `${vehicle.vehicleNumber}-${geofence._id}`;
           const previousStatus = prevStatus.get(statusKey);
 
+          // --- Only log entry/exit if coordinates have changed ---
+          const prevLat = previousStatus?.lastLat;
+          const prevLng = previousStatus?.lastLng;
+          const coordsChanged = prevLat !== vehicleLat || prevLng !== vehicleLng;
+
+          if (!coordsChanged) {
+            // If coordinates haven't changed, skip event generation and just update isInside/lastLat/lastLng
+            if (previousStatus) {
+              newStatus.set(statusKey, {
+                ...previousStatus,
+                isInside,
+                lastLat: vehicleLat,
+                lastLng: vehicleLng
+              });
+            } else {
+              newStatus.set(statusKey, {
+                isInside,
+                lastLat: vehicleLat,
+                lastLng: vehicleLng,
+                entryTime: null,
+                eventId: null
+              });
+            }
+            return;
+          }
+
           if (isInside && (!previousStatus || !previousStatus.isInside)) {
-            // Vehicle entered geofence
-            const entryEventData = handleGeofenceEvent(
-              vehicle.vehicleNumber,
-              geofence.name,
-              geofence._id,
-              'entry',
-              currentTime
-            );
-            const entryEvent = {
-              id: Date.now() + Math.random(),
-              vehicleNumber: vehicle.vehicleNumber,
-              geofenceName: geofence.name,
-              geofenceId: geofence._id,
-              entryDate: entryEventData.entryDate,
-              entryTime: entryEventData.entryTime,
-              exitDate: null,
-              exitTime: null,
-              stopDuration: null,
-              status: 'active'
-            };
-            eventsToAdd.push(entryEvent);
-            newStatus.set(statusKey, {
-              isInside: true,
-              entryTime: currentTime,
-              eventId: entryEvent.id
-            });
-            // AUTOMATE: Send entry event to API
-            sendGeofenceEventToAPI({
-              vehicleNumber: vehicle.vehicleNumber,
-              geofenceName: geofence.name,
-              geofenceId: geofence._id,
-              eventType: 'entry',
-              timestamp: currentTime,
-              entryDate: entryEventData.entryDate,
-              entryTime: entryEventData.entryTime,
-              exitDate: null,
-              exitTime: null,
-              stopDuration: null,
-              status: 'active'
-            });
+            // Prevent duplicate entry events for same vehicle-geofence-timestamp
+            if (!hasActiveEntryEvent(vehicle.vehicleNumber, geofence._id, currentTime)) {
+              const entryEventData = handleGeofenceEvent(
+                vehicle.vehicleNumber,
+                geofence.name,
+                geofence._id,
+                'entry',
+                currentTime
+              );
+              const entryEvent = {
+                id: Date.now() + Math.random(),
+                vehicleNumber: vehicle.vehicleNumber,
+                geofenceName: geofence.name,
+                geofenceId: geofence._id,
+                entryDate: entryEventData.entryDate,
+                entryTime: entryEventData.entryTime,
+                entryTime24: entryEventData.entryTime24,
+                exitDate: null,
+                exitTime: null,
+                exitTime24: null,
+                stopDuration: null,
+                status: 'active'
+              };
+              eventsToAdd.push(entryEvent);
+              newStatus.set(statusKey, {
+                isInside: true,
+                entryTime: currentTime,
+                eventId: entryEvent.id,
+                lastLat: vehicleLat,
+                lastLng: vehicleLng
+              });
+              // AUTOMATE: Send entry event to API
+              sendGeofenceEventToAPI({
+                vehicleNumber: vehicle.vehicleNumber,
+                geofenceName: geofence.name,
+                geofenceId: geofence._id,
+                eventType: 'entry',
+                timestamp: currentTime,
+                entryDate: entryEventData.entryDate,
+                entryTime: entryEventData.entryTime,
+                entryTime24: entryEventData.entryTime24,
+                exitDate: null,
+                exitTime: null,
+                exitTime24: null,
+                stopDuration: null,
+                status: 'active'
+              });
+            }
           } else if (!isInside && previousStatus?.isInside) {
             // Vehicle exited geofence
             const exitEventData = handleGeofenceEvent(
@@ -278,9 +341,16 @@ export default function GeofenceTrackingSystem() {
               eventId: previousStatus.eventId,
               exitDate: exitEventData.exitDate,
               exitTime: exitEventData.exitTime,
+              exitTime24: exitEventData.exitTime24,
               stopDuration: duration
             });
-            newStatus.set(statusKey, { isInside: false, entryTime: null, eventId: null });
+            newStatus.set(statusKey, { 
+              isInside: false, 
+              entryTime: null, 
+              eventId: null,
+              lastLat: vehicleLat,
+              lastLng: vehicleLng
+            });
             // AUTOMATE: Send exit event to API
             sendGeofenceEventToAPI({
               vehicleNumber: vehicle.vehicleNumber,
@@ -290,13 +360,21 @@ export default function GeofenceTrackingSystem() {
               timestamp: currentTime,
               entryDate: null,
               entryTime: null,
+              entryTime24: null,
               exitDate: exitEventData.exitDate,
               exitTime: exitEventData.exitTime,
+              exitTime24: exitEventData.exitTime24,
               stopDuration: duration,
               status: 'completed'
             });
-          } else if (isInside && previousStatus?.isInside) {
-            newStatus.set(statusKey, previousStatus);
+          } else {
+            // No entry/exit, just update lastLat/lastLng
+            newStatus.set(statusKey, {
+              ...(previousStatus || {}),
+              isInside,
+              lastLat: vehicleLat,
+              lastLng: vehicleLng
+            });
           }
         });
       });
@@ -316,6 +394,7 @@ export default function GeofenceTrackingSystem() {
                   ...event,
                   exitDate: update.exitDate,
                   exitTime: update.exitTime,
+                  exitTime24: update.exitTime24,
                   stopDuration: update.stopDuration,
                   status: 'completed'
                 };
@@ -330,7 +409,7 @@ export default function GeofenceTrackingSystem() {
       return newStatus;
     });
   // Remove vehicleGeofenceStatus from dependency array to avoid infinite loop
-  }, [vehicles, geofencesData, handleGeofenceEvent]);
+  }, [vehicles, geofencesData, handleGeofenceEvent, hasActiveEntryEvent]);
 
   // Function to get geofence event data for export/API
   const getGeofenceEventData = (vehicleNumber, geofenceName) => {
@@ -344,8 +423,10 @@ export default function GeofenceTrackingSystem() {
         geofenceName: event.geofenceName,
         entryDate: event.entryDate,
         entryTime: event.entryTime,
+        entryTime24: event.entryTime24,
         exitDate: event.exitDate,
         exitTime: event.exitTime,
+        exitTime24: event.exitTime24,
         stopDuration: event.stopDuration
       };
     }
@@ -363,8 +444,10 @@ export default function GeofenceTrackingSystem() {
         geofenceName: event.geofenceName,
         entryDate: event.entryDate,
         entryTime: event.entryTime,
+        entryTime24: event.entryTime24,
         exitDate: event.exitDate || 'Still Inside',
         exitTime: event.exitTime || 'Still Inside',
+        exitTime24: event.exitTime24 || 'Still Inside',
         stopDuration: event.stopDuration || 'Ongoing'
       }));
 
@@ -750,4 +833,5 @@ export default function GeofenceTrackingSystem() {
     </Fragment>
   );
 }
+
 
