@@ -327,14 +327,26 @@ Data will remain confidential.
 
         // Format msisdn: remove non-digits, ensure it starts with '91' and is 12 digits
         let rawMobile = String(driver.mobile).replace(/\D/g, "");
+        
+        // Validate mobile number length
+        if (rawMobile.length < 10) {
+          throw new Error("Invalid mobile number: too short");
+        }
+        
+        // Format to 12 digits with country code
         if (rawMobile.length === 10) {
           rawMobile = "91" + rawMobile;
+        } else if (rawMobile.length === 11 && rawMobile.startsWith("0")) {
+          // Remove leading 0 and add country code
+          rawMobile = "91" + rawMobile.substring(1);
         } else if (rawMobile.length === 12 && rawMobile.startsWith("91")) {
-          // already correct
-        } else if (rawMobile.length > 12 && rawMobile.endsWith("91")) {
+          // Already correct format
+        } else if (rawMobile.length > 12) {
+          // Try to extract last 10 digits and add country code
           rawMobile = "91" + rawMobile.slice(-10);
+        } else {
+          throw new Error("Invalid mobile number format");
         }
-        // else: fallback to original if not matching
 
         const importPayload = {
           entityImportList: [
