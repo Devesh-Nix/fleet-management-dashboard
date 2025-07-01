@@ -450,34 +450,6 @@ export default function DashboardMain() {
               >
                 🌍 Show All
               </Button>
-
-              {/* Vehicle History Button - only show on vehicles tab */}
-              {activeTab === "vehicles" && (
-                <>
-                  <Button
-                    size="sm"
-                    variant={isHistoryDisplayed ? "filled" : "outlined"}
-                    color="purple"
-                    onClick={() => handleShowVehicleHistory()}
-                    className="px-3 py-2 text-xs whitespace-nowrap"
-                  >
-                    📍 History
-                  </Button>
-                  
-                  {/* Clear History Button - only show when history is displayed */}
-                  {isHistoryDisplayed && (
-                    <Button
-                      size="sm"
-                      variant="text"
-                      color="red"
-                      onClick={handleClearHistory}
-                      className="px-2 py-2 text-xs"
-                    >
-                      ✕
-                    </Button>
-                  )}
-                </>
-              )}
               
               {/* Tabs */}
               <div className="flex-1">
