@@ -3,6 +3,29 @@ import { Button, Typography } from "@material-tailwind/react";
 import ReactDOM from "react-dom";
 import AddDriverModal from "../../components/AddDriverModal";
 
+
+const ToggleSwitch = ({ checked, onChange, disabled = false, className = "" }) => (
+  <div className={`flex items-center ${className}`}>
+    <button
+      type="button"
+      onClick={onChange}
+      disabled={disabled}
+      className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 ${
+        checked ? 'bg-green-500' : 'bg-gray-300'
+      } ${disabled ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'}`}
+    >
+      <span
+        className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
+          checked ? 'translate-x-6' : 'translate-x-1'
+        }`}
+      />
+    </button>
+    <span className="ml-2 text-xs text-gray-600">
+      {checked ? "Active" : "Inactive"}
+    </span>
+  </div>
+);
+
 export default function DriverTab() {
   const [drivers, setDrivers] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -30,6 +53,106 @@ export default function DriverTab() {
     }
   }, [token]);
 
+  // Helper to fetch both tracking and location status for a driver
+  const fetchTrackingAndLocationStatus = async (mobile, token) => {
+    let trackingStatus = "Unknown";
+    let locationTracked = "Unknown";
+    let consentStatus = "Unknown";
+    let simTrackEntityId = null;
+    try {
+      // Consent & tracking status
+      const consentResp = await fetch(
+        `https://api.veyza.in/veyza-api/v0/simtrack/consent/${mobile}`,
+        {
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: token ? `Bearer ${token}` : "",
+          }
+        }
+      );
+      if (consentResp.ok) {
+        const consentResult = await consentResp.json();
+        consentStatus = consentResult?.consent === true ? "Consented" : "Not Consented";
+        if (typeof consentResult.tracking === "boolean") {
+          trackingStatus = consentResult.tracking ? "Enabled" : "Disabled";
+        } else {
+          trackingStatus = consentResult?.consent === true ? "Disabled" : "Not Available";
+        }
+        if (consentResult.entityId) {
+          simTrackEntityId = consentResult.entityId;
+        }
+      }
+      // Location tracked status
+      const locResp = await fetch(
+        `https://api.veyza.in/veyza-api/v0/simtrack/location/${mobile}`,
+        {
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: token ? `Bearer ${token}` : "",
+          }
+        }
+      );
+      if (locResp.ok) {
+        const locData = await locResp.json();
+        if (typeof locData.tracked === "boolean") {
+          locationTracked = locData.tracked ? "Tracked" : "Not Tracked";
+        }
+      }
+    } catch {
+      // leave as Unknown
+    }
+    return { consentStatus, trackingStatus, simTrackEntityId, locationTracked };
+  };
+
+  // Helper to fetch tracking status for a driver
+  const fetchTrackingStatus = async (mobile, token) => {
+    try {
+      // You may need a real endpoint for tracking status; for now, use consent API as placeholder
+      // If you have a dedicated endpoint, replace this logic accordingly
+      const resp = await fetch(
+        `https://api.veyza.in/veyza-api/v0/simtrack/consent/${mobile}`,
+        {
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: token ? `Bearer ${token}` : "",
+          }
+        }
+      );
+      if (!resp.ok) return "Unknown";
+      const data = await resp.json();
+      // If tracking status is available in response, use it. Otherwise, fallback:
+      if (typeof data.tracking === "boolean") {
+        return data.tracking ? "Enabled" : "Disabled";
+      }
+      return data?.consent === true ? "Disabled" : "Not Available";
+    } catch {
+      return "Unknown";
+    }
+  };
+
+  // Helper to fetch location tracked status for a driver
+  const fetchLocationTracked = async (mobile, token) => {
+    try {
+      const resp = await fetch(
+        `https://api.veyza.in/veyza-api/v0/simtrack/location/${mobile}`,
+        {
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: token ? `Bearer ${token}` : "",
+          }
+        }
+      );
+      if (!resp.ok) return "Unknown";
+      const data = await resp.json();
+      if (typeof data.tracked === "boolean") {
+        return data.tracked ? "Tracked" : "Not Tracked";
+      }
+      return "Unknown";
+    } catch {
+      return "Unknown";
+    }
+  };
+
   useEffect(() => {
     async function fetchDrivers() {
       try {
@@ -42,13 +165,25 @@ export default function DriverTab() {
         if (!response.ok) throw new Error("Failed to fetch drivers");
         const data = await response.json();
         const driversData = Array.isArray(data) ? data : data.data || [];
-        // Add eligible property if it doesn't exist - default to false (disabled)
-        const driversWithEligible = driversData.map(driver => ({
-          ...driver,
-          eligible: driver.eligible !== undefined ? driver.eligible : false,
-          status: driver.status !== undefined ? driver.status : false
-        }));
-        setDrivers(driversWithEligible);
+        // Fetch all statuses synchronously for each driver
+        const driversWithStatuses = await Promise.all(
+          driversData.map(async driver => {
+            let { consentStatus, trackingStatus, simTrackEntityId, locationTracked } =
+              driver.mobile
+                ? await fetchTrackingAndLocationStatus(driver.mobile, token)
+                : { consentStatus: "Unknown", trackingStatus: "Unknown", simTrackEntityId: driver.simTrackEntityId, locationTracked: "Unknown" };
+            return {
+              ...driver,
+              eligible: driver.eligible !== undefined ? driver.eligible : false,
+              status: driver.status !== undefined ? driver.status : false,
+              consentStatus,
+              trackingStatus,
+              simTrackEntityId,
+              locationTracked
+            };
+          })
+        );
+        setDrivers(driversWithStatuses);
         setLoading(false);
       } catch (err) {
         console.error("Error fetching drivers:", err);
@@ -68,12 +203,25 @@ export default function DriverTab() {
     setDrivers((prev) => [...prev, driverWithEligible]);
   };
 
-  const handleRowClick = (driver, event) => {
+  const handleRowClick = async (driver, event) => {
     // Prevent row click when clicking on the switches
     if (event.target.closest('.eligible-switch')) {
       return;
     }
-    setSelectedDriver(driver);
+    // Always fetch latest statuses for the selected driver
+    if (driver.mobile) {
+      const { consentStatus, trackingStatus, simTrackEntityId, locationTracked } =
+        await fetchTrackingAndLocationStatus(driver.mobile, token);
+      setSelectedDriver({
+        ...driver,
+        consentStatus,
+        trackingStatus,
+        simTrackEntityId,
+        locationTracked
+      });
+    } else {
+      setSelectedDriver(driver);
+    }
     setShowFlyout(true);
   };
 
@@ -153,74 +301,128 @@ Data will remain confidential.
   const handleEligibleToggle = async (driverId, currentEligible) => {
     const newEligible = !currentEligible;
     const driver = drivers.find(d => d._id === driverId);
-    
-    // When enabling sim tracking (eligible = true), also enable status
-    // When disabling sim tracking (eligible = false), also disable status
     const newStatus = newEligible;
-    
-    // Optimistically update the UI
-    setDrivers(prev => prev.map(driver => 
-      driver._id === driverId ? { 
-        ...driver, 
+
+    // Optimistically update UI
+    setDrivers(prev => prev.map(driver =>
+      driver._id === driverId ? {
+        ...driver,
         eligible: newEligible,
-        // Auto-sync status with sim tracking
         status: newStatus
       } : driver
     ));
 
-    // Update selectedDriver if it's the same driver being modified
     if (selectedDriver && selectedDriver._id === driverId) {
-      setSelectedDriver(prev => ({ 
-        ...prev, 
+      setSelectedDriver(prev => ({
+        ...prev,
         eligible: newEligible,
         status: newStatus
       }));
     }
 
     try {
-      // Prepare the update payload - always update both eligible and status
-      const updatePayload = { 
-        eligible: newEligible,
-        status: newStatus
-      };
+      let consentStatus = "Unknown";
+      let simTrackEntityId = null;
+      if (newEligible && driver?.mobile) {
+        // 1. Import Number & Trigger Consent SMS
+        const importPayload = {
+          firstName: driver.driverName || "Driver",
+          lastName: currentUserId || "Admin",
+          msisdn: driver.mobile
+        };
 
-      // Update driver eligibility and status on server
-      // const response = await fetch(`https://api.veyza.in/veyza-api/v0/drivers/${driverId}`, {
-      //   method: 'PATCH',
-      //   headers: {
-      //     "Content-Type": "application/json",
-      //     Authorization: token ? `Bearer ${token}` : "",
-      //   },
-      //   body: JSON.stringify(updatePayload)
-      // });
-      // if (!response.ok) throw new Error("Failed to update driver eligibility");
-      
-      // Send SMS only when enabling the driver (turning slider ON)
-      if (newEligible && driver && driver.mobile) {
-        const smsSuccess = await sendSMSToDriver(driver.mobile, driver.driverName || 'Driver');
-        if (smsSuccess) {
-          console.log(`SMS sent to ${driver.driverName} at ${driver.mobile}`);
-        } else {
-          console.warn(`Failed to send SMS to ${driver.driverName} at ${driver.mobile}`);
+        const importResp = await fetch("https://api.veyza.in/veyza-api/v0/simtrack/import", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: token ? `Bearer ${token}` : "",
+          },
+          body: JSON.stringify(importPayload)
+        });
+
+        if (!importResp.ok) {
+          throw new Error("SIMTrack import API failed");
         }
+
+        const importResult = await importResp.json();
+        simTrackEntityId = importResult?.entityId || importResult?.data?.entityId;
+
+        // 2. Check Consent Status (polling for demo, ideally should be event-driven)
+        let consentGiven = false;
+        let attempts = 0;
+        while (!consentGiven && attempts < 10) {
+          await new Promise(res => setTimeout(res, 2000)); // wait 2s
+          const consentResp = await fetch(
+            `https://api.veyza.in/veyza-api/v0/simtrack/consent/${driver.mobile}`,
+            {
+              headers: {
+                "Content-Type": "application/json",
+                Authorization: token ? `Bearer ${token}` : "",
+              }
+            }
+          );
+          if (!consentResp.ok) break;
+          const consentResult = await consentResp.json();
+          consentGiven = consentResult?.consent === true;
+          consentStatus = consentGiven ? "Consented" : "Not Consented";
+          if (consentResult.entityId) {
+            simTrackEntityId = consentResult.entityId;
+          }
+          // Update trackingStatus if available
+          let trackingStatus = "Unknown";
+          if (typeof consentResult.tracking === "boolean") {
+            trackingStatus = consentResult.tracking ? "Enabled" : "Disabled";
+          } else {
+            trackingStatus = consentGiven ? "Disabled" : "Not Available";
+          }
+          // Fetch locationTracked synchronously
+          let locationTracked = await fetchTrackingAndLocationStatus(driver.mobile, token).then(res => res.locationTracked);
+          setDrivers(prev => prev.map(d =>
+            d._id === driverId ? { ...d, consentStatus, trackingStatus, simTrackEntityId, locationTracked } : d
+          ));
+          if (selectedDriver && selectedDriver._id === driverId) {
+            setSelectedDriver(prev => ({ ...prev, consentStatus, trackingStatus, simTrackEntityId, locationTracked }));
+          }
+          attempts++;
+        }
+
+        // Update consentStatus in drivers state
+        setDrivers(prev => prev.map(d =>
+          d._id === driverId ? { ...d, consentStatus, simTrackEntityId } : d
+        ));
+        if (selectedDriver && selectedDriver._id === driverId) {
+          setSelectedDriver(prev => ({ ...prev, consentStatus, simTrackEntityId }));
+        }
+
+        if (!consentGiven) {
+          throw new Error("Consent not received from driver");
+        }
+
+        toast.success(`Consent received for ${driver.driverName || 'driver'}. You can now enable tracking.`);
       }
-      
+
       console.log(`Driver ${driverId} eligibility updated to: ${newEligible}`);
-      console.log(`Driver ${driverId} status automatically ${newStatus ? 'enabled' : 'disabled'} due to sim tracking ${newEligible ? 'activation' : 'deactivation'}`);
     } catch (err) {
       console.error("Error updating driver eligibility:", err);
-      // Revert the optimistic update on error
-      setDrivers(prev => prev.map(driver => 
-        driver._id === driverId ? { 
-          ...driver, 
+
+      toast.error(
+        err.message === "Consent not received from driver"
+          ? `Consent not received from ${driver.driverName}.`
+          : `Failed to enable SIM tracking for ${driver.driverName}`
+      );
+
+      // Revert on error
+      setDrivers(prev => prev.map(driver =>
+        driver._id === driverId ? {
+          ...driver,
           eligible: currentEligible,
-          status: driver.status // Keep original status on error
+          status: driver.status
         } : driver
       ));
-      // Revert selectedDriver if it's the same driver
+
       if (selectedDriver && selectedDriver._id === driverId) {
-        setSelectedDriver(prev => ({ 
-          ...prev, 
+        setSelectedDriver(prev => ({
+          ...prev,
           eligible: currentEligible,
           status: driver.status
         }));
@@ -228,29 +430,38 @@ Data will remain confidential.
     }
   };
 
-  // Custom Toggle Switch Component
-  const ToggleSwitch = ({ checked, onChange, disabled = false, className = "" }) => {
-    return (
-      <div className={`flex items-center ${className}`}>
-        <button
-          type="button"
-          onClick={onChange}
-          disabled={disabled}
-          className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 ${
-            checked ? 'bg-green-500' : 'bg-gray-300'
-          } ${disabled ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'}`}
-        >
-          <span
-            className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
-              checked ? 'translate-x-6' : 'translate-x-1'
-            }`}
-          />
-        </button>
-        <span className="ml-2 text-xs text-gray-600">
-          {checked ? "Active" : "Inactive"}
-        </span>
-      </div>
-    );
+  // Function to enable tracking for a driver
+  const enableTracking = async (driverId) => {
+    const driver = drivers.find(d => d._id === driverId);
+    const entityId = driver.simTrackEntityId;
+    if (!entityId) {
+      toast.error("No SimTrack entityId found for this driver.");
+      return;
+    }
+    try {
+      const resp = await fetch(
+        `https://api.veyza.in/veyza-api/v0/simtrack/track/${entityId}`,
+        {
+          method: "PUT",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: token ? `Bearer ${token}` : "",
+          }
+        }
+      );
+      if (!resp.ok) throw new Error("Failed to enable tracking");
+      // Fetch both tracking and location status synchronously after enabling tracking
+      let { trackingStatus, locationTracked } = await fetchTrackingAndLocationStatus(driver.mobile, token);
+      setDrivers(prev => prev.map(d =>
+        d._id === driverId ? { ...d, trackingStatus, locationTracked } : d
+      ));
+      if (selectedDriver && selectedDriver._id === driverId) {
+        setSelectedDriver(prev => ({ ...prev, trackingStatus, locationTracked }));
+      }
+      toast.success("Tracking enabled!");
+    } catch (err) {
+      toast.error("Failed to enable tracking.");
+    }
   };
 
   const closeFlyout = () => {
@@ -275,6 +486,8 @@ Data will remain confidential.
               <th className="p-3">DL Expiry</th>
               <th className="p-3">Sim Tracking</th>
               <th className="p-3">Status</th>
+              <th className="p-3">Tracking</th> {/* New column */}
+              <th className="p-3">Location</th> {/* New column */}
             </tr>
           </thead>
           <tbody>
@@ -301,7 +514,55 @@ Data will remain confidential.
                   />
                 </td>
                 <td className="p-3">
-                  {/* Status column kept empty as requested */}
+                  {/* Show consent status */}
+                  <span className={`px-2 py-1 rounded text-xs ${
+                    driver.consentStatus === "Consented"
+                      ? "bg-green-100 text-green-800"
+                      : driver.consentStatus === "Not Consented"
+                        ? "bg-yellow-100 text-yellow-800"
+                        : "bg-gray-100 text-gray-800"
+                  }`}>
+                    {driver.consentStatus || "Unknown"}
+                  </span>
+                </td>
+                <td className="p-3">
+                  {/* Tracking status and enable button */}
+                  <span className={`px-2 py-1 rounded text-xs ${
+                    driver.trackingStatus === "Enabled"
+                      ? "bg-green-100 text-green-800"
+                      : driver.trackingStatus === "Disabled"
+                        ? "bg-yellow-100 text-yellow-800"
+                        : "bg-gray-100 text-gray-800"
+                  }`}>
+                    {driver.trackingStatus || "Unknown"}
+                  </span>
+                  {/* Show Enable Tracking button only if consented, not enabled, and entityId exists */}
+                  {driver.consentStatus === "Consented" &&
+                    driver.trackingStatus !== "Enabled" &&
+                    driver.simTrackEntityId && (
+                      <Button
+                        size="sm"
+                        color="green"
+                        className="ml-2"
+                        onClick={e => {
+                          e.stopPropagation();
+                          enableTracking(driver._id);
+                        }}
+                      >
+                        Enable Tracking
+                      </Button>
+                    )}
+                </td>
+                <td className="p-3">
+                  <span className={`px-2 py-1 rounded text-xs ${
+                    driver.locationTracked === "Tracked"
+                      ? "bg-green-100 text-green-800"
+                      : driver.locationTracked === "Not Tracked"
+                        ? "bg-yellow-100 text-yellow-800"
+                        : "bg-gray-100 text-gray-800"
+                  }`}>
+                    {driver.locationTracked || "Unknown"}
+                  </span>
                 </td>
               </tr>
             ))}
@@ -371,6 +632,53 @@ Data will remain confidential.
                   selectedDriver.status ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'
                 }`}>
                   {selectedDriver.status ? "Active" : "Inactive"}
+                </span>
+                {/* Consent status in flyout */}
+                <span className={`ml-2 px-2 py-1 rounded text-xs ${
+                  selectedDriver.consentStatus === "Consented"
+                    ? "bg-green-100 text-green-800"
+                    : selectedDriver.consentStatus === "Not Consented"
+                      ? "bg-yellow-100 text-yellow-800"
+                      : "bg-gray-100 text-gray-800"
+                }`}>
+                  {selectedDriver.consentStatus || "Unknown"}
+                </span>
+              </div>
+              <div className="flex items-center">
+                <span className="font-medium">Tracking: </span>
+                <span className={`ml-2 px-2 py-1 rounded text-xs ${
+                  selectedDriver.trackingStatus === "Enabled"
+                    ? "bg-green-100 text-green-800"
+                    : selectedDriver.trackingStatus === "Disabled"
+                      ? "bg-yellow-100 text-yellow-800"
+                      : "bg-gray-100 text-gray-800"
+                }`}>
+                  {selectedDriver.trackingStatus || "Unknown"}
+                </span>
+                {/* Show Enable Tracking button only if consented, not enabled, and entityId exists */}
+                {selectedDriver.consentStatus === "Consented" &&
+                  selectedDriver.trackingStatus !== "Enabled" &&
+                  selectedDriver.simTrackEntityId && (
+                    <Button
+                      size="sm"
+                      color="green"
+                      className="ml-2"
+                      onClick={() => enableTracking(selectedDriver._id)}
+                    >
+                      Enable Tracking
+                    </Button>
+                  )}
+              </div>
+              <div className="flex items-center">
+                <span className="font-medium">Location: </span>
+                <span className={`ml-2 px-2 py-1 rounded text-xs ${
+                  selectedDriver.locationTracked === "Tracked"
+                    ? "bg-green-100 text-green-800"
+                    : selectedDriver.locationTracked === "Not Tracked"
+                      ? "bg-yellow-100 text-yellow-800"
+                      : "bg-gray-100 text-gray-800"
+                }`}>
+                  {selectedDriver.locationTracked || "Unknown"}
                 </span>
               </div>
               <div>
@@ -451,3 +759,24 @@ Data will remain confidential.
     </div>
   );
 }
+
+/*
+Workflow Summary:
+
+1. Admin toggles "Sim Tracking" ON (Eligible):
+   - handleEligibleToggle() is called.
+   - Calls /simtrack/import to import driver and trigger consent SMS.
+   - Polls /simtrack/consent/:mobile for consent reply (up to 10 attempts).
+   - Updates consentStatus and simTrackEntityId in state.
+   - If consent received, "Status" column shows "Consented" and "Enable Tracking" button appears.
+
+2. Admin clicks "Enable Tracking":
+   - enableTracking() is called.
+   - Calls /simtrack/track/:entityId to enable tracking.
+   - Updates trackingStatus and locationTracked in state.
+   - "Tracking" column updates to "Enabled".
+
+3. Location status:
+   - Continuously fetched via /simtrack/location/:mobile.
+   - Shown in "Location" column.
+*/
