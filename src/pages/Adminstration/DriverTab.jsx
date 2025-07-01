@@ -3,7 +3,6 @@ import { Button, Typography } from "@material-tailwind/react";
 import ReactDOM from "react-dom";
 import AddDriverModal from "../../components/AddDriverModal";
 
-
 const ToggleSwitch = ({ checked, onChange, disabled = false, className = "" }) => (
   <div className={`flex items-center ${className}`}>
     <button
@@ -324,12 +323,31 @@ Data will remain confidential.
       let consentStatus = "Unknown";
       let simTrackEntityId = null;
       if (newEligible && driver?.mobile) {
-        // 1. Import Number & Trigger Consent SMS
+        // 1. Import Number & Trigger Consent SMS - FIXED PAYLOAD
+
+        // Format msisdn: remove non-digits, ensure it starts with '91' and is 12 digits
+        let rawMobile = String(driver.mobile).replace(/\D/g, "");
+        if (rawMobile.length === 10) {
+          rawMobile = "91" + rawMobile;
+        } else if (rawMobile.length === 12 && rawMobile.startsWith("91")) {
+          // already correct
+        } else if (rawMobile.length > 12 && rawMobile.endsWith("91")) {
+          rawMobile = "91" + rawMobile.slice(-10);
+        }
+        // else: fallback to original if not matching
+
         const importPayload = {
-          firstName: driver.driverName || "Driver",
-          lastName: currentUserId || "Admin",
-          msisdn: driver.mobile
+          entityImportList: [
+            {
+              firstName: driver.driverName || "Driver",
+              lastName: currentUserId || "Admin",
+              msisdn: rawMobile
+            }
+          ]
         };
+
+        // Log payload for debugging
+        console.log("SIMTrack import payload:", importPayload);
 
         const importResp = await fetch("https://api.veyza.in/veyza-api/v0/simtrack/import", {
           method: "POST",
@@ -341,11 +359,22 @@ Data will remain confidential.
         });
 
         if (!importResp.ok) {
-          throw new Error("SIMTrack import API failed");
+          // Try to get error details from response
+          let errMsg = "SIMTrack import API failed";
+          try {
+            const errData = await importResp.json();
+            if (errData && (errData.message || errData.error)) {
+              errMsg += `: ${errData.message || errData.error}`;
+            }
+          } catch {}
+          throw new Error(errMsg);
         }
 
         const importResult = await importResp.json();
-        simTrackEntityId = importResult?.entityId || importResult?.data?.entityId;
+        // The API returns successList array with entityId
+        simTrackEntityId = importResult?.successList?.[0]?.entityId || 
+                          importResult?.entityId || 
+                          importResult?.data?.entityId;
 
         // 2. Check Consent Status (polling for demo, ideally should be event-driven)
         let consentGiven = false;
@@ -398,17 +427,17 @@ Data will remain confidential.
           throw new Error("Consent not received from driver");
         }
 
-        toast.success(`Consent received for ${driver.driverName || 'driver'}. You can now enable tracking.`);
+        console.log(`Driver ${driverId} eligibility updated to: ${newEligible}`);
       }
-
-      console.log(`Driver ${driverId} eligibility updated to: ${newEligible}`);
     } catch (err) {
       console.error("Error updating driver eligibility:", err);
 
-      toast.error(
-        err.message === "Consent not received from driver"
-          ? `Consent not received from ${driver.driverName}.`
-          : `Failed to enable SIM tracking for ${driver.driverName}`
+      // Show user-friendly error message
+      alert(
+        "Failed to enable SIM tracking for this driver. " +
+        "This may be due to an invalid mobile number, duplicate import, or a server issue. " +
+        "Please try again later or contact support.\n\n" +
+        (err.message || "")
       );
 
       // Revert on error
@@ -435,7 +464,6 @@ Data will remain confidential.
     const driver = drivers.find(d => d._id === driverId);
     const entityId = driver.simTrackEntityId;
     if (!entityId) {
-      toast.error("No SimTrack entityId found for this driver.");
       return;
     }
     try {
@@ -458,9 +486,8 @@ Data will remain confidential.
       if (selectedDriver && selectedDriver._id === driverId) {
         setSelectedDriver(prev => ({ ...prev, trackingStatus, locationTracked }));
       }
-      toast.success("Tracking enabled!");
     } catch (err) {
-      toast.error("Failed to enable tracking.");
+      console.error("Failed to enable tracking:", err);
     }
   };
 
@@ -760,23 +787,3 @@ Data will remain confidential.
   );
 }
 
-/*
-Workflow Summary:
-
-1. Admin toggles "Sim Tracking" ON (Eligible):
-   - handleEligibleToggle() is called.
-   - Calls /simtrack/import to import driver and trigger consent SMS.
-   - Polls /simtrack/consent/:mobile for consent reply (up to 10 attempts).
-   - Updates consentStatus and simTrackEntityId in state.
-   - If consent received, "Status" column shows "Consented" and "Enable Tracking" button appears.
-
-2. Admin clicks "Enable Tracking":
-   - enableTracking() is called.
-   - Calls /simtrack/track/:entityId to enable tracking.
-   - Updates trackingStatus and locationTracked in state.
-   - "Tracking" column updates to "Enabled".
-
-3. Location status:
-   - Continuously fetched via /simtrack/location/:mobile.
-   - Shown in "Location" column.
-*/
