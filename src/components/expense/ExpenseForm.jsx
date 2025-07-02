@@ -221,23 +221,149 @@ const ExpenseForm = ({
 
     // Create FormData for submission
     const submitData = new FormData();
-    Object.entries(formData).forEach(([key, value]) => {
-      if (key === 'uploadedFile' && value) {
-        submitData.append('receiptFile', value);
-      } else if (value !== null && value !== '') {
-        submitData.append(key, value);
+    
+    console.log('=== FRONTEND FORM SUBMISSION DEBUG ===');
+    console.log('Form data before processing:', formData);
+    console.log('Vehicle driver assignments:', vehicleDriverAssignments);
+    
+    // Handle driver information - convert driverName to driver object with mobile
+    if (formData.vehicleNumber && vehicleDriverAssignments[formData.vehicleNumber]) {
+      const driverInfo = vehicleDriverAssignments[formData.vehicleNumber];
+      const driverData = {
+        mobile: driverInfo.driverContact,
+        name: driverInfo.driverName
+      };
+      submitData.append('driver', JSON.stringify(driverData));
+      console.log('Driver data being sent:', driverData);
+    } else if (formData.driverName) {
+      // Fallback - try to find driver by name in assignments
+      const assignment = Object.values(vehicleDriverAssignments).find(
+        assign => assign.driverName === formData.driverName
+      );
+      if (assignment) {
+        const driverData = {
+          mobile: assignment.driverContact,
+          name: assignment.driverName
+        };
+        submitData.append('driver', JSON.stringify(driverData));
+        console.log('Driver data (fallback) being sent:', driverData);
+      } else {
+        // If no assignment found, we can't proceed
+        setSubmitError('Driver information not found. Please select a valid vehicle with an assigned driver.');
+        return;
+      }
+    } else {
+      setSubmitError('Driver information is required. Please select a vehicle with an assigned driver.');
+      return;
+    }
+
+    // Handle vehicle information
+    if (formData.vehicleNumber) {
+      const vehicleData = {
+        number: formData.vehicleNumber
+      };
+      submitData.append('vehicle', JSON.stringify(vehicleData));
+      console.log('Vehicle data being sent:', vehicleData);
+    }
+
+    // Add other form fields - ENSURE ALL REQUIRED FIELDS ARE ADDED
+    const requiredFields = ['expenseType', 'expenseDate', 'originalAmount'];
+    const missingRequiredFields = [];
+    
+    requiredFields.forEach(field => {
+      if (formData[field]) {
+        submitData.append(field, formData[field]);
+      } else {
+        missingRequiredFields.push(field);
       }
     });
 
-    // Add metadata
+    if (missingRequiredFields.length > 0) {
+      console.error(`Missing required fields: ${missingRequiredFields.join(', ')}`);
+      setSubmitError(`Missing required fields: ${missingRequiredFields.join(', ')}`);
+      return;
+    }
+
+    // Add optional fields
+    if (formData.remarks) {
+      submitData.append('remarks', formData.remarks);
+    }
+
+    // Handle file upload
+    if (formData.uploadedFile) {
+      submitData.append('receiptFile', formData.uploadedFile);
+    }
+
+    // Add metadata - CRITICAL: This must be sent as a required field
     submitData.append('createdBy', 'Admin'); // This should come from auth context
 
+    // Debug: Log what we're sending to help troubleshoot
+    console.log('=== EXPENSE FORM SUBMISSION DEBUG ===');
+    console.log('Form data before submission:', formData);
+    console.log('Driver assignment for vehicle:', formData.vehicleNumber, vehicleDriverAssignments[formData.vehicleNumber]);
+    
+    // Final validation before submission
+    const finalValidation = {
+      driver: formData.vehicleNumber && vehicleDriverAssignments[formData.vehicleNumber],
+      expenseType: formData.expenseType,
+      expenseDate: formData.expenseDate,
+      originalAmount: formData.originalAmount,
+      createdBy: 'Admin'
+    };
+    
+    console.log('Final validation check:', finalValidation);
+    
+    const missingFields = Object.entries(finalValidation)
+      .filter(([key, value]) => !value)
+      .map(([key]) => key);
+    
+    if (missingFields.length > 0) {
+      console.error('Missing fields detected:', missingFields);
+      setSubmitError(`Missing required fields: ${missingFields.join(', ')}`);
+      return;
+    }
+
+    // Debug: Log FormData contents that will be sent to backend
+    console.log('=== FINAL FORMDATA BEING SENT TO BACKEND ===');
+    for (let [key, value] of submitData.entries()) {
+      if (value instanceof File) {
+        console.log(`  ${key}: [File] ${value.name} (${value.size} bytes, ${value.type})`);
+      } else {
+        console.log(`  ${key}:`, value);
+      }
+    }
+    
+    // Log total FormData entries count
+    const entriesArray = Array.from(submitData.entries());
+    console.log(`Total FormData entries: ${entriesArray.length}`);
+    
+    // Verify all required fields are present in FormData
+    const requiredFormDataFields = ['driver', 'expenseType', 'expenseDate', 'originalAmount', 'createdBy'];
+    const missingFormDataFields = requiredFormDataFields.filter(field => 
+      !entriesArray.some(([key]) => key === field)
+    );
+    
+    if (missingFormDataFields.length > 0) {
+      console.error('Missing required fields in FormData:', missingFormDataFields);
+      setSubmitError(`Missing required fields in submission: ${missingFormDataFields.join(', ')}`);
+      return;
+    }
+    
+    console.log('✅ All required fields present in FormData');
+
     try {
+      console.log('🚀 Submitting to backend...');
       const result = await onSubmit(submitData);
+      console.log('📤 Backend response:', result);
+      
       if (result && !result.success) {
+        console.error('❌ Backend rejected submission:', result.error);
         setSubmitError(result.error);
+      } else {
+        console.log('✅ Expense created successfully');
       }
     } catch (error) {
+      console.error('💥 Form submission error:', error);
       setSubmitError(error.message || 'Failed to submit form');
     }
   };

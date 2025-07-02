@@ -75,17 +75,24 @@ export const useExpenses = (initialFilters = {}) => {
       setLoading(true);
       setError(null);
       
+      console.log('🎯 useExpenses: Creating expense...');
+      
       const response = await expenseAPI.createExpense(formData);
       
+      console.log('📨 useExpenses: API response:', response);
+      
       if (response.success) {
+        console.log('✅ useExpenses: Expense created successfully');
         // Refresh data
         await Promise.all([fetchExpenses(), fetchStats()]);
         return { success: true, data: response.data };
       }
       
-      return { success: false, error: 'Failed to create expense' };
+      console.log('❌ useExpenses: API returned non-success response');
+      return { success: false, error: response.message || 'Failed to create expense' };
     } catch (err) {
       const errorMessage = err.message || 'Failed to create expense';
+      console.error('💥 useExpenses: Error creating expense:', err);
       setError(errorMessage);
       return { success: false, error: errorMessage };
     } finally {
