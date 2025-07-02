@@ -235,9 +235,7 @@ export default function GeofenceTrackingSystem() {
   const checkGeofenceStatus = useCallback(() => {
     setVehicleGeofenceStatus(prevStatus => {
       const newStatus = new Map(prevStatus);
-      const currentTime = new Date();
       let eventsToAdd = [];
-      let eventsToUpdate = [];
 
       vehicles.forEach(vehicle => {
         if (!vehicle.latitude || !vehicle.longitude) return;
@@ -251,14 +249,12 @@ export default function GeofenceTrackingSystem() {
 
           const statusKey = `${vehicle.vehicleNumber}-${geofence._id}`;
           const previousStatus = prevStatus.get(statusKey);
-
-          // --- Only log entry/exit if coordinates have changed ---
           const prevLat = previousStatus?.lastLat;
           const prevLng = previousStatus?.lastLng;
           const coordsChanged = prevLat !== vehicleLat || prevLng !== vehicleLng;
 
           if (!coordsChanged) {
-            // If coordinates haven't changed, skip event generation and just update isInside/lastLat/lastLng
+            // Just update isInside/lastLat/lastLng
             if (previousStatus) {
               newStatus.set(statusKey, {
                 ...previousStatus,
@@ -272,100 +268,52 @@ export default function GeofenceTrackingSystem() {
                 lastLat: vehicleLat,
                 lastLng: vehicleLng,
                 entryTime: null,
-                eventId: null
+                entryEventData: null
               });
             }
             return;
           }
 
           if (isInside && (!previousStatus || !previousStatus.isInside)) {
-            // Prevent duplicate entry events for same vehicle-geofence-timestamp
-            if (!hasActiveEntryEvent(vehicle.vehicleNumber, geofence._id, currentTime)) {
-              const entryEventData = handleGeofenceEvent(
-                vehicle.vehicleNumber,
-                geofence.name,
-                geofence._id,
-                'entry',
-                currentTime
-              );
-              const entryEvent = {
-                id: Date.now() + Math.random(),
+            // On entry: store entry time and details, do NOT log/send yet
+            newStatus.set(statusKey, {
+              isInside: true,
+              entryTime: new Date(),
+              entryEventData: {
                 vehicleNumber: vehicle.vehicleNumber,
                 geofenceName: geofence.name,
                 geofenceId: geofence._id,
-                entryDate: entryEventData.entryDate,
-                entryTime: entryEventData.entryTime,
-                entryTime24: entryEventData.entryTime24,
-                exitDate: null,
-                exitTime: null,
-                exitTime24: null,
-                stopDuration: null,
-                status: 'active'
-              };
-              eventsToAdd.push(entryEvent);
-              newStatus.set(statusKey, {
-                isInside: true,
-                entryTime: currentTime,
-                eventId: entryEvent.id,
-                lastLat: vehicleLat,
-                lastLng: vehicleLng
-              });
-              // AUTOMATE: Send entry event to API
-              sendGeofenceEventToAPI({
-                vehicleNumber: vehicle.vehicleNumber,
-                geofenceName: geofence.name,
-                geofenceId: geofence._id,
-                eventType: 'entry',
-                timestamp: currentTime,
-                entryDate: entryEventData.entryDate,
-                entryTime: entryEventData.entryTime,
-                entryTime24: entryEventData.entryTime24,
-                exitDate: null,
-                exitTime: null,
-                exitTime24: null,
-                stopDuration: null,
-                status: 'active'
-              });
-            }
-          } else if (!isInside && previousStatus?.isInside) {
-            // Vehicle exited geofence
-            const exitEventData = handleGeofenceEvent(
-              vehicle.vehicleNumber,
-              geofence.name,
-              geofence._id,
-              'exit',
-              currentTime
-            );
-            const duration = calculateDuration(previousStatus.entryTime, currentTime);
-            eventsToUpdate.push({
-              eventId: previousStatus.eventId,
-              exitDate: exitEventData.exitDate,
-              exitTime: exitEventData.exitTime,
-              exitTime24: exitEventData.exitTime24,
-              stopDuration: duration
-            });
-            newStatus.set(statusKey, { 
-              isInside: false, 
-              entryTime: null, 
-              eventId: null,
+                entryDate: formatDate(new Date()),
+                entryTime: formatTime(new Date()),
+                entryTime24: formatTime24(new Date())
+              },
               lastLat: vehicleLat,
               lastLng: vehicleLng
             });
-            // AUTOMATE: Send exit event to API
-            sendGeofenceEventToAPI({
-              vehicleNumber: vehicle.vehicleNumber,
-              geofenceName: geofence.name,
-              geofenceId: geofence._id,
-              eventType: 'exit',
-              timestamp: currentTime,
-              entryDate: null,
-              entryTime: null,
-              entryTime24: null,
-              exitDate: exitEventData.exitDate,
-              exitTime: exitEventData.exitTime,
-              exitTime24: exitEventData.exitTime24,
+          } else if (!isInside && previousStatus?.isInside && previousStatus.entryTime && previousStatus.entryEventData) {
+            // On exit: log/send the entry/exit pair
+            const exitTime = new Date();
+            const duration = calculateDuration(previousStatus.entryTime, exitTime);
+            const eventData = {
+              ...previousStatus.entryEventData,
+              exitDate: formatDate(exitTime),
+              exitTime: formatTime(exitTime),
+              exitTime24: formatTime24(exitTime),
               stopDuration: duration,
+              eventType: 'exit',
+              timestamp: exitTime,
               status: 'completed'
+            };
+            eventsToAdd.push(eventData);
+            // Send to API
+            sendGeofenceEventToAPI(eventData);
+            // Reset status
+            newStatus.set(statusKey, {
+              isInside: false,
+              entryTime: null,
+              entryEventData: null,
+              lastLat: vehicleLat,
+              lastLng: vehicleLng
             });
           } else {
             // No entry/exit, just update lastLat/lastLng
@@ -379,36 +327,13 @@ export default function GeofenceTrackingSystem() {
         });
       });
 
-      // Batch update geofenceEvents only once
-      if (eventsToAdd.length > 0 || eventsToUpdate.length > 0) {
-        setGeofenceEvents(prevEvents => {
-          let updatedEvents = prevEvents;
-          if (eventsToAdd.length > 0) {
-            updatedEvents = [...updatedEvents, ...eventsToAdd];
-          }
-          if (eventsToUpdate.length > 0) {
-            updatedEvents = updatedEvents.map(event => {
-              const update = eventsToUpdate.find(eu => eu.eventId === event.id);
-              if (update) {
-                return {
-                  ...event,
-                  exitDate: update.exitDate,
-                  exitTime: update.exitTime,
-                  exitTime24: update.exitTime24,
-                  stopDuration: update.stopDuration,
-                  status: 'completed'
-                };
-              }
-              return event;
-            });
-          }
-          return updatedEvents;
-        });
+      // Only add events for exit (entry/exit pair)
+      if (eventsToAdd.length > 0) {
+        setGeofenceEvents(prevEvents => [...prevEvents, ...eventsToAdd]);
       }
 
       return newStatus;
     });
-  // Remove vehicleGeofenceStatus from dependency array to avoid infinite loop
   }, [vehicles, geofencesData, handleGeofenceEvent, hasActiveEntryEvent]);
 
   // Function to get geofence event data for export/API
