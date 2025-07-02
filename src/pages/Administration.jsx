@@ -19,6 +19,7 @@ import SimpleTable from "../components/SimpleTable";
 import DriverTab from "./Adminstration/DriverTab";
 import DocumentTab from "./Adminstration/Documents";
 import ExpenseTab from "./Adminstration/ExpenseTabOptimized";
+import DriverAttendanceTab from "./Adminstration/DriverAttendanceTab";
 
 export default function Administration() {
   const [activeTab, setActiveTab] = useState("vehicle");
@@ -72,7 +73,8 @@ export default function Administration() {
               <Tab value="vehicle">Vehicle</Tab>
               {/* <Tab value="user">User</Tab> */}
               <Tab value="vehicle-document">Vehicle Document</Tab>
-              <Tab value="driver">Driver</Tab>
+              <Tab value="driver-sim-tracking">Sim Tracking</Tab>
+              <Tab value="driver-attendance">Driver Attendance</Tab>
               <Tab value="driver-document">Driver Document</Tab>
               <Tab value="expense">Expense</Tab>
               <Tab value="users">Users</Tab>
@@ -99,8 +101,12 @@ export default function Administration() {
                 <DocumentTab />
               </TabPanel>
 
-              <TabPanel value="driver">
+              <TabPanel value="driver-sim-tracking">
                 <DriverTab />
+              </TabPanel>
+
+              <TabPanel value="driver-attendance">
+                <DriverAttendanceTab />
               </TabPanel>
 
               <TabPanel value="driver-document">

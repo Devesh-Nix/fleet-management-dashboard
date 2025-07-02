@@ -67,25 +67,88 @@ export default function ExpenseTabs() {
       setLoadingData(true);
       setDataError(null);
       
-      // Hardcoded vehicle data as specified
-      const vehicleData = [
-        { vehicleNumber: 'GJ15YY6602', source: 'loconav' },
-        { vehicleNumber: 'GJ15YY6603', source: 'loconav' },
-        { vehicleNumber: 'GJ15YY6605', source: 'fleetex' },
-        { vehicleNumber: 'MH48AY7363', source: 'fleetex' },
-        { vehicleNumber: 'GJ16Z5115', source: 'fleetex' }
-      ];
+      console.log("ExpenseTab: Fetching vehicles from database...");
       
-      setVehicles(vehicleData);
+      // Fetch vehicles from database instead of hardcoded data
+      try {
+        const vehiclesResponse = await vehicleAPI.getLiveLocation();
+        console.log("ExpenseTab: Raw vehicles response:", vehiclesResponse);
+        
+        // Handle different response formats
+        let vehiclesData = [];
+        if (Array.isArray(vehiclesResponse)) {
+          vehiclesData = vehiclesResponse.map(vehicle => ({
+            vehicleNumber: vehicle.vehicleNumber || vehicle.vehicle_number,
+            source: vehicle.source || 'database',
+            make: vehicle.make,
+            model: vehicle.model,
+            location: vehicle.location
+          }));
+        } else if (vehiclesResponse?.data) {
+          vehiclesData = Array.isArray(vehiclesResponse.data) 
+            ? vehiclesResponse.data.map(vehicle => ({
+                vehicleNumber: vehicle.vehicleNumber || vehicle.vehicle_number,
+                source: vehicle.source || 'database',
+                make: vehicle.make,
+                model: vehicle.model,
+                location: vehicle.location
+              }))
+            : [];
+        }
+        
+        // Filter out vehicles without valid vehicle numbers
+        vehiclesData = vehiclesData.filter(vehicle => vehicle.vehicleNumber);
+        
+        // Sort vehicles by vehicle number for consistent ordering
+        vehiclesData.sort((a, b) => a.vehicleNumber.localeCompare(b.vehicleNumber));
+        
+        setVehicles(vehiclesData);
+        console.log("ExpenseTab: Processed vehicles:", vehiclesData.length, "vehicles");
+        console.log("ExpenseTab: Vehicle numbers:", vehiclesData.map(v => v.vehicleNumber));
+        
+      } catch (vehicleErr) {
+        console.warn("Could not fetch vehicles from API, trying fallback method", vehicleErr);
+        
+        // Fallback: Try to get vehicle numbers only
+        try {
+          const vehicleNumbersResponse = await vehicleAPI.getAllVehicleNumbers();
+          console.log("ExpenseTab: Fallback vehicle numbers response:", vehicleNumbersResponse);
+          
+          if (vehicleNumbersResponse?.success && vehicleNumbersResponse?.data) {
+            const vehiclesData = vehicleNumbersResponse.data.map(vehicleNumber => ({
+              vehicleNumber: vehicleNumber,
+              source: 'database-fallback'
+            }));
+            setVehicles(vehiclesData);
+            console.log("ExpenseTab: Using fallback vehicle numbers:", vehiclesData.length, "vehicles");
+          } else {
+            throw new Error("Failed to fetch vehicle numbers");
+          }
+        } catch (fallbackErr) {
+          console.error("Both vehicle API calls failed, using empty list", fallbackErr);
+          setVehicles([]);
+        }
+      }
       
       // Try to fetch drivers from API, fallback to empty array if failed
       try {
         const driversResponse = await driverAPI.getAllDrivers();
-        if (driversResponse?.status && driversResponse?.data) {
-          setDrivers(driversResponse.data);
+        console.log("ExpenseTab: Raw driver response:", driversResponse);
+        
+        // Handle different response formats
+        let driversData = [];
+        if (Array.isArray(driversResponse)) {
+          driversData = driversResponse;
+        } else if (driversResponse?.data) {
+          driversData = Array.isArray(driversResponse.data) ? driversResponse.data : [];
+        } else if (driversResponse?.drivers) {
+          driversData = Array.isArray(driversResponse.drivers) ? driversResponse.drivers : [];
         }
+        
+        setDrivers(driversData);
+        console.log("ExpenseTab: Processed drivers:", driversData.length, "drivers");
       } catch (driverErr) {
-        console.warn("Could not fetch drivers from API, using empty list");
+        console.warn("Could not fetch drivers from API, using empty list", driverErr);
         setDrivers([]);
       }
     } catch (err) {
@@ -97,12 +160,31 @@ export default function ExpenseTabs() {
   };
   // Handlers
   const handleExpenseSubmit = async (formData) => {
+    console.log('🎯 ExpenseTabOptimized: Handling expense submission...');
+    console.log('📦 ExpenseTabOptimized: FormData received:', formData);
+    
+    // Log FormData contents for debugging
+    console.log('📋 ExpenseTabOptimized: FormData entries:');
+    for (let [key, value] of formData.entries()) {
+      if (value instanceof File) {
+        console.log(`  📄 ${key}: File(${value.name}, ${value.size} bytes)`);
+      } else {
+        console.log(`  📝 ${key}:`, value);
+      }
+    }
+    
     const result = await createExpense(formData);
+    
+    console.log('📨 ExpenseTabOptimized: Create expense result:', result);
+    
     if (result.success) {
+      console.log('✅ ExpenseTabOptimized: Expense created successfully');
       setShowSuccessPopup(true);
       setActiveTab("all-expenses");
       // Auto hide popup after 3 seconds
       setTimeout(() => setShowSuccessPopup(false), 3000);
+    } else {
+      console.error('❌ ExpenseTabOptimized: Failed to create expense:', result.error);
     }
     return result;
   };
