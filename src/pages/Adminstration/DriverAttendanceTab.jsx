@@ -4,12 +4,12 @@ import {
   CardBody,
   Typography,
   Button,
-  Select,
-  Option,
   Spinner,
+  Input,
 } from "@material-tailwind/react";
-import { attendanceAPI, driverAPI } from "../../services/api";
-import { useLocation, formatDateTime, attendanceUtils } from "../../utils/attendanceUtils";
+import { MagnifyingGlassIcon, XMarkIcon } from "@heroicons/react/24/outline";
+import { attendanceAPI } from "../../services/api";
+import { formatDateTime, attendanceUtils } from "../../utils/attendanceUtils";
 
 // Status Badge Component (reused from ExpenseTab pattern)
 const StatusBadge = ({ status }) => {
@@ -60,7 +60,7 @@ const StatsCard = ({ title, value, subtitle, color, icon, onClick }) => {
 };
 
 // Attendance Table Component
-const AttendanceTable = ({ data, loading, onCheckIn, onCheckOut }) => {
+const AttendanceTable = ({ data, loading }) => {
   if (loading) {
     return (
       <div className="flex justify-center items-center h-64">
@@ -102,11 +102,6 @@ const AttendanceTable = ({ data, loading, onCheckIn, onCheckOut }) => {
             <th className="p-3 text-left">
               <Typography variant="small" color="blue-gray" className="font-semibold">
                 Working Hours
-              </Typography>
-            </th>
-            <th className="p-3 text-left">
-              <Typography variant="small" color="blue-gray" className="font-semibold">
-                Actions
               </Typography>
             </th>
           </tr>
@@ -151,41 +146,12 @@ const AttendanceTable = ({ data, loading, onCheckIn, onCheckOut }) => {
                       {workingHours > 0 ? `${workingHours.toFixed(1)}h` : "-"}
                     </Typography>
                   </td>
-                  <td className="p-3">
-                    <div className="flex gap-2">
-                      {status === "absent" && (
-                        <Button
-                          size="sm"
-                          color="green"
-                          variant="outlined"
-                          onClick={() => onCheckIn(driver.mobile)}
-                        >
-                          Check In
-                        </Button>
-                      )}
-                      {status === "checked-in" && (
-                        <Button
-                          size="sm"
-                          color="blue"
-                          variant="outlined"
-                          onClick={() => onCheckOut(driver.mobile)}
-                        >
-                          Check Out
-                        </Button>
-                      )}
-                      {status === "checked-out" && (
-                        <Typography variant="small" color="gray" className="text-center">
-                          Complete
-                        </Typography>
-                      )}
-                    </div>
-                  </td>
                 </tr>
               );
             })
           ) : (
             <tr>
-              <td colSpan="7" className="p-8 text-center">
+              <td colSpan="6" className="p-8 text-center">
                 <Typography variant="small" color="gray">
                   {loading ? "Loading..." : "No driver attendance data available"}
                 </Typography>
@@ -198,83 +164,13 @@ const AttendanceTable = ({ data, loading, onCheckIn, onCheckOut }) => {
   );
 };
 
-// Manual Check-in/Check-out Form
-const ManualAttendanceForm = ({ drivers, onSubmit, loading }) => {
-  const [formData, setFormData] = useState({
-    mobile: "",
-    action: "check-in",
-  });
-
-  const handleSubmit = (e) => {
-    e.preventDefault();
-    if (formData.mobile && formData.action) {
-      onSubmit(formData.mobile, formData.action);
-    }
-  };
-
-  return (
-    <Card>
-      <CardBody>
-        <Typography variant="h6" className="mb-4">
-          Manual Attendance
-        </Typography>
-        {drivers.length === 0 && (
-          <Typography variant="small" color="amber" className="mb-3 block">
-            Debug: No drivers loaded. Check console for API response.
-          </Typography>
-        )}
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <Select
-            label="Select Driver"
-            value={formData.mobile}
-            onChange={(value) => setFormData({ ...formData, mobile: value })}
-            required
-          >
-            {drivers && drivers.length > 0 ? (
-              drivers.map((driver) => (
-                <Option key={driver.mobile || driver._id || driver.id} value={driver.mobile}>
-                  {(driver.driverName || driver.name || driver.fullName || "Unknown Driver")} - {driver.mobile}
-                </Option>
-              ))
-            ) : (
-              <Option value="" disabled>
-                {loading ? "Loading drivers..." : "No drivers available"}
-              </Option>
-            )}
-          </Select>
-          
-          <Select
-            label="Action"
-            value={formData.action}
-            onChange={(value) => setFormData({ ...formData, action: value })}
-            required
-          >
-            <Option value="check-in">Check In</Option>
-            <Option value="check-out">Check Out</Option>
-          </Select>
-
-          <Button
-            type="submit"
-            color="blue"
-            disabled={loading || !formData.mobile}
-            className="w-full"
-          >
-            {loading ? "Processing..." : `Record ${formData.action}`}
-          </Button>
-        </form>
-      </CardBody>
-    </Card>
-  );
-};
-
 export default function DriverAttendanceTab() {
   const [attendanceData, setAttendanceData] = useState([]);
-  const [drivers, setDrivers] = useState([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
   const [filteredData, setFilteredData] = useState([]);
   const [activeFilter, setActiveFilter] = useState("all");
-  const { latitude, longitude, error: locationError, getCurrentLocation } = useLocation();
+  const [searchTerm, setSearchTerm] = useState("");
 
   // Fetch all driver attendance data
   const fetchAttendanceData = async () => {
@@ -290,58 +186,6 @@ export default function DriverAttendanceTab() {
       // Set empty data on error to prevent app crash
       setAttendanceData([]);
       setFilteredData([]);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  // Fetch drivers for manual attendance
-  const fetchDrivers = async () => {
-    try {
-      const response = await driverAPI.getAllDrivers();
-      console.log("DriverAttendanceTab: Raw driver data:", response);
-      
-      // Handle different response formats
-      let driversData = [];
-      if (Array.isArray(response)) {
-        driversData = response;
-      } else if (response?.data) {
-        driversData = Array.isArray(response.data) ? response.data : [];
-      } else if (response?.drivers) {
-        driversData = Array.isArray(response.drivers) ? response.drivers : [];
-      }
-      
-      setDrivers(driversData);
-      console.log("DriverAttendanceTab: Processed drivers:", driversData.length, "drivers");
-    } catch (err) {
-      console.error("Error fetching drivers:", err);
-      // Set empty array on error
-      setDrivers([]);
-    }
-  };
-
-  // Handle manual check-in/check-out
-  const handleAttendanceAction = async (mobile, action) => {
-    setLoading(true);
-    try {
-      // Get current location if available, otherwise use fallback coordinates
-      let lat = latitude || 12.9716; // Fallback to Bangalore coordinates
-      let lng = longitude || 77.5946;
-      
-      // If no location available, try to get it
-      if (!latitude || !longitude) {
-        getCurrentLocation();
-        // Use fallback coordinates for immediate processing
-      }
-      
-      await attendanceAPI.recordAttendance(mobile, lat, lng);
-      
-      // Refresh data
-      await fetchAttendanceData();
-      setError(null);
-    } catch (err) {
-      setError(err.message);
-      console.error(`Error recording ${action}:`, err);
     } finally {
       setLoading(false);
     }
@@ -367,21 +211,39 @@ export default function DriverAttendanceTab() {
     return { checkedIn, checkedOut, absent, total: attendanceData.length };
   };
 
+  // Filter data based on status and search term
+  const applyFilters = () => {
+    let filtered = attendanceData;
+
+    // Apply status filter
+    if (activeFilter !== "all") {
+      filtered = filtered.filter(driver => {
+        const driverStatus = attendanceUtils.getStatus(driver.attendance);
+        return driverStatus === activeFilter;
+      });
+    }
+
+    // Apply search filter
+    if (searchTerm.trim()) {
+      filtered = filtered.filter(driver => {
+        const name = (driver.driverName || "").toLowerCase();
+        const mobile = (driver.mobile || "").toLowerCase();
+        const search = searchTerm.toLowerCase();
+        return name.includes(search) || mobile.includes(search);
+      });
+    }
+
+    setFilteredData(filtered);
+  };
+
   // Filter data based on status
   const filterDataByStatus = (status) => {
     setActiveFilter(status);
-    
-    if (status === "all") {
-      setFilteredData(attendanceData);
-      return;
-    }
+  };
 
-    const filtered = attendanceData.filter(driver => {
-      const driverStatus = attendanceUtils.getStatus(driver.attendance);
-      return driverStatus === status;
-    });
-    
-    setFilteredData(filtered);
+  // Handle search input change
+  const handleSearchChange = (e) => {
+    setSearchTerm(e.target.value);
   };
 
   // Handle tile clicks
@@ -392,7 +254,6 @@ export default function DriverAttendanceTab() {
   useEffect(() => {
     console.log("DriverAttendanceTab: Component mounted, fetching data...");
     fetchAttendanceData();
-    fetchDrivers();
   }, []);
 
   // Add debug logging for data changes
@@ -400,18 +261,10 @@ export default function DriverAttendanceTab() {
     console.log("DriverAttendanceTab: Attendance data updated:", attendanceData.length, "drivers");
   }, [attendanceData]);
 
+  // Update filtered data when attendance data, filter, or search term changes
   useEffect(() => {
-    console.log("DriverAttendanceTab: Drivers data updated:", drivers.length, "drivers");
-  }, [drivers]);
-
-  // Update filtered data when attendance data changes
-  useEffect(() => {
-    if (activeFilter === "all") {
-      setFilteredData(attendanceData);
-    } else {
-      filterDataByStatus(activeFilter);
-    }
-  }, [attendanceData]);
+    applyFilters();
+  }, [attendanceData, activeFilter, searchTerm]);
 
   const stats = calculateStats();
 
@@ -471,20 +324,6 @@ export default function DriverAttendanceTab() {
 
   return (
     <div className="w-full max-w-7xl mx-auto space-y-6">
-      {/* Location Warning */}
-      {locationError && (
-        <Card className="border-l-4 border-amber-500">
-          <CardBody className="p-4">
-            <Typography variant="small" color="amber" className="font-medium">
-              Location Access: {locationError}
-            </Typography>
-            <Typography variant="small" color="gray" className="mt-1">
-              Using default coordinates for attendance tracking. For accurate location tracking, please allow location access.
-            </Typography>
-          </CardBody>
-        </Card>
-      )}
-
       {/* Statistics Cards */}
       {renderStats()}
 
@@ -507,33 +346,49 @@ export default function DriverAttendanceTab() {
         </div>
       )}
 
-      {/* Main Content Grid */}
-      <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
-        {/* Manual Attendance Form */}
-        <div className="lg:col-span-1">
-          <ManualAttendanceForm
-            drivers={drivers}
-            onSubmit={handleAttendanceAction}
-            loading={loading}
-          />
-        </div>
-
+      {/* Main Content */}
+      <div className="w-full">
         {/* Attendance Table */}
-        <div className="lg:col-span-3">
-          <Card>
-            <CardBody>
-              <Typography variant="h6" className="mb-4">
+        <Card>
+          <CardBody>
+            <div className="flex justify-between items-center mb-4">
+              <Typography variant="h6">
                 Driver Attendance
               </Typography>
-              <AttendanceTable
-                data={filteredData}
-                loading={loading}
-                onCheckIn={(mobile) => handleAttendanceAction(mobile, "check-in")}
-                onCheckOut={(mobile) => handleAttendanceAction(mobile, "check-out")}
-              />
-            </CardBody>
-          </Card>
-        </div>
+              <div className="w-80">
+                <Typography variant="small" color="gray" className="mb-1 font-medium">
+                  Search Drivers
+                </Typography>
+                <div className="relative">
+                  <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                    <MagnifyingGlassIcon className="h-5 w-5 text-gray-400" />
+                  </div>
+                  <Input
+                    placeholder="🔍 Search drivers by name or mobile number..."
+                    value={searchTerm}
+                    onChange={handleSearchChange}
+                    className="!border-t-blue-gray-200 focus:!border-t-blue-500 !pl-10 !pr-10"
+                    containerProps={{
+                      className: "min-w-0",
+                    }}
+                  />
+                  {searchTerm && (
+                    <button
+                      onClick={() => setSearchTerm("")}
+                      className="absolute inset-y-0 right-0 pr-3 flex items-center"
+                    >
+                      <XMarkIcon className="h-5 w-5 text-gray-400 hover:text-gray-600" />
+                    </button>
+                  )}
+                </div>
+              </div>
+            </div>
+            <AttendanceTable
+              data={filteredData}
+              loading={loading}
+            />
+          </CardBody>
+        </Card>
       </div>
     </div>
   );

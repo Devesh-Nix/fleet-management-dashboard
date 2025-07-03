@@ -73,7 +73,7 @@ export default function Administration() {
               <Tab value="vehicle">Vehicle</Tab>
               {/* <Tab value="user">User</Tab> */}
               <Tab value="vehicle-document">Vehicle Document</Tab>
-              <Tab value="driver-sim-tracking">Sim Tracking</Tab>
+              <Tab value="driver-sim-tracking">Drivers</Tab>
               <Tab value="driver-attendance">Driver Attendance</Tab>
               <Tab value="driver-document">Driver Document</Tab>
               <Tab value="expense">Expense</Tab>
