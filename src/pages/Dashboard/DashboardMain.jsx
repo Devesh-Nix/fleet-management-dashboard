@@ -12,6 +12,7 @@ import {
 import { MagnifyingGlassIcon } from "@heroicons/react/24/outline";
 import KpiCard from "./KpiCard";
 import MapView from "./MapView";
+import VehicleHistoryModal from "../../components/VehicleHistoryModal";
 
 export default function DashboardMain() {
   const [vehicles, setVehicles] = useState([]);
@@ -22,21 +23,91 @@ export default function DashboardMain() {
   const [searchTerm, setSearchTerm] = useState("");
   const [activeTab, setActiveTab] = useState("vehicles");
   const [activeFilter, setActiveFilter] = useState("all");
+  const [showAll, setShowAll] = useState(false);
   const mapRef = useRef(null);
   const vehicleMarkersRef = useRef(new Map());
   const driverMarkersRef = useRef(new Map());
-
-  // Fetch vehicle data
+  
+  // Vehicle history state
+  const [historyModalOpen, setHistoryModalOpen] = useState(false);
+  const [selectedVehicleForHistory, setSelectedVehicleForHistory] = useState(null);
+  const [vehicleHistoryData, setVehicleHistoryData] = useState(null);
+  const [isHistoryDisplayed, setIsHistoryDisplayed] = useState(false);
+  // Fetch vehicle data with driver assignments
   useEffect(() => {
     async function fetchVehicles() {
       try {
-        const response = await fetch("https://api.veyza.in/veyza-api/v0/get-live-location", {
+        // First get live location data
+        const liveLocationResponse = await fetch("https://api.veyza.in/veyza-api/v0/get-live-location", {
           headers: { "Content-Type": "application/json" },
         });
-        if (!response.ok) throw new Error("Failed to fetch vehicle data");
-        const data = await response.json();
-        // Limit to first 5 vehicles
-        setVehicles(data.slice(0, 5));
+        if (!liveLocationResponse.ok) throw new Error("Failed to fetch vehicle data");
+        const liveLocationData = await liveLocationResponse.json();
+        
+        // Get vehicle driver assignments
+        const token = localStorage.getItem("authToken");
+        let driverAssignments = {};
+          if (token) {
+          try {
+            const assignmentsResponse = await fetch("https://api.veyza.in/veyza-api/v0/vehicle-driver-assignments", {
+              headers: {
+                "Content-Type": "application/json",
+                "Authorization": `Bearer ${token}`,
+              },
+              credentials: "include",
+            });
+            
+            if (assignmentsResponse.ok) {
+              const assignmentsData = await assignmentsResponse.json();
+              console.log('Driver assignments response:', assignmentsData);
+              const assignments = assignmentsData.assignments || [];
+                // Create a map of vehicle number to driver info
+              assignments.forEach(assignment => {
+                // Handle different assignment data structures
+                let vehicleNumber = null;
+                let driverInfo = null;
+                
+                // Extract vehicle number (always from populated vehicleId)
+                if (assignment.vehicleId && typeof assignment.vehicleId === 'object') {
+                  vehicleNumber = assignment.vehicleId.vehicleNumber;
+                } else {
+                  console.warn('Assignment missing populated vehicleId:', assignment);
+                  return; // Skip this assignment
+                }
+                
+                // Extract driver info (always from populated driverId)
+                if (assignment.driverId && typeof assignment.driverId === 'object') {
+                  driverInfo = {
+                    driverName: assignment.driverId.driverName,
+                    driverContact: assignment.driverId.mobile,
+                    assignedAt: assignment.assignedAt
+                  };
+                } else {
+                  console.warn('Assignment missing populated driverId:', assignment);
+                  return; // Skip this assignment
+                }
+                
+                // Only add if we have both vehicle number and driver info, and assignment is active
+                if (vehicleNumber && driverInfo && assignment.isActive !== false) {
+                  driverAssignments[vehicleNumber] = driverInfo;
+                }
+              });
+              console.log('Driver assignments mapped:', driverAssignments);
+            } else {
+              console.error('Failed to fetch driver assignments:', assignmentsResponse.status, assignmentsResponse.statusText);
+            }
+          } catch (assignmentError) {
+            console.warn("Could not fetch driver assignments:", assignmentError);
+          }
+        }
+        
+        // Combine live location data with driver assignments
+        const vehiclesWithDrivers = liveLocationData.slice(0, 5).map(vehicle => ({
+          ...vehicle,
+          assignedDriver: driverAssignments[vehicle.vehicleNumber] || null
+        }));
+        
+        setVehicles(vehiclesWithDrivers);
       } catch (err) {
         setError(err.message);
       } finally {
@@ -66,13 +137,40 @@ export default function DashboardMain() {
     fetchDrivers();
   }, []);
 
-  // Derived counts (based on first 5 vehicles only)
-  const allCount = vehicles.length;
+  // Reset filter when switching tabs
+  useEffect(() => {
+    setActiveFilter("all");
+  }, [activeTab]);
+
+  // Vehicle counts (based on first 5 vehicles only)
+  const allVehiclesCount = vehicles.length;
   const runningCount = vehicles.filter((veh) => veh.status?.trim().toLowerCase() === "running").length;
   const stoppedCount = vehicles.filter((veh) => veh.status?.trim().toLowerCase() === "parked").length;
   const idleCount = vehicles.filter((veh) => veh.status?.trim().toLowerCase() === "idle").length;
   const disconnectedCount = vehicles.filter((veh) =>
     veh.status?.toLowerCase().includes("no data since")
+  ).length;
+
+  // Driver counts
+  const totalDriversCount = drivers.length;
+  const onlineDriversCount = drivers.filter((driver) => {
+    // A driver is online if they have recent location data (within last 15 minutes)
+    if (!driver.lastKnownLocation?.timestamp) return false;
+    const lastUpdate = new Date(driver.lastKnownLocation.timestamp);
+    const fifteenMinutesAgo = new Date(Date.now() - 15 * 60 * 1000);
+    return lastUpdate > fifteenMinutesAgo;
+  }).length;
+  const offlineDriversCount = totalDriversCount - onlineDriversCount;
+
+  // --- Add SIM and GPS counts ---
+  // SIM: dummy count (e.g. 42)
+  const simCount = 0;
+  // GPS: count of drivers with valid live location (latitude & longitude present)
+  const gpsCount = drivers.filter(
+    (driver) =>
+      driver.lastKnownLocation &&
+      driver.lastKnownLocation.latitude &&
+      driver.lastKnownLocation.longitude
   ).length;
 
   // Filter vehicles based on status and search term
@@ -104,10 +202,47 @@ export default function DashboardMain() {
     );
   };
 
+  // Filter drivers based on status and search term
+  const getFilteredDrivers = () => {
+    let filtered = drivers;
+    
+    // Apply status filter
+    if (activeFilter !== "all") {
+      filtered = drivers.filter((driver) => {
+        if (activeFilter === "gps") {
+          // GPS filter: driver has valid lat/lng
+          return (
+            driver.lastKnownLocation &&
+            driver.lastKnownLocation.latitude &&
+            driver.lastKnownLocation.longitude
+          );
+        }
+        if (!driver.lastKnownLocation?.timestamp) {
+          return activeFilter === "offline";
+        }
+        const lastUpdate = new Date(driver.lastKnownLocation.timestamp);
+        const fifteenMinutesAgo = new Date(Date.now() - 15 * 60 * 1000);
+        const isOnline = lastUpdate > fifteenMinutesAgo;
+        
+        switch (activeFilter) {
+          case "online":
+            return isOnline;
+          case "offline":
+            return !isOnline;
+          default:
+            return true;
+        }
+      });
+    }
+    
+    // Apply search filter
+    return filtered.filter((driver) =>
+      driver.driverName?.toLowerCase().includes(searchTerm.toLowerCase())
+    );
+  };
+
   const filteredVehicles = getFilteredVehicles();
-  const filteredDrivers = drivers.filter((driver) =>
-    driver.driverName?.toLowerCase().includes(searchTerm.toLowerCase())
-  );
+  const filteredDrivers = getFilteredDrivers();
 
   // Handle KPI card clicks
   const handleKpiClick = (filterType) => {
@@ -160,65 +295,193 @@ export default function DashboardMain() {
     driverMarkersRef.current = markers;
   };
 
+  // Vehicle history handlers
+  const handleShowVehicleHistory = (vehicleNumber = null) => {
+    setSelectedVehicleForHistory(vehicleNumber);
+    setHistoryModalOpen(true);
+  };
+
+  const handleHistoryModalClose = () => {
+    setHistoryModalOpen(false);
+    setSelectedVehicleForHistory(null);
+    setVehicleHistoryData(null);
+  };
+
+  const handleShowHistoryOnMap = (historyData) => {
+    setVehicleHistoryData(historyData);
+    setHistoryModalOpen(false);
+  };
+
+  const handleClearHistory = () => {
+    setVehicleHistoryData(null);
+  };
+
+  const handleHistoryDisplayed = (displayed) => {
+    setIsHistoryDisplayed(displayed);
+  };
+
   return (
     <div className="flex flex-col h-screen">
       {/* TOP: KPI Indicators */}
       <div className="p-2">
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4 mb-4">
-          <KpiCard 
-            title="All Vehicles" 
-            value={allCount.toString()} 
-            percentage={0} 
-            onClick={() => handleKpiClick("all")}
-            isActive={activeFilter === "all"}
-          />
-          <KpiCard 
-            title="Running" 
-            value={runningCount.toString()} 
-            percentage={0} 
-            onClick={() => handleKpiClick("running")}
-            isActive={activeFilter === "running"}
-          />
-          <KpiCard 
-            title="Stopped" 
-            value={stoppedCount.toString()} 
-            percentage={0} 
-            onClick={() => handleKpiClick("stopped")}
-            isActive={activeFilter === "stopped"}
-          />
-          <KpiCard 
-            title="Idle" 
-            value={idleCount.toString()} 
-            percentage={0} 
-            onClick={() => handleKpiClick("idle")}
-            isActive={activeFilter === "idle"}
-          />
-          <KpiCard 
-            title="Disconnected" 
-            value={disconnectedCount.toString()} 
-            percentage={0} 
-            onClick={() => handleKpiClick("disconnected")}
-            isActive={activeFilter === "disconnected"}
-          />
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 mb-4 max-w-6xl mx-auto">
+          {activeTab === "vehicles" ? (
+            // Vehicle KPIs
+            <>
+              <KpiCard 
+                title="All Vehicles" 
+                value={allVehiclesCount.toString()} 
+                percentage={0} 
+                onClick={() => handleKpiClick("all")}
+                isActive={activeFilter === "all"}
+                size="small"
+                color="default"
+              />
+              <KpiCard 
+                title="Running" 
+                value={runningCount.toString()} 
+                percentage={0} 
+                onClick={() => handleKpiClick("running")}
+                isActive={activeFilter === "running"}
+                size="small"
+                color="green"
+              />
+              <KpiCard 
+                title="Stopped" 
+                value={stoppedCount.toString()} 
+                percentage={0} 
+                onClick={() => handleKpiClick("stopped")}
+                isActive={activeFilter === "stopped"}
+                size="small"
+                color="red"
+              />
+              <KpiCard 
+                title="Idle" 
+                value={idleCount.toString()} 
+                percentage={0} 
+                onClick={() => handleKpiClick("idle")}
+                isActive={activeFilter === "idle"}
+                size="small"
+                color="orange"
+              />
+              <KpiCard 
+                title="Disconnected" 
+                value={disconnectedCount.toString()} 
+                percentage={0} 
+                onClick={() => handleKpiClick("disconnected")}
+                isActive={activeFilter === "disconnected"}
+                size="small"
+                color="purple"
+              />
+            </>
+          ) : (
+            // Driver KPIs - now with SIM & GPS
+            <>
+              <div className="col-span-2 sm:col-span-1 lg:col-span-1">
+                <KpiCard 
+                  title="Total Drivers" 
+                  value={totalDriversCount.toString()} 
+                  percentage={0} 
+                  onClick={() => handleKpiClick("all")}
+                  isActive={activeFilter === "all"}
+                  size="small"
+                  color="default"
+                />
+              </div>
+              <KpiCard 
+                title="Online" 
+                value={onlineDriversCount.toString()} 
+                percentage={0} 
+                onClick={() => handleKpiClick("online")}
+                isActive={activeFilter === "online"}
+                size="small"
+                color="green"
+              />
+              <div className="col-span-2 sm:col-span-1 lg:col-span-1">
+                <KpiCard 
+                  title="Offline" 
+                  value={offlineDriversCount.toString()} 
+                  percentage={0} 
+                  onClick={() => handleKpiClick("offline")}
+                  isActive={activeFilter === "offline"}
+                  size="small"
+                  color="red"
+                />
+              </div>
+              {/* SIM KPI Card (dummy) */}
+              <KpiCard
+                title="SIM"
+                value={simCount.toString()}
+                percentage={0}
+                size="small"
+                color="orange"
+                // No filter for SIM
+              />
+              {/* GPS KPI Card (functional, now clickable) */}
+              <KpiCard
+                title="APP"
+                value={gpsCount.toString()}
+                percentage={0}
+                onClick={() => handleKpiClick("gps")}
+                isActive={activeFilter === "gps"}
+                size="small"
+                color="purple"
+              />
+              {/* Empty divs for spacing on larger screens */}
+              <div className="hidden lg:block"></div>
+              <div className="hidden lg:block"></div>
+            </>
+          )}
         </div>
-      </div>
-
-      {/* List and Map Section */}
-      <div className="flex flex-1">
+      </div>      {/* List and Map Section */}
+      <div className="flex flex-1" style={{ height: 'calc(100vh - 200px)' }}>
         {/* Left List Panel */}
-        <div className="w-full md:w-1/4 border-r p-4 overflow-y-auto bg-white">
-          {/* Tabs */}
-          <div className="mb-4">
-            <Tabs value={activeTab}>
-              <TabsHeader>
-                <Tab value="vehicles" onClick={() => setActiveTab("vehicles")}>Vehicles</Tab>
-                <Tab value="drivers" onClick={() => setActiveTab("drivers")}>Drivers</Tab>
-              </TabsHeader>
-            </Tabs>
+        <div className="w-full md:w-1/4 border-r bg-white flex flex-col h-full">
+          {/* Show All Button and Tabs in one line */}
+          <div className="p-4 border-b bg-white">
+            <div className="flex items-center gap-2">
+              {/* Show All Button */}
+              <Button
+                size="sm"
+                variant={showAll ? "filled" : "text"}
+                color={showAll ? "blue" : "gray"}
+                onClick={() => setShowAll(!showAll)}
+                className="px-3 py-2 text-xs whitespace-nowrap border-0 shadow-none"
+              >
+                🌍 Show All
+              </Button>
+              
+              {/* Tabs */}
+              <div className="flex-1">
+                <Tabs value={activeTab}>
+                  <TabsHeader
+                    indicatorProps={{
+                      className: "bg-transparent p-0",
+                    }}
+                    
+                  >
+                    <Tab 
+                      value="vehicles" 
+                      onClick={() => setActiveTab("vehicles")}
+                      className="text-xs px-3 py-2"
+                    >
+                      Vehicles
+                    </Tab>
+                    <Tab 
+                      value="drivers" 
+                      onClick={() => setActiveTab("drivers")}
+                      className="text-xs px-3 py-2"
+                    >
+                      Drivers
+                    </Tab>
+                  </TabsHeader>
+                </Tabs>
+              </div>
+            </div>
           </div>
 
           {/* Search Bar */}
-          <div className="mb-4">
+          <div className="p-4 border-b bg-white">
             <Input
               label={`Search ${activeTab === "vehicles" ? "Vehicles" : "Drivers"}`}
               icon={<MagnifyingGlassIcon className="w-5 h-5 text-blue-gray-500" />}
@@ -228,99 +491,200 @@ export default function DashboardMain() {
           </div>
 
           {/* List Heading with filter info */}
-          <div className="flex justify-between items-center mb-2">
-            <Typography variant="h6">
-              {activeTab === "vehicles" ? "Vehicles" : "Drivers"}
-            </Typography>
-            {activeFilter !== "all" && (
-              <Typography variant="small" className="text-blue-500 capitalize">
-                {activeFilter} ({filteredVehicles.length})
+          <div className="p-4 border-b bg-white">
+            <div className="flex justify-between items-center">
+              <Typography variant="h6">
+                {activeTab === "vehicles" ? "Vehicles" : "Drivers"}
               </Typography>
-            )}
+              {activeFilter !== "all" && (
+                <Typography variant="small" className="text-blue-500 capitalize">
+                  {activeFilter} ({activeTab === "vehicles" ? filteredVehicles.length : filteredDrivers.length})
+                </Typography>
+              )}
+            </div>
           </div>
 
-          {/* Conditionally Render List */}
-          {activeTab === "vehicles" ? (
-            loadingVehicles ? (
-              <Typography>Loading...</Typography>
-            ) : error ? (
-              <Typography color="red">{error}</Typography>
-            ) : filteredVehicles.length === 0 ? (
-              <Typography>No Vehicles</Typography>
+          {/* Scrollable Content Area */}
+          <div className="flex-1 overflow-y-auto p-4">
+            {/* Conditionally Render List */}
+            {activeTab === "vehicles" ? (
+              loadingVehicles ? (
+                <Typography>Loading...</Typography>
+              ) : error ? (
+                <Typography color="red">{error}</Typography>
+              ) : filteredVehicles.length === 0 ? (
+                <Typography>No Vehicles</Typography>
+              ) : (
+                <div className="space-y-2">
+                  {filteredVehicles.map((veh) => (
+                    <Card 
+                      key={veh._id} 
+                      className="shadow-sm hover:shadow-md cursor-pointer"
+                      onClick={() => handleVehicleClick(veh)}
+                    >
+                      <CardBody className="p-3">
+                        <div className="flex justify-between items-start mb-2">
+                          <Typography className="font-semibold">{veh.vehicleNumber}</Typography>
+                          {(() => {
+                            const status = veh.status?.trim().toLowerCase();
+                            // Only show badge for active statuses
+                            if (status === "running") {
+                              return (
+                                <span className="px-2 py-1 rounded-full text-xs font-medium bg-green-100 text-green-800">
+                                  Running
+                                </span>
+                              );
+                            }
+                            if (status === "parked") {
+                              return (
+                                <span className="px-2 py-1 rounded-full text-xs font-medium bg-red-100 text-red-800">
+                                  Stopped
+                                </span>
+                              );
+                            }
+                            if (status === "idle") {
+                              return (
+                                <span className="px-2 py-1 rounded-full text-xs font-medium bg-yellow-100 text-yellow-800">
+                                  Idle
+                                </span>
+                              );
+                            }
+                            return null; // No badge for disconnected/unknown
+                          })()}
+                        </div>
+                        
+                        {(() => {
+                          const status = veh.status?.trim().toLowerCase();
+                          // Show as normal text for disconnected/unknown statuses
+                          if (status?.includes("no data since") || !status || status === "unknown") {
+                            return (
+                              <Typography variant="small" className="text-gray-600 mb-2">
+                                {veh.status || "Unknown status"}
+                              </Typography>
+                            );
+                          }
+                          return null;                        })()}
+                        
+                        {/* Driver Information */}
+                        <div className="mb-2">
+                          {veh.assignedDriver ? (
+                            <div className="bg-blue-50 p-2 rounded-md">
+                              <Typography variant="small" className="text-blue-800 font-medium">
+                                Driver: {veh.assignedDriver.driverName}
+                              </Typography>
+                              <Typography variant="small" className="text-blue-600">
+                                📞 {veh.assignedDriver.driverContact}
+                              </Typography>
+                            </div>
+                          ) : (
+                            <div className="bg-gray-50 p-2 rounded-md">
+                              <Typography variant="small" className="text-gray-500 italic">
+                                Driver Not Assigned
+                              </Typography>
+                            </div>
+                          )}
+                        </div>
+                        
+                        <Typography variant="small" className="text-gray-500 mb-2">
+                          {veh.location || "No location data"}
+                        </Typography>
+                        <Typography variant="small" className="text-gray-400 mb-3">
+                          Last Updated: {new Date(veh.lastPacketReceivedAt).toLocaleString()}
+                        </Typography>
+                        
+                        {/* Action Buttons */}
+                        <div className="flex gap-2 mt-2">
+                          <Button
+                            size="sm"
+                            variant="outlined"
+                            color="purple"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              handleShowVehicleHistory(veh.vehicleNumber);
+                            }}
+                            className="px-3 py-1 text-xs"
+                          >
+                            📍 History
+                          </Button>
+                        </div>
+                      </CardBody>
+                    </Card>
+                  ))}
+                </div>
+              )
             ) : (
-              <div className="space-y-2">
-                {filteredVehicles.map((veh) => (
-                  <Card 
-                    key={veh._id} 
-                    className="shadow-sm hover:shadow-md cursor-pointer"
-                    onClick={() => handleVehicleClick(veh)}
-                  >
-                    <CardBody className="p-3">
-                      <Typography className="font-semibold">{veh.vehicleNumber}</Typography>
-                      <Typography variant="small" className="text-gray-600">
-                        {veh.status || "Unknown status"}
-                      </Typography>
-                      <Typography variant="small" className="text-gray-500">
-                        {veh.location || "No location data"}
-                      </Typography>
-                      <Typography variant="small" className="text-gray-400">
-                        Last Updated: {new Date(veh.lastPacketReceivedAt).toLocaleString()}
-                      </Typography>
-                    </CardBody>
-                  </Card>
-                ))}
-              </div>
-            )
-          ) : (
-            loadingDrivers ? (
-              <Typography>Loading...</Typography>
-            ) : error ? (
-              <Typography color="red">{error}</Typography>
-            ) : filteredDrivers.length === 0 ? (
-              <Typography>No Drivers</Typography>
-            ) : (
-              <div className="space-y-2">
-                {filteredDrivers.map((driver) => (
-                  <Card 
-                    key={driver._id} 
-                    className="shadow-sm hover:shadow-md cursor-pointer"
-                    onClick={() => handleDriverClick(driver)}
-                  >
-                    <CardBody className="p-3">
-                      <Typography className="font-semibold">{driver.driverName}</Typography>
-                      <Typography variant="small" className="text-gray-600">
-                        {driver.mobile}
-                      </Typography>
-                      {driver.lastKnownLocation && (
-                        <>
-                          <Typography variant="small" className="text-gray-500">
-                            Lat: {driver.lastKnownLocation.latitude}, Lng: {driver.lastKnownLocation.longitude}
+              loadingDrivers ? (
+                <Typography>Loading...</Typography>
+              ) : error ? (
+                <Typography color="red">{error}</Typography>
+              ) : filteredDrivers.length === 0 ? (
+                <Typography>No Drivers</Typography>
+              ) : (
+                <div className="space-y-2">
+                  {filteredDrivers.map((driver) => {
+                    const isOnline = driver.lastKnownLocation?.timestamp 
+                      ? new Date(driver.lastKnownLocation.timestamp) > new Date(Date.now() - 15 * 60 * 1000)
+                      : false;
+                    
+                    return (
+                      <Card 
+                        key={driver._id} 
+                        className="shadow-sm hover:shadow-md cursor-pointer"
+                        onClick={() => handleDriverClick(driver)}
+                      >
+                        <CardBody className="p-3">
+                          <div className="flex justify-between items-start">
+                            <Typography className="font-semibold">{driver.driverName}</Typography>
+                            <span className={`px-2 py-1 rounded-full text-xs ${
+                              isOnline ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'
+                            }`}>
+                              {isOnline ? 'Online' : 'Offline'}
+                            </span>
+                          </div>
+                          <Typography variant="small" className="text-gray-600">
+                            {driver.mobile}
                           </Typography>
-                          <Typography variant="small" className="text-gray-400">
-                            Last Updated: {new Date(driver.lastKnownLocation.timestamp).toLocaleString()}
-                          </Typography>
-                        </>
-                      )}
-                    </CardBody>
-                  </Card>
-                ))}
-              </div>
-            )
-          )}
-        </div>
-
-        {/* Right Map Panel */}
-        <div className="flex-1 relative">
+                          {driver.lastKnownLocation && (
+                            <>
+                              <Typography variant="small" className="text-gray-500">
+                                Lat: {driver.lastKnownLocation.latitude}, Lng: {driver.lastKnownLocation.longitude}
+                              </Typography>
+                              <Typography variant="small" className="text-gray-400">
+                                Last Updated: {new Date(driver.lastKnownLocation.timestamp).toLocaleString()}
+                              </Typography>
+                            </>
+                          )}
+                        </CardBody>
+                      </Card>
+                    );
+                  })}
+                </div>
+              )
+            )}
+          </div>
+        </div>        {/* Right Map Panel */}
+        <div className="flex-1 relative h-full">
           <MapView 
             vehicles={filteredVehicles} 
             drivers={drivers.slice(0, 5)} 
             mapRef={mapRef} 
             activeTab={activeTab}
+            showAll={showAll}
             onVehicleMarkerReady={handleVehicleMarkersReady}
             onDriverMarkerReady={handleDriverMarkersReady}
+            historyData={vehicleHistoryData}
+            onHistoryDisplayed={handleHistoryDisplayed}
           />
         </div>
       </div>
+
+      {/* Vehicle History Modal */}
+      <VehicleHistoryModal
+        open={historyModalOpen}
+        onClose={handleHistoryModalClose}
+        onShowHistory={handleShowHistoryOnMap}
+        selectedVehicle={selectedVehicleForHistory}
+      />
     </div>
   );
 }

@@ -103,36 +103,46 @@ export default function DashboardMain() {
       </div>
 
       {/* KPI Indicators */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4 mb-4">
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 mb-6 max-w-6xl mx-auto">
         <KpiCard
           title="All Vehicles"
           value="153"
           percentage={5}
           comparisonLabel="last month: 145"
+          size="small"
+          color="default"
         />
         <KpiCard
           title="Running"
           value="85"
           percentage={3}
           comparisonLabel="last month: 82"
+          size="small"
+          color="green"
         />
         <KpiCard
           title="Stopped"
           value="50"
           percentage={-2}
           comparisonLabel="last month: 51"
+          size="small"
+          color="red"
         />
         <KpiCard
           title="Idle"
           value="18"
           percentage={-2}
           comparisonLabel="last month: 51"
+          size="small"
+          color="orange"
         />
         <KpiCard
           title="Disconnected"
           value="9"
           percentage={-1}
           comparisonLabel="last month: 19"
+          size="small"
+          color="purple"
         />
       </div>
 

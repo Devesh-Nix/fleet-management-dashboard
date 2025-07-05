@@ -22,10 +22,10 @@ function PlaceholderTable({ title }) {
       <Typography variant="h6" className="mb-2">
         {title}
       </Typography>
-      <div className="overflow-x-auto">
+      <div className="overflow-x-auto max-h-96 overflow-y-auto">
         <table className="w-full min-w-max table-auto text-left">
-          <thead>
-            <tr className="bg-blue-gray-50">
+          <thead className="sticky top-0 bg-blue-gray-50 z-10">
+            <tr>
               <th className="p-3">VEHICLE NO.</th>
               <th className="p-3">DRIVER NAME</th>
               <th className="p-3">DETAIL</th>
@@ -65,6 +65,10 @@ export default function FleetOperations() {
           <Tabs value={activeTab} onChange={(val) => setActiveTab(val)}>
             <TabsHeader
               className="flex-nowrap overflow-x-auto whitespace-nowrap scrollbar-hide bg-blue-gray-50 p-4"
+              indicatorProps={{
+                // Changed to gradient
+                className: "bg-gradient-to-r from-[#b39ddb] to-[#7e57c2]",
+              }}
             >
               <Tab value="geofences">Geofences</Tab>
               
@@ -79,8 +83,6 @@ export default function FleetOperations() {
               <Tab value="toll">Toll Tax</Tab>
 
             </TabsHeader>
-
-
             <TabsBody>
               {/* Fleet Ops Tabs */}
               <TabPanel value="geofences">
@@ -154,3 +156,4 @@ export default function FleetOperations() {
     </div>
   );
 }
+

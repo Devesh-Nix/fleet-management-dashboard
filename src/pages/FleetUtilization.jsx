@@ -75,10 +75,10 @@ function SummaryTable({ summaryData = [] }) {
 
 function MainTable({ mainData = [] }) {
   return (
-    <div className="overflow-x-auto">
+    <div className="overflow-x-auto max-h-96 overflow-y-auto">
       <table className="w-full table-auto text-left border-collapse">
-        <thead>
-          <tr className="bg-blue-gray-50">
+        <thead className="sticky top-0 bg-blue-gray-50 z-10">
+          <tr>
             <th className="p-3 text-sm font-bold uppercase">Vehicle No</th>
             <th className="p-3 text-sm font-bold uppercase">Unscheduled Stops</th>
             <th className="p-3 text-sm font-bold uppercase">Time Duration</th>
@@ -218,7 +218,12 @@ export default function FleetPerformanceTabs() {
       <Card className="rounded-xl shadow-sm mb-6">
         <CardBody>
           <Tabs value={activeTab} onChange={setActiveTab}>
-            <TabsHeader>
+            <TabsHeader
+              indicatorProps={{
+                className:
+                  "bg-gradient-to-r from-[#b39ddb] to-[#7e57c2]",
+              }}
+            >
               {tabsData.map((tab) => (
                 <Tab key={tab.value} value={tab.value}>
                   {tab.label}
@@ -247,3 +252,4 @@ export default function FleetPerformanceTabs() {
     </div>
   );
 }
+
