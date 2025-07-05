@@ -195,13 +195,13 @@ const ExpenseTable = ({
                   </td>
                     <td className="px-4 py-3">
                     <Typography variant="small" className="font-medium whitespace-nowrap">
-                      {expense.vehicleNumber || '-'}
+                      {expense.vehicle?.vehicleNumber || expense.vehicleNumber || '-'}
                     </Typography>
                   </td>
                   
                   <td className="px-4 py-3">
                     <Typography variant="small" className="whitespace-nowrap">
-                      {expense.driverName || '-'}
+                      {expense.driver?.driverName || expense.driverName || '-'}
                     </Typography>
                   </td>                  <td className="px-4 py-3">
                     <Typography variant="small" className="whitespace-nowrap">
