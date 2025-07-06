@@ -243,3 +243,29 @@ export const setStatusFilter = (currentFilters, statusValue) => {
   }
   return { ...currentFilters, status: statusValue };
 };
+
+// Helper functions for displaying expense data
+export const getVehicleNumber = (expense) => {
+  // Handle different data structures
+  if (expense.vehicleNumber) return expense.vehicleNumber;
+  if (expense.vehicleData?.vehicleNumber) return expense.vehicleData.vehicleNumber;
+  if (expense.vehicle?.vehicleNumber) return expense.vehicle.vehicleNumber;
+  return '-';
+};
+
+export const getDriverName = (expense) => {
+  // Handle different data structures
+  if (expense.driverName) return expense.driverName;
+  if (expense.driverData?.driverName) return expense.driverData.driverName;
+  if (expense.driver?.driverName) return expense.driver.driverName;
+  return '-';
+};
+
+export const getDriverMobile = (expense) => {
+  // Handle different data structures
+  if (expense.driverMobile) return expense.driverMobile;
+  if (expense.driverData?.mobile) return expense.driverData.mobile;
+  if (expense.driver?.mobile) return expense.driver.mobile;
+  return '-';
+};
+

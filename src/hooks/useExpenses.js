@@ -30,15 +30,24 @@ export const useExpenses = (initialFilters = {}) => {
         ...filters,
       };
       
+      console.log('useExpenses: Fetching with params:', queryParams);
+      
       const response = await expenseAPI.getExpenses(queryParams);
       
+      console.log('useExpenses: API response:', response);
+      
       if (response.success) {
-        setExpenses(response.data.expenses || []);
+        const expenses = response.data.expenses || [];
+        console.log('useExpenses: Setting expenses:', expenses.length, 'items');
+        setExpenses(expenses);
         setPagination(prev => ({
           ...prev,
           totalPages: response.data.pagination?.totalPages || 1,
           currentPage: response.data.pagination?.currentPage || 1,
         }));
+      } else {
+        console.error('useExpenses: API returned non-success response:', response);
+        setExpenses([]);
       }
     } catch (err) {
       setError(err.message || 'Failed to fetch expenses');
@@ -52,9 +61,21 @@ export const useExpenses = (initialFilters = {}) => {
   // Fetch expense statistics
   const fetchStats = useCallback(async () => {
     try {
+      console.log('useExpenses: Fetching stats with filters:', filters);
       const response = await expenseAPI.getExpenseStats(filters);
+      console.log('useExpenses: Stats response:', response);
+      
       if (response.success) {
         setStats(response.data);
+      } else {
+        console.error('useExpenses: Stats API returned non-success response:', response);
+        setStats({
+          total: 0,
+          pending: 0,
+          approved: 0,
+          rejected: 0,
+          partially_approved: 0,
+        });
       }
     } catch (err) {
       console.error('Error fetching stats:', err);
