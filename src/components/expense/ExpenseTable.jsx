@@ -14,6 +14,8 @@ import {
   formatDateTime,
   getExpenseTypeLabel,
   calculateSavings,
+  getVehicleNumber,
+  getDriverName,
   EXPENSE_STATUS 
 } from '../../utils/expenseUtils';
 
@@ -195,13 +197,13 @@ const ExpenseTable = ({
                   </td>
                     <td className="px-4 py-3">
                     <Typography variant="small" className="font-medium whitespace-nowrap">
-                      {expense.vehicle?.vehicleNumber || expense.vehicleNumber || '-'}
+                      {getVehicleNumber(expense)}
                     </Typography>
                   </td>
                   
                   <td className="px-4 py-3">
                     <Typography variant="small" className="whitespace-nowrap">
-                      {expense.driver?.driverName || expense.driverName || '-'}
+                      {getDriverName(expense)}
                     </Typography>
                   </td>                  <td className="px-4 py-3">
                     <Typography variant="small" className="whitespace-nowrap">
