@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from "react";
 import { Button, Typography } from "@material-tailwind/react";
 import ReactDOM from "react-dom";
 import AddDriverModal from "../../components/AddDriverModal";
+import BulkUploadDriverModal from "../../components/BulkUploadDriverModal";
 
 // --- SmartTrail API configuration (Now using fetch) ---
 const SMARTTRAIL_BASE_URL = 'https://smarttrail.telenity.com/trail-rest';
@@ -184,6 +185,7 @@ export default function DriverTab() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [showModal, setShowModal] = useState(false);
+  const [showBulkModal, setShowBulkModal] = useState(false);
   const [selectedDriver, setSelectedDriver] = useState(null);
   const [showFlyout, setShowFlyout] = useState(false);
   const [currentUserId, setCurrentUserId] = useState(null);
@@ -297,54 +299,71 @@ export default function DriverTab() {
   };
 
 
-  useEffect(() => {
-    async function fetchDrivers() {
-      try {
-        const response = await fetch("https://api.veyza.in/veyza-api/v0/drivers", {
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: userAuthToken ? `Bearer ${userAuthToken}` : "",
-          },
-        });
-        if (!response.ok) throw new Error("Failed to fetch drivers");
-        const data = await response.json();
-        const driversData = Array.isArray(data) ? data : data.data || [];
-        // Fetch all statuses synchronously for each driver
-        const driversWithStatuses = await Promise.all(
-          driversData.map(async driver => {
-            let { consentStatus, trackingStatus, simTrackEntityId, locationTracked } =
-              driver.mobile
-                ? await fetchTrackingAndLocationStatus(driver.mobile)
-                : { consentStatus: "Unknown", trackingStatus: "Unknown", simTrackEntityId: driver.simTrackEntityId, locationTracked: "Unknown" };
-            return {
-              ...driver,
-              eligible: driver.eligible !== undefined ? driver.eligible : false,
-              status: driver.status !== undefined ? driver.status : false,
-              consentStatus,
-              trackingStatus,
-              simTrackEntityId,
-              locationTracked
-            };
-          })
-        );
-        setDrivers(driversWithStatuses);
-        setLoading(false);
-      } catch (err) {
-        console.error("Error fetching drivers:", err);
-        setError(err.message);
-        setLoading(false);
-      }
+  // Function to fetch drivers data
+  const fetchDrivers = async () => {
+    try {
+      setLoading(true);
+      const response = await fetch("https://api.veyza.in/veyza-api/v0/drivers", {
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: userAuthToken ? `Bearer ${userAuthToken}` : "",
+        },
+      });
+      if (!response.ok) throw new Error("Failed to fetch drivers");
+      const data = await response.json();
+      const driversData = Array.isArray(data) ? data : data.data || [];
+      // Fetch all statuses synchronously for each driver
+      const driversWithStatuses = await Promise.all(
+        driversData.map(async driver => {
+          let { consentStatus, trackingStatus, simTrackEntityId, locationTracked } =
+            driver.mobile
+              ? await fetchTrackingAndLocationStatus(driver.mobile)
+              : { consentStatus: "Unknown", trackingStatus: "Unknown", simTrackEntityId: driver.simTrackEntityId, locationTracked: "Unknown" };
+          return {
+            ...driver,
+            eligible: driver.eligible !== undefined ? driver.eligible : false,
+            status: driver.status !== undefined ? driver.status : false,
+            consentStatus,
+            trackingStatus,
+            simTrackEntityId,
+            locationTracked
+          };
+        })
+      );
+      setDrivers(driversWithStatuses);
+      setLoading(false);
+    } catch (err) {
+      console.error("Error fetching drivers:", err);
+      setError(err.message);
+      setLoading(false);
     }
+  };
+
+  useEffect(() => {
     fetchDrivers();
   }, [userAuthToken]);
 
   const handleDriverAdded = (newDriver) => {
-    const driverWithEligible = {
-      ...newDriver,
-      eligible: newDriver.eligible !== undefined ? newDriver.eligible : false,
-      status: newDriver.status !== undefined ? newDriver.status : false
-    };
-    setDrivers((prev) => [...prev, driverWithEligible]);
+    if (newDriver === "refresh") {
+      // Refresh the entire drivers list for bulk uploads
+      fetchDrivers();
+    } else if (Array.isArray(newDriver)) {
+      // Handle bulk driver addition
+      const driversWithEligible = newDriver.map(driver => ({
+        ...driver,
+        eligible: driver.eligible !== undefined ? driver.eligible : false,
+        status: driver.status !== undefined ? driver.status : false
+      }));
+      setDrivers((prev) => [...prev, ...driversWithEligible]);
+    } else {
+      // Handle single driver addition
+      const driverWithEligible = {
+        ...newDriver,
+        eligible: newDriver.eligible !== undefined ? newDriver.eligible : false,
+        status: newDriver.status !== undefined ? newDriver.status : false
+      };
+      setDrivers((prev) => [...prev, driverWithEligible]);
+    }
   };
 
   const handleRowClick = async (driver, event) => {
@@ -726,12 +745,20 @@ Data will remain confidential.
         <Typography variant="h5" className="font-bold">
           Drivers List
         </Typography>
-        <Button
-          onClick={() => setShowModal(true)}
-          className="bg-blue-500 hover:bg-blue-700"
-        >
-          Add Driver
-        </Button>
+        <div className="flex gap-2">
+          <Button
+            onClick={() => setShowBulkModal(true)}
+            className="bg-green-500 hover:bg-green-700"
+          >
+            Bulk Upload
+          </Button>
+          <Button
+            onClick={() => setShowModal(true)}
+            className="bg-blue-500 hover:bg-blue-700"
+          >
+            Add Driver
+          </Button>
+        </div>
       </div>
 
       {loading && <p className="text-gray-600">Loading drivers...</p>}
@@ -741,8 +768,17 @@ Data will remain confidential.
       {showModal && (
         <AddDriverModal
           open={showModal}
-          onClose={() => setShowModal(false)}
+          handleClose={() => setShowModal(false)}
           onDriverAdded={handleDriverAdded}
+          currentUserId={currentUserId}
+        />
+      )}
+
+      {showBulkModal && (
+        <BulkUploadDriverModal
+          open={showBulkModal}
+          handleClose={() => setShowBulkModal(false)}
+          onDriversAdded={handleDriverAdded}
         />
       )}
 
