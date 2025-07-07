@@ -13,6 +13,11 @@ import {
   fitMapToHistory,
   clearHistoryFromMap
 } from "../../utils/vehicleHistoryUtils.js";
+import {
+  generateDriverInfoContent,
+  getDriverAddressAsync,
+  formatCoordinates
+} from "../../utils/driverInfoUtils.js";
 
 export default function MapView({ 
   vehicles = [], 
@@ -280,19 +285,43 @@ export default function MapView({
           },
         });
 
-        const timestamp = new Date(loc.timestamp).toLocaleString();
+        // Generate enhanced driver info content
+        const infoWindowContent = generateDriverInfoContent(driver, vehicles);
 
         const infoWindow = new window.google.maps.InfoWindow({
-          content: `
-            <div>
-              <strong>Driver:</strong> ${driver.driverName}<br>
-              <strong>Mobile:</strong> ${driver.mobile}<br>
-              <strong>Latitude:</strong> ${lat}<br>
-              <strong>Longitude:</strong> ${lng}<br>
-              <strong>Timestamp:</strong> ${timestamp}
-            </div>
-          `,
+          content: infoWindowContent,
         });
+
+        // Get coordinates text for comparison (do this in the outer scope)
+        const coordinatesText = formatCoordinates(driver.lastKnownLocation);
+        
+        // Asynchronously update the address with reverse geocoding
+        const updateAddressAsync = async () => {
+          try {
+            console.log('updateAddressAsync called for driver:', driver.driverName);
+            
+            const realAddress = await getDriverAddressAsync(driver.lastKnownLocation);
+            const addressElement = document.getElementById(`address-text-${driver._id}`);
+            
+            // Check if we got a real address (not coordinates or fallback text)
+            const isRealAddress = realAddress && 
+                                 realAddress !== 'Address not available' && 
+                                 !realAddress.includes('not available') &&
+                                 !realAddress.includes('Location not available') &&
+                                 realAddress !== coordinatesText;
+            
+            if (addressElement && isRealAddress) {
+              // Update with the real address
+              addressElement.textContent = realAddress;
+              console.log('Updated address for driver:', driver.driverName, 'to:', realAddress);
+            }
+          } catch (error) {
+            console.warn('Failed to update address for driver:', driver.driverName, error);
+          }
+        };
+
+        // Update address when info window is opened
+        infoWindow.addListener('domready', updateAddressAsync);
 
         marker.addListener("click", () => {
           map.setZoom(12);
