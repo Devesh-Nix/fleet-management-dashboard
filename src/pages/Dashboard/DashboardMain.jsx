@@ -348,6 +348,15 @@ export default function DashboardMain() {
     setHistoryModalOpen(false);
   };
 
+  const handleReplayRoute = (historyData) => {
+    console.log('handleReplayRoute called with:', historyData);
+    console.log('Setting vehicleHistoryData state and enabling replay');
+    setVehicleHistoryData(historyData);
+    console.log('Closing modal');
+    setHistoryModalOpen(false);
+    // Note: The replay control will be shown automatically when historyData is set
+  };
+
   const handleClearHistory = () => {
     setVehicleHistoryData(null);
   };
@@ -754,6 +763,7 @@ export default function DashboardMain() {
         open={historyModalOpen}
         onClose={handleHistoryModalClose}
         onShowHistory={handleShowHistoryOnMap}
+        onReplayRoute={handleReplayRoute}
         selectedVehicle={selectedVehicleForHistory}
       />
     </div>

@@ -18,6 +18,7 @@ export default function VehicleHistoryModal({
   open, 
   onClose, 
   onShowHistory, 
+  onReplayRoute,
   selectedVehicle = null 
 }) {
   const [vehicles, setVehicles] = useState([]);
@@ -173,6 +174,16 @@ export default function VehicleHistoryModal({
       onShowHistory(historyData);
     } else {
       console.log('No history data available to show on map');
+    }
+  };
+
+  const handleReplayRoute = () => {
+    console.log('handleReplayRoute called, historyData:', historyData);
+    if (historyData && onReplayRoute) {
+      console.log('Calling onReplayRoute with data to start replay');
+      onReplayRoute(historyData);
+    } else {
+      console.log('No history data available to replay or no onReplayRoute handler');
     }
   };
 
@@ -464,6 +475,13 @@ export default function VehicleHistoryModal({
               className="flex items-center gap-2"
             >
               📍 View on Map
+            </Button>
+            <Button
+              color="purple"
+              onClick={handleReplayRoute}
+              className="flex items-center gap-2"
+            >
+              ▶️ Replay Route
             </Button>
           </div>
         )}
