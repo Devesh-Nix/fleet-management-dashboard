@@ -18,6 +18,7 @@ import {
   getDriverAddressAsync,
   formatCoordinates
 } from "../../utils/driverInfoUtils.js";
+import RouteReplayControl from "../../components/RouteReplayControl.jsx";
 
 export default function MapView({ 
   vehicles = [], 
@@ -40,6 +41,9 @@ export default function MapView({
   // Vehicle history display state
   const [historyPolyline, setHistoryPolyline] = useState(null);
   const [stoppageMarkers, setStoppageMarkers] = useState([]);
+  // Route replay state
+  const [showReplayControl, setShowReplayControl] = useState(false);
+  const [isReplayActive, setIsReplayActive] = useState(false);
   // Fetch delay reports from database on component mount
   useEffect(() => {
     const loadDelayReports = async () => {
@@ -407,6 +411,9 @@ export default function MapView({
       console.log('Adding map type indicator for history view');
       map.setMapTypeId('terrain'); // Change map type to indicate history mode
 
+      // Show replay control when history is loaded
+      setShowReplayControl(true);
+
       // Notify parent that history is displayed
       if (onHistoryDisplayed) {
         onHistoryDisplayed(true);
@@ -420,12 +427,34 @@ export default function MapView({
     };
   }, [historyData, mapRef]);
 
+  // Route replay handlers
+  const handleReplayStart = () => {
+    setShowReplayControl(true);
+    setIsReplayActive(true);
+  };
+
+  const handleReplayStop = () => {
+    setIsReplayActive(false);
+  };
+
+  const handleReplayClose = () => {
+    setShowReplayControl(false);
+    setIsReplayActive(false);
+  };
+
+  const handleReplayComplete = () => {
+    setIsReplayActive(false);
+    setShowReplayControl(false);
+  };
+
   // Clear history when historyData becomes null
   useEffect(() => {
     if (!historyData && historyPolyline) {
       clearHistoryFromMap(historyPolyline, stoppageMarkers);
       setHistoryPolyline(null);
       setStoppageMarkers([]);
+      setShowReplayControl(false);
+      setIsReplayActive(false);
       
       // Restore map type
       if (mapRef?.current) {
@@ -444,5 +473,21 @@ export default function MapView({
     }
   }, [historyData, historyPolyline, stoppageMarkers, onHistoryDisplayed]);
 
-  return <div id="map-container" style={{ height: "100%", width: "100%" }}></div>;
+  return (
+    <div style={{ position: 'relative', height: '100%', width: '100%' }}>
+      <div id="map-container" style={{ height: "100%", width: "100%" }}></div>
+      
+      {/* Route Replay Control */}
+      {historyData && (
+        <RouteReplayControl
+          historyData={historyData}
+          map={mapRef?.current}
+          onReplayComplete={handleReplayComplete}
+          onReplayStop={handleReplayStop}
+          onClose={handleReplayClose}
+          visible={showReplayControl}
+        />
+      )}
+    </div>
+  );
 }

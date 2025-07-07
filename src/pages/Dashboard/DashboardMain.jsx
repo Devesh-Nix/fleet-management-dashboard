@@ -180,6 +180,10 @@ export default function DashboardMain() {
   // Reset filter when switching tabs
   useEffect(() => {
     setActiveFilter("all");
+    // Clear vehicle history data when switching tabs
+    if (vehicleHistoryData) {
+      setVehicleHistoryData(null);
+    }
   }, [activeTab]);
 
   // Vehicle counts (based on first 5 vehicles only)
@@ -277,10 +281,19 @@ export default function DashboardMain() {
   // Handle KPI card clicks
   const handleKpiClick = (filterType) => {
     setActiveFilter(activeFilter === filterType ? "all" : filterType);
+    // Clear vehicle history data when changing filters
+    if (vehicleHistoryData) {
+      setVehicleHistoryData(null);
+    }
   };
 
   // Handle vehicle tile click - zoom to vehicle location and show InfoWindow
   const handleVehicleClick = (vehicle) => {
+    // Clear any existing vehicle history data when clicking on a different vehicle
+    if (vehicleHistoryData) {
+      setVehicleHistoryData(null);
+    }
+    
     if (mapRef.current && vehicle.latitude && vehicle.longitude) {
       const lat = parseFloat(vehicle.latitude);
       const lng = parseFloat(vehicle.longitude);
@@ -299,6 +312,11 @@ export default function DashboardMain() {
 
   // Handle driver tile click - zoom to driver location and show InfoWindow
   const handleDriverClick = (driver) => {
+    // Clear any existing vehicle history data when clicking on a driver
+    if (vehicleHistoryData) {
+      setVehicleHistoryData(null);
+    }
+    
     if (mapRef.current && driver.lastKnownLocation) {
       const lat = parseFloat(driver.lastKnownLocation.latitude);
       const lng = parseFloat(driver.lastKnownLocation.longitude);
@@ -346,6 +364,15 @@ export default function DashboardMain() {
     setVehicleHistoryData(historyData);
     console.log('Closing modal');
     setHistoryModalOpen(false);
+  };
+
+  const handleReplayRoute = (historyData) => {
+    console.log('handleReplayRoute called with:', historyData);
+    console.log('Setting vehicleHistoryData state and enabling replay');
+    setVehicleHistoryData(historyData);
+    console.log('Closing modal');
+    setHistoryModalOpen(false);
+    // Note: The replay control will be shown automatically when historyData is set
   };
 
   const handleClearHistory = () => {
@@ -481,7 +508,13 @@ export default function DashboardMain() {
                 size="sm"
                 variant={showAll ? "filled" : "text"}
                 color={showAll ? "blue" : "gray"}
-                onClick={() => setShowAll(!showAll)}
+                onClick={() => {
+                  setShowAll(!showAll);
+                  // Clear vehicle history data when toggling Show All
+                  if (vehicleHistoryData) {
+                    setVehicleHistoryData(null);
+                  }
+                }}
                 className="px-3 py-2 text-xs whitespace-nowrap border-0 shadow-none"
               >
                 🌍 Show All
@@ -498,14 +531,26 @@ export default function DashboardMain() {
                   >
                     <Tab 
                       value="vehicles" 
-                      onClick={() => setActiveTab("vehicles")}
+                      onClick={() => {
+                        setActiveTab("vehicles");
+                        // Clear vehicle history data when switching to vehicles tab
+                        if (vehicleHistoryData) {
+                          setVehicleHistoryData(null);
+                        }
+                      }}
                       className="text-xs px-3 py-2"
                     >
                       Vehicles
                     </Tab>
                     <Tab 
                       value="drivers" 
-                      onClick={() => setActiveTab("drivers")}
+                      onClick={() => {
+                        setActiveTab("drivers");
+                        // Clear vehicle history data when switching to drivers tab
+                        if (vehicleHistoryData) {
+                          setVehicleHistoryData(null);
+                        }
+                      }}
                       className="text-xs px-3 py-2"
                     >
                       Drivers
@@ -522,7 +567,13 @@ export default function DashboardMain() {
               label={`Search ${activeTab === "vehicles" ? "Vehicles" : "Drivers"}`}
               icon={<MagnifyingGlassIcon className="w-5 h-5 text-blue-gray-500" />}
               value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
+              onChange={(e) => {
+                setSearchTerm(e.target.value);
+                // Clear vehicle history data when searching
+                if (vehicleHistoryData) {
+                  setVehicleHistoryData(null);
+                }
+              }}
             />
           </div>
 
@@ -754,6 +805,7 @@ export default function DashboardMain() {
         open={historyModalOpen}
         onClose={handleHistoryModalClose}
         onShowHistory={handleShowHistoryOnMap}
+        onReplayRoute={handleReplayRoute}
         selectedVehicle={selectedVehicleForHistory}
       />
     </div>
