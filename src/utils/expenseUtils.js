@@ -269,3 +269,21 @@ export const getDriverMobile = (expense) => {
   return '-';
 };
 
+export const getDurationDifference = (start, end) => {
+  if (!start || !end) return '-';
+
+  const startTime = new Date(start);
+  const endTime = new Date(end);
+  const diffMs = endTime - startTime;
+
+  if (diffMs < 0) return 'Invalid';
+
+  const diffMins = Math.floor(diffMs / (1000 * 60));
+  const diffHours = Math.floor(diffMins / 60);
+  const diffDays = Math.floor(diffHours / 24);
+
+  if (diffDays > 0) return `${diffDays} day${diffDays > 1 ? 's' : ''}`;
+  if (diffHours > 0) return `${diffHours} hour${diffHours > 1 ? 's' : ''}`;
+  if (diffMins > 0) return `${diffMins} min${diffMins > 1 ? 's' : ''}`;
+  return 'Just now';
+};
