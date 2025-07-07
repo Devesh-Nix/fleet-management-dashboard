@@ -37,6 +37,9 @@ const ExpenseForm = ({
   const [vehicleSearchTerm, setVehicleSearchTerm] = useState('');
   const [showVehicleDropdown, setShowVehicleDropdown] = useState(false);
   const vehicleDropdownRef = useRef(null);
+  const [showDateTimePicker, setShowDateTimePicker] = useState(false);
+  const [tempDateTime, setTempDateTime] = useState('');
+  const dateTimePickerRef = useRef(null);
 
   // Fetch vehicle-driver assignments on component mount
   useEffect(() => {
@@ -107,13 +110,20 @@ const ExpenseForm = ({
         // Reset search term to selected vehicle or empty
         setVehicleSearchTerm(formData.vehicleNumber || '');
       }
+      
+      // Handle clicks outside date/time picker
+      if (dateTimePickerRef.current && !dateTimePickerRef.current.contains(event.target)) {
+        setShowDateTimePicker(false);
+        // Reset temp date/time if not confirmed
+        setTempDateTime(formData.expenseDate || '');
+      }
     };
 
     document.addEventListener('mousedown', handleClickOutside);
     return () => {
       document.removeEventListener('mousedown', handleClickOutside);
     };
-  }, [formData.vehicleNumber]);
+  }, [formData.vehicleNumber, formData.expenseDate]);
 
   const handleInputChange = useCallback((name, value) => {
     setFormData(prev => ({ ...prev, [name]: value }));
@@ -169,6 +179,57 @@ const ExpenseForm = ({
       handleInputChange('vehicleNumber', '');
     }
   }, [formData.vehicleNumber, handleInputChange]);
+
+  // Handle date/time picker functions
+  const handleDateTimeClick = useCallback(() => {
+    setTempDateTime(formData.expenseDate || '');
+    setShowDateTimePicker(true);
+  }, [formData.expenseDate]);
+
+  const handleDateTimeChange = useCallback((e) => {
+    setTempDateTime(e.target.value);
+  }, []);
+
+  const handleDateTimeConfirm = useCallback(() => {
+    handleInputChange('expenseDate', tempDateTime);
+    setShowDateTimePicker(false);
+  }, [tempDateTime, handleInputChange]);
+
+  const handleDateTimeCancel = useCallback(() => {
+    setTempDateTime(formData.expenseDate || '');
+    setShowDateTimePicker(false);
+  }, [formData.expenseDate]);
+
+  // Auto-close date/time picker when user selects both date and time
+  useEffect(() => {
+    if (tempDateTime && tempDateTime.length === 16) { // Full datetime-local format: YYYY-MM-DDTHH:MM
+      const timer = setTimeout(() => {
+        handleDateTimeConfirm();
+      }, 6000); // Auto-close after 1 second of inactivity
+      
+      return () => clearTimeout(timer);
+    }
+  }, [tempDateTime, handleDateTimeConfirm]);
+
+  // Handle keyboard shortcuts for date/time picker
+  useEffect(() => {
+    const handleKeyDown = (event) => {
+      if (showDateTimePicker) {
+        if (event.key === 'Enter' && tempDateTime) {
+          event.preventDefault();
+          handleDateTimeConfirm();
+        } else if (event.key === 'Escape') {
+          event.preventDefault();
+          handleDateTimeCancel();
+        }
+      }
+    };
+
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [showDateTimePicker, tempDateTime, handleDateTimeConfirm, handleDateTimeCancel]);
 
   const handleFileUpload = useCallback((e) => {
     const file = e.target.files[0];
@@ -529,16 +590,89 @@ const ExpenseForm = ({
           <Typography variant="small" className="mb-2 font-semibold text-gray-700">
             Expense Date/Time *
           </Typography>
-          <Input
-            type="datetime-local"
-            value={formData.expenseDate}
-            onChange={(e) => handleInputChange('expenseDate', e.target.value)}
-            error={!!errors.expenseDate}
-            max={new Date().toISOString().slice(0, 16)} // Prevent future dates/times
-          />
+          <div className="relative" ref={dateTimePickerRef}>
+            {/* Display Field */}
+            <Input
+              value={formData.expenseDate ? 
+                new Date(formData.expenseDate).toLocaleString('en-US', {
+                  year: 'numeric',
+                  month: 'short',
+                  day: 'numeric',
+                  hour: '2-digit',
+                  minute: '2-digit',
+                  hour12: true
+                }) : ''
+              }
+              onClick={handleDateTimeClick}
+              label="Select Date & Time"
+              placeholder="Click to select date and time"
+              error={!!errors.expenseDate}
+              readOnly
+              className="cursor-pointer"
+              icon={
+                <svg className="w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                </svg>
+              }
+            />
+            
+            {/* DateTime Picker Modal */}
+            {showDateTimePicker && (
+              <Card className="absolute z-20 mt-1 w-full p-4 shadow-lg border">
+                <div className="space-y-3">
+                  <Typography variant="small" className="font-semibold text-gray-700">
+                    Select Date & Time
+                  </Typography>
+                  
+                  <Input
+                    type="datetime-local"
+                    value={tempDateTime}
+                    onChange={handleDateTimeChange}
+                    max={new Date().toISOString().slice(0, 16)} // Prevent future dates/times
+                    className="w-full"
+                    autoFocus
+                  />
+                  
+                  <div className="flex justify-end gap-2 mt-3">
+                    <Button
+                      size="sm"
+                      variant="outlined"
+                      color="gray"
+                      onClick={handleDateTimeCancel}
+                    >
+                      Cancel
+                    </Button>
+                    <Button
+                      size="sm"
+                      color="blue"
+                      onClick={handleDateTimeConfirm}
+                      disabled={!tempDateTime}
+                    >
+                      Set
+                    </Button>
+                  </div>
+                </div>
+              </Card>
+            )}
+          </div>
+          
           {errors.expenseDate && (
             <Typography variant="small" color="red" className="mt-1">
               {errors.expenseDate}
+            </Typography>
+          )}
+          
+          {formData.expenseDate && (
+            <Typography variant="small" className="mt-1 text-gray-500">
+              Selected: {new Date(formData.expenseDate).toLocaleString('en-US', {
+                weekday: 'long',
+                year: 'numeric',
+                month: 'long',
+                day: 'numeric',
+                hour: '2-digit',
+                minute: '2-digit',
+                hour12: true
+              })}
             </Typography>
           )}
         </div>
