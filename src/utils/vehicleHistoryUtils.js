@@ -23,29 +23,85 @@ export const fetchVehicleHistory = async (vehicleNumber, startDate, endDate) => 
 };
 
 export const createHistoryPolyline = (locations, map) => {
-  if (!locations || locations.length === 0) return null;
+  console.log('createHistoryPolyline called with:', { locations, map });
+  if (!locations || locations.length === 0) {
+    console.log('No locations provided for polyline');
+    return null;
+  }
 
-  const path = locations.map(location => ({
-    lat: location.lat,
-    lng: location.lng
-  }));
+  const path = locations.map((location, index) => {
+    const coords = {
+      lat: location.lat,
+      lng: location.lng
+    };
+    
+    // Log first, middle, and last coordinates for verification
+    if (index === 0) {
+      console.log('First coordinate:', coords);
+    } else if (index === Math.floor(locations.length / 2)) {
+      console.log('Middle coordinate:', coords);
+    } else if (index === locations.length - 1) {
+      console.log('Last coordinate:', coords);
+    }
+    
+    return coords;
+  });
+
+  console.log('Creating polyline with path:', path);
 
   const polyline = new window.google.maps.Polyline({
     path,
     geodesic: true,
     strokeColor: '#1976d2', // Blue color for route
     strokeOpacity: 1.0,
-    strokeWeight: 3,
-    map
+    strokeWeight: 4, // Make it thicker
+    map,
+    zIndex: 1000 // Ensure it appears above other elements
   });
 
+  // Add start and end markers for visual confirmation
+  if (locations.length > 0) {
+    const startLocation = locations[0];
+    const endLocation = locations[locations.length - 1];
+    
+    console.log('Adding start marker at:', startLocation);
+    new window.google.maps.Marker({
+      position: { lat: startLocation.lat, lng: startLocation.lng },
+      map,
+      title: 'Route Start',
+      icon: {
+        url: 'https://maps.google.com/mapfiles/ms/icons/green-dot.png',
+        scaledSize: new window.google.maps.Size(32, 32)
+      },
+      zIndex: 1002
+    });
+    
+    console.log('Adding end marker at:', endLocation);
+    new window.google.maps.Marker({
+      position: { lat: endLocation.lat, lng: endLocation.lng },
+      map,
+      title: 'Route End',
+      icon: {
+        url: 'https://maps.google.com/mapfiles/ms/icons/blue-dot.png',
+        scaledSize: new window.google.maps.Size(32, 32)
+      },
+      zIndex: 1002
+    });
+  }
+
+  console.log('Polyline created successfully with red color and thick stroke');
   return polyline;
 };
 
 export const createStoppageMarkers = (stoppages, map) => {
-  if (!stoppages || stoppages.length === 0) return [];
+  console.log('createStoppageMarkers called with:', { stoppages, map });
+  if (!stoppages || stoppages.length === 0) {
+    console.log('No stoppages provided for markers');
+    return [];
+  }
 
   return stoppages.map((stoppage, index) => {
+    console.log(`Creating stoppage marker ${index + 1}:`, stoppage);
     const marker = new window.google.maps.Marker({
       position: {
         lat: stoppage.location.lat,
@@ -55,8 +111,9 @@ export const createStoppageMarkers = (stoppages, map) => {
       title: `Stoppage ${index + 1}`,
       icon: {
         url: 'https://maps.google.com/mapfiles/ms/icons/red-dot.png',
-        scaledSize: new window.google.maps.Size(32, 32),
+        scaledSize: new window.google.maps.Size(40, 40), // Make markers bigger
       },
+      zIndex: 1001 // Ensure markers appear above polyline
     });
 
     const infoWindow = new window.google.maps.InfoWindow({
@@ -101,12 +158,17 @@ export const formatDateTime = (dateString) => {
 };
 
 export const fitMapToHistory = (locations, stoppages, map) => {
-  if (!map) return;
+  console.log('fitMapToHistory called with:', { locations, stoppages, map });
+  if (!map) {
+    console.log('No map provided to fitMapToHistory');
+    return;
+  }
 
   const bounds = new window.google.maps.LatLngBounds();
 
   // Add route points to bounds
   if (locations && locations.length > 0) {
+    console.log('Adding locations to bounds:', locations.length);
     locations.forEach(location => {
       bounds.extend({ lat: location.lat, lng: location.lng });
     });
@@ -114,6 +176,7 @@ export const fitMapToHistory = (locations, stoppages, map) => {
 
   // Add stoppage points to bounds
   if (stoppages && stoppages.length > 0) {
+    console.log('Adding stoppages to bounds:', stoppages.length);
     stoppages.forEach(stoppage => {
       bounds.extend({
         lat: stoppage.location.lat,
@@ -124,26 +187,40 @@ export const fitMapToHistory = (locations, stoppages, map) => {
 
   // Fit map to bounds with some padding
   if (!bounds.isEmpty()) {
+    console.log('Fitting map to bounds');
     map.fitBounds(bounds);
     
-    // Add some padding
+    // Add some padding and ensure reasonable zoom
     setTimeout(() => {
       const currentZoom = map.getZoom();
+      console.log('Current zoom after fitBounds:', currentZoom);
+      const center = map.getCenter();
+      console.log('Map center after fitBounds:', center?.lat(), center?.lng());
+      
       if (currentZoom > 15) {
         map.setZoom(15);
+        console.log('Zoom adjusted to 15');
+      } else if (currentZoom < 8) {
+        map.setZoom(8);
+        console.log('Zoom adjusted to 8 (minimum)');
       }
     }, 100);
+  } else {
+    console.log('Bounds is empty, not fitting map');
   }
 };
 
 export const clearHistoryFromMap = (polyline, markers) => {
+  console.log('clearHistoryFromMap called with:', { polyline, markers });
   // Clear polyline
   if (polyline) {
+    console.log('Clearing polyline');
     polyline.setMap(null);
   }
 
   // Clear stoppage markers
   if (markers && markers.length > 0) {
+    console.log('Clearing markers:', markers.length);
     markers.forEach(({ marker, infoWindow }) => {
       marker.setMap(null);
       infoWindow.close();

@@ -30,6 +30,7 @@ export default function MapView({
   historyData = null,
   onHistoryDisplayed 
 }) {
+  console.log('MapView component rendered with historyData:', historyData);
   const vehicleLocations = vehicles;
   const driverLocations = drivers;
   const vehicleMarkersRef = useRef(new Map());
@@ -181,6 +182,14 @@ export default function MapView({
     infoWindow.setContent(updatedContent);
   };
   useEffect(() => {
+    console.log('Main markers useEffect triggered, historyData:', historyData);
+    
+    // Don't recreate markers if history is being displayed
+    if (historyData) {
+      console.log('Skipping marker recreation because history is displayed');
+      return;
+    }
+
     if (!window.google) {
       return;
     }
@@ -338,50 +347,76 @@ export default function MapView({
         onDriverMarkerReady(driverMarkersRef.current);
       }
     }
-  }, [vehicleLocations, driverLocations, mapRef, activeTab, showAll, onVehicleMarkerReady, onDriverMarkerReady, delayHistory]);
+  }, [vehicleLocations, driverLocations, mapRef, activeTab, showAll, onVehicleMarkerReady, onDriverMarkerReady, delayHistory, historyData]);
 
   // Handle vehicle history display
   useEffect(() => {
-    if (!window.google || !mapRef?.current || !historyData) {
+    console.log('History useEffect triggered:', { historyData, mapRef: mapRef?.current, googleMaps: window.google });
+    
+    if (!historyData) {
+      console.log('No history data provided');
+      return;
+    }
+    
+    if (!window.google) {
+      console.log('Google Maps not loaded yet, waiting...');
+      // Wait for Google Maps to load
+      const checkGoogleMaps = setInterval(() => {
+        if (window.google) {
+          clearInterval(checkGoogleMaps);
+          console.log('Google Maps loaded, retrying history processing');
+          // Trigger the effect again by updating a dummy state
+          setHistoryPolyline(prev => prev);
+        }
+      }, 100);
+      return () => clearInterval(checkGoogleMaps);
+    }
+    
+    if (!mapRef?.current) {
+      console.log('Map ref not available yet');
       return;
     }
 
-    const map = mapRef.current;
+    // Add a small delay to ensure map is fully initialized
+    const timer = setTimeout(() => {
+      const map = mapRef.current;
+      console.log('Processing history data after delay:', historyData);
 
-    // Clear existing history display
-    clearHistoryFromMap(historyPolyline, stoppageMarkers);
+      // Clear existing history display
+      clearHistoryFromMap(historyPolyline, stoppageMarkers);
 
-    // Create new polyline for route
-    const polyline = createHistoryPolyline(historyData.locations, map);
-    setHistoryPolyline(polyline);
+      // Create new polyline for route
+      const polyline = createHistoryPolyline(historyData.locations, map);
+      setHistoryPolyline(polyline);
 
-    // Create markers for stoppages
-    const markers = createStoppageMarkers(historyData.stoppages, map);
-    setStoppageMarkers(markers);
+      // Create markers for stoppages
+      const markers = createStoppageMarkers(historyData.stoppages, map);
+      setStoppageMarkers(markers);
 
-    // Fit map to show all history data
-    fitMapToHistory(historyData.locations, historyData.stoppages, map);
+      // Hide live vehicle markers when showing history
+      console.log('Hiding live vehicle markers, count:', vehicleMarkersRef.current.size);
+      vehicleMarkersRef.current.forEach(({ marker }, vehicleNumber) => {
+        console.log(`Hiding marker for vehicle: ${vehicleNumber}`);
+        marker.setVisible(false);
+      });
 
-    // Hide live vehicle markers when showing history
-    vehicleMarkersRef.current.forEach(({ marker }) => {
-      marker.setVisible(false);
-    });
+      // Fit map to show all history data
+      fitMapToHistory(historyData.locations, historyData.stoppages, map);
 
-    // Notify parent that history is displayed
-    if (onHistoryDisplayed) {
-      onHistoryDisplayed(true);
-    }
+      // Add a temporary visual indicator
+      console.log('Adding map type indicator for history view');
+      map.setMapTypeId('terrain'); // Change map type to indicate history mode
+
+      // Notify parent that history is displayed
+      if (onHistoryDisplayed) {
+        onHistoryDisplayed(true);
+      }
+
+      console.log('History processing complete');
+    }, 150);
 
     return () => {
-      // Cleanup function
-      clearHistoryFromMap(polyline, markers);
-      // Show live markers again
-      vehicleMarkersRef.current.forEach(({ marker }) => {
-        marker.setVisible(true);
-      });
-      if (onHistoryDisplayed) {
-        onHistoryDisplayed(false);
-      }
+      clearTimeout(timer);
     };
   }, [historyData, mapRef]);
 
@@ -391,6 +426,12 @@ export default function MapView({
       clearHistoryFromMap(historyPolyline, stoppageMarkers);
       setHistoryPolyline(null);
       setStoppageMarkers([]);
+      
+      // Restore map type
+      if (mapRef?.current) {
+        mapRef.current.setMapTypeId('roadmap');
+        console.log('Restored map type to roadmap');
+      }
       
       // Show live markers again
       vehicleMarkersRef.current.forEach(({ marker }) => {

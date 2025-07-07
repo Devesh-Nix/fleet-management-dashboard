@@ -135,8 +135,10 @@ export default function VehicleHistoryModal({
       const data = await response.json();
 
       if (data.success) {
+        console.log('Vehicle history data received:', data.data);
         setHistoryData(data.data);
-        onShowHistory(data.data);
+        // Don't call onShowHistory immediately - let user see the summary first
+        console.log('History data set, displaying summary to user');
       } else {
         alert(`Error: ${data.message}`);
       }
@@ -161,6 +163,17 @@ export default function VehicleHistoryModal({
   const handleClose = () => {
     setHistoryData(null);
     onClose();
+  };
+
+  const handleViewOnMap = () => {
+    console.log('handleViewOnMap called, historyData:', historyData);
+    console.log('onShowHistory function:', onShowHistory);
+    if (historyData) {
+      console.log('Calling onShowHistory with data to show on map');
+      onShowHistory(historyData);
+    } else {
+      console.log('No history data available to show on map');
+    }
   };
 
   const quickDateFilters = [
@@ -331,8 +344,15 @@ export default function VehicleHistoryModal({
 
         {/* History Summary */}
         {historyData && (
-          <Card>
+          <Card className="border-2 border-green-200 bg-green-50">
             <CardBody>
+              <div className="flex items-center gap-2 mb-4">
+                <div className="w-3 h-3 bg-green-500 rounded-full"></div>
+                <Typography variant="h6" color="green" className="font-bold">
+                  ✅ Route History Loaded Successfully!
+                </Typography>
+              </div>
+              
               <Typography variant="h6" color="blue-gray" className="mb-4">
                 Route Summary for {historyData.vehicleNumber}
               </Typography>
@@ -416,15 +436,37 @@ export default function VehicleHistoryModal({
         <Button variant="text" color="red" onClick={handleClose}>
           Close
         </Button>
-        <Button
-          color="blue"
-          onClick={fetchVehicleHistory}
-          disabled={loading || !selectedVehicleNumber}
-          className="flex items-center gap-2"
-        >
-          {loading && <Spinner className="h-4 w-4" />}
-          {loading ? "Loading..." : "Show Route History"}
-        </Button>
+        
+        {!historyData ? (
+          <Button
+            color="blue"
+            onClick={fetchVehicleHistory}
+            disabled={loading || !selectedVehicleNumber}
+            className="flex items-center gap-2"
+          >
+            {loading && <Spinner className="h-4 w-4" />}
+            {loading ? "Loading..." : "Show Route History"}
+          </Button>
+        ) : (
+          <div className="flex gap-2">
+            <Button
+              variant="outlined"
+              color="blue"
+              onClick={fetchVehicleHistory}
+              disabled={loading || !selectedVehicleNumber}
+              className="flex items-center gap-2"
+            >
+              🔄 Refresh Data
+            </Button>
+            <Button
+              color="green"
+              onClick={handleViewOnMap}
+              className="flex items-center gap-2"
+            >
+              📍 View on Map
+            </Button>
+          </div>
+        )}
       </DialogFooter>
     </Dialog>
   );
