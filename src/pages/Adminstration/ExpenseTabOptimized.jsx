@@ -21,11 +21,13 @@ import StatsCard from "../../components/common/StatsCard";
 import ExpenseForm from "../../components/expense/ExpenseForm";
 import ExpenseTable from "../../components/expense/ExpenseTable";
 import useExpenses from "../../hooks/useExpenses";
-import { 
-  EXPENSE_TYPES, 
-  EXPENSE_STATUS, 
+import {
+  EXPENSE_TYPES,
+  EXPENSE_STATUS,
   formatCurrency,
-  downloadAsCSV 
+  downloadAsCSV,
+  formatDateTime, // Import formatDateTime
+  getDurationDifference // Import getDurationDifference
 } from "../../utils/expenseUtils";
 import { downloadCSV } from "../../utils/downloadUtils";
 
@@ -36,13 +38,13 @@ export default function ExpenseTabs() {
   const [drivers, setDrivers] = useState([]);
   const [loadingData, setLoadingData] = useState(true);
   const [dataError, setDataError] = useState(null);
-    // File preview state
+  // File preview state
   const [previewOpen, setPreviewOpen] = useState(false);
   const [previewFile, setPreviewFile] = useState(null);
-  
+
   // Success popup state
   const [showSuccessPopup, setShowSuccessPopup] = useState(false);
-    // Use our custom hook for expense management
+  // Use our custom hook for expense management
   const {
     expenses,
     stats,
@@ -66,14 +68,14 @@ export default function ExpenseTabs() {
     try {
       setLoadingData(true);
       setDataError(null);
-      
+
       console.log("ExpenseTab: Fetching vehicles from database...");
-      
+
       // Fetch vehicles from database instead of hardcoded data
       try {
         const vehiclesResponse = await vehicleAPI.getLiveLocation();
         console.log("ExpenseTab: Raw vehicles response:", vehiclesResponse);
-        
+
         // Handle different response formats
         let vehiclesData = [];
         if (Array.isArray(vehiclesResponse)) {
@@ -85,35 +87,35 @@ export default function ExpenseTabs() {
             location: vehicle.location
           }));
         } else if (vehiclesResponse?.data) {
-          vehiclesData = Array.isArray(vehiclesResponse.data) 
+          vehiclesData = Array.isArray(vehiclesResponse.data)
             ? vehiclesResponse.data.map(vehicle => ({
-                vehicleNumber: vehicle.vehicleNumber || vehicle.vehicle_number,
-                source: vehicle.source || 'database',
-                make: vehicle.make,
-                model: vehicle.model,
-                location: vehicle.location
-              }))
+              vehicleNumber: vehicle.vehicleNumber || vehicle.vehicle_number,
+              source: vehicle.source || 'database',
+              make: vehicle.make,
+              model: vehicle.model,
+              location: vehicle.location
+            }))
             : [];
         }
-        
+
         // Filter out vehicles without valid vehicle numbers
         vehiclesData = vehiclesData.filter(vehicle => vehicle.vehicleNumber);
-        
+
         // Sort vehicles by vehicle number for consistent ordering
         vehiclesData.sort((a, b) => a.vehicleNumber.localeCompare(b.vehicleNumber));
-        
+
         setVehicles(vehiclesData);
         console.log("ExpenseTab: Processed vehicles:", vehiclesData.length, "vehicles");
         console.log("ExpenseTab: Vehicle numbers:", vehiclesData.map(v => v.vehicleNumber));
-        
+
       } catch (vehicleErr) {
         console.warn("Could not fetch vehicles from API, trying fallback method", vehicleErr);
-        
+
         // Fallback: Try to get vehicle numbers only
         try {
           const vehicleNumbersResponse = await vehicleAPI.getAllVehicleNumbers();
           console.log("ExpenseTab: Fallback vehicle numbers response:", vehicleNumbersResponse);
-          
+
           if (vehicleNumbersResponse?.success && vehicleNumbersResponse?.data) {
             const vehiclesData = vehicleNumbersResponse.data.map(vehicleNumber => ({
               vehicleNumber: vehicleNumber,
@@ -129,12 +131,12 @@ export default function ExpenseTabs() {
           setVehicles([]);
         }
       }
-      
+
       // Try to fetch drivers from API, fallback to empty array if failed
       try {
         const driversResponse = await driverAPI.getAllDrivers();
         console.log("ExpenseTab: Raw driver response:", driversResponse);
-        
+
         // Handle different response formats
         let driversData = [];
         if (Array.isArray(driversResponse)) {
@@ -144,7 +146,7 @@ export default function ExpenseTabs() {
         } else if (driversResponse?.drivers) {
           driversData = Array.isArray(driversResponse.drivers) ? driversResponse.drivers : [];
         }
-        
+
         setDrivers(driversData);
         console.log("ExpenseTab: Processed drivers:", driversData.length, "drivers");
       } catch (driverErr) {
@@ -162,21 +164,21 @@ export default function ExpenseTabs() {
   const handleExpenseSubmit = async (formData) => {
     console.log('🎯 ExpenseTabOptimized: Handling expense submission...');
     console.log('📦 ExpenseTabOptimized: FormData received:', formData);
-    
+
     // Log FormData contents for debugging
     console.log('📋 ExpenseTabOptimized: FormData entries:');
     for (let [key, value] of formData.entries()) {
       if (value instanceof File) {
-        console.log(`  📄 ${key}: File(${value.name}, ${value.size} bytes)`);
+        console.log(`   📄 ${key}: File(${value.name}, ${value.size} bytes)`);
       } else {
-        console.log(`  📝 ${key}:`, value);
+        console.log(`   📝 ${key}:`, value);
       }
     }
-    
+
     const result = await createExpense(formData);
-    
+
     console.log('📨 ExpenseTabOptimized: Create expense result:', result);
-    
+
     if (result.success) {
       console.log('✅ ExpenseTabOptimized: Expense created successfully');
       setShowSuccessPopup(true);
@@ -192,7 +194,8 @@ export default function ExpenseTabs() {
     // Add approvedBy field - you can replace 'Admin' with actual logged in user
     const updatedStatusData = {
       ...statusData,
-      approvedBy: 'Admin'    };
+      approvedBy: 'Admin'
+    };
     return await updateExpenseStatus(expenseId, updatedStatusData);
   };
 
@@ -219,13 +222,17 @@ export default function ExpenseTabs() {
       'Vehicle Number': expense.vehicleNumber,
       'Driver Name': expense.driverName,
       'Expense Type': expense.expenseType,
-      'Expense Date/Time': new Date(expense.expenseDate).toLocaleString(),
+      'Expense Date/Time': formatDateTime(expense.expenseDate), // Use formatDateTime
       'Original Amount': expense.originalAmount,
       'Approved Amount': expense.approvedAmount,
       'Status': expense.status,
       'Remarks': expense.remarks || '',
       'Admin Remarks': expense.adminRemarks || '',
-      'Created Date/Time': new Date(expense.createdAt).toLocaleString(),
+      'Created Date/Time': formatDateTime(expense.createdAt), // Use formatDateTime
+      'Action Date/Time': expense.status !== 'pending' && (expense.approvalDate || expense.updatedAt)
+        ? formatDateTime(expense.approvalDate || expense.updatedAt)
+        : '-', // New field
+      'Duration': getDurationDifference(expense.expenseDate, expense.approvalDate || expense.updatedAt), // New field
     }));
 
     downloadAsCSV(exportData, `expenses_${new Date().toISOString().split('T')[0]}`);
@@ -245,7 +252,7 @@ export default function ExpenseTabs() {
           </Button>
         </div>
       </div>
-      
+
       <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-5 gap-4">
         <Select
           value={filters.status || ""}
@@ -283,7 +290,8 @@ export default function ExpenseTabs() {
               {type.label}
             </Option>
           ))}
-        </Select>        <Input
+        </Select>
+        <Input
           type="datetime-local"
           value={filters.startDate || ""}
           onChange={(e) => handleFilterChange("startDate", e.target.value)}
@@ -349,7 +357,7 @@ export default function ExpenseTabs() {
       <Typography variant="small" className="text-gray-600">
         Page {pagination.currentPage} of {pagination.totalPages}
       </Typography>
-      
+
       <div className="flex gap-2">
         <Button
           size="sm"
@@ -399,7 +407,7 @@ export default function ExpenseTabs() {
           {dataError && (
             <ErrorMessage error={dataError} onRetry={fetchInitialData} className="mb-4" />
           )}
-          
+
           <Tabs value={activeTab} onChange={setActiveTab}>
             <TabsHeader
               indicatorProps={{
@@ -423,19 +431,19 @@ export default function ExpenseTabs() {
                   loading={loading}
                 />
               </TabPanel>
-              
+
               <TabPanel value="all-expenses">
                 {renderStats()}
                 {renderFilters()}
-                
+
                 {error && <ErrorMessage error={error} onRetry={retry} className="mb-4" />}
-                  <ExpenseTable
+                <ExpenseTable
                   expenses={expenses}
                   loading={loading}
                   onStatusUpdate={handleStatusUpdate}
                   onFilePreview={handleFilePreview}
                 />
-                
+
                 {renderPagination()}
               </TabPanel>
             </TabsBody>
@@ -444,18 +452,18 @@ export default function ExpenseTabs() {
       </Card>
 
       {/* File Preview Modal */}
-      <Dialog 
-        open={previewOpen} 
-        size="lg" 
+      <Dialog
+        open={previewOpen}
+        size="lg"
         handler={() => setPreviewOpen(false)}
         className="max-h-[90vh] overflow-hidden"
       >
         <div className="flex justify-between items-center px-4 py-2 border-b">
           <Typography variant="h6">File Preview</Typography>
-          <Button 
-            size="sm" 
-            variant="text" 
-            color="red" 
+          <Button
+            size="sm"
+            variant="text"
+            color="red"
             onClick={() => setPreviewOpen(false)}
           >
             Close
@@ -485,14 +493,15 @@ export default function ExpenseTabs() {
               }}
             />
           ) : (
-            <Typography className="text-center">Invalid or missing file</Typography>          )}
+            <Typography className="text-center">Invalid or missing file</Typography>
+          )}
         </div>
       </Dialog>
 
       {/* Success Popup */}
-      <Dialog 
-        open={showSuccessPopup} 
-        size="sm" 
+      <Dialog
+        open={showSuccessPopup}
+        size="sm"
         handler={() => setShowSuccessPopup(false)}
         className="bg-green-50 border-2 border-green-200"
       >
@@ -508,9 +517,9 @@ export default function ExpenseTabs() {
           <Typography className="text-gray-600 mb-4">
             Expense Added, Waiting For Approval
           </Typography>
-          <Button 
-            color="green" 
-            size="sm" 
+          <Button
+            color="green"
+            size="sm"
             onClick={() => setShowSuccessPopup(false)}
           >
             OK
@@ -520,4 +529,3 @@ export default function ExpenseTabs() {
     </div>
   );
 }
-
