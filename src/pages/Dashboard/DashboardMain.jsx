@@ -327,6 +327,8 @@ export default function DashboardMain() {
 
   // Vehicle history handlers
   const handleShowVehicleHistory = (vehicleNumber = null) => {
+    // Clear any existing history data when opening modal for a new vehicle
+    setVehicleHistoryData(null);
     setSelectedVehicleForHistory(vehicleNumber);
     setHistoryModalOpen(true);
   };
@@ -334,11 +336,15 @@ export default function DashboardMain() {
   const handleHistoryModalClose = () => {
     setHistoryModalOpen(false);
     setSelectedVehicleForHistory(null);
-    setVehicleHistoryData(null);
+    // Don't clear vehicleHistoryData here - let it stay for the map to process
+    // setVehicleHistoryData(null);
   };
 
   const handleShowHistoryOnMap = (historyData) => {
+    console.log('handleShowHistoryOnMap called with:', historyData);
+    console.log('Setting vehicleHistoryData state');
     setVehicleHistoryData(historyData);
+    console.log('Closing modal');
     setHistoryModalOpen(false);
   };
 
