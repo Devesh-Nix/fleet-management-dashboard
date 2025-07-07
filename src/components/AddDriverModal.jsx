@@ -44,6 +44,34 @@ export default function AddDriverModal({ open, handleClose, onDriverAdded, curre
   const [error, setError] = useState("");
   const token = localStorage.getItem("authToken");
 
+  // Reset form to initial state
+  const resetForm = () => {
+    setFormData({
+      driverName: "",
+      mobile: "",
+      aadhar: "",
+      dlNumber: "",
+      dlIssueDate: "",
+      dlExpiryDate: "",
+      base_salary: "",
+      variablePay: "",
+      variablePayType: "km",
+      bank_account_no: "",
+      bank_ifsc_code: "",
+      bank_name: "",
+      docType: "license",
+      fileUrl: "",
+    });
+    setFile(null);
+    setError("");
+  };
+
+  // Handle modal close with form reset
+  const handleModalClose = () => {
+    resetForm();
+    handleClose();
+  };
+
   // Update form field values
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -172,25 +200,8 @@ export default function AddDriverModal({ open, handleClose, onDriverAdded, curre
       // Show success message
       alert("Driver added successfully!");
       
+      resetForm();
       handleClose();
-      // Reset form state
-      setFormData({
-        driverName: "",
-        mobile: "",
-        aadhar: "",
-        dlNumber: "",
-        dlIssueDate: "",
-        dlExpiryDate: "",
-        base_salary: "",
-        variablePay: "",
-        variablePayType: "km", // Reset with default value
-        bank_account_no: "",
-        bank_ifsc_code: "",
-        bank_name: "",
-        docType: "license",
-        fileUrl: "",
-      });
-      setFile(null);
     } catch (err) {
       console.error("Error adding driver data:", err);
       
@@ -210,7 +221,7 @@ export default function AddDriverModal({ open, handleClose, onDriverAdded, curre
   };
 
   return (
-    <Dialog open={open} handler={handleClose} size="lg">
+    <Dialog open={open} handler={handleModalClose} size="lg">
       <DialogHeader>Add New Driver</DialogHeader>
       <DialogBody divider>
         {error && (
@@ -344,7 +355,7 @@ export default function AddDriverModal({ open, handleClose, onDriverAdded, curre
         </div>
       </DialogBody>
       <DialogFooter>
-        <Button variant="outlined" color="red" onClick={handleClose} className="mr-2">
+        <Button variant="outlined" color="red" onClick={handleModalClose} className="mr-2">
           Cancel
         </Button>
         <Button color="green" onClick={handleSubmit} disabled={loading}>
