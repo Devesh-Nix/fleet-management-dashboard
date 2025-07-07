@@ -13,10 +13,17 @@ import { MagnifyingGlassIcon } from "@heroicons/react/24/outline";
 import KpiCard from "./KpiCard";
 import MapView from "./MapView";
 import VehicleHistoryModal from "../../components/VehicleHistoryModal";
+import { 
+  getEnhancedDriverCardData,
+  getEnhancedDriverCardDataAsync,
+  isDriverOnline,
+  getDriverStatus
+} from "../../utils/driverInfoUtils.js";
 
 export default function DashboardMain() {
   const [vehicles, setVehicles] = useState([]);
   const [drivers, setDrivers] = useState([]);
+  const [enhancedDrivers, setEnhancedDrivers] = useState([]);
   const [loadingVehicles, setLoadingVehicles] = useState(true);
   const [loadingDrivers, setLoadingDrivers] = useState(true);
   const [error, setError] = useState("");
@@ -137,6 +144,39 @@ export default function DashboardMain() {
     fetchDrivers();
   }, []);
 
+  // Enhance driver data with proper addresses
+  useEffect(() => {
+    const enhanceDriverData = async () => {
+      if (drivers.length === 0) {
+        setEnhancedDrivers([]);
+        return;
+      }
+
+      // Initially set basic enhanced data
+      const basicEnhanced = drivers.map(driver => getEnhancedDriverCardData(driver, vehicles));
+      setEnhancedDrivers(basicEnhanced);
+
+      // Then update with proper addresses asynchronously
+      const enhancedPromises = drivers.map(async (driver) => {
+        try {
+          return await getEnhancedDriverCardDataAsync(driver, vehicles);
+        } catch (error) {
+          console.warn('Failed to enhance driver data:', driver.driverName, error);
+          return getEnhancedDriverCardData(driver, vehicles);
+        }
+      });
+
+      try {
+        const fullyEnhanced = await Promise.all(enhancedPromises);
+        setEnhancedDrivers(fullyEnhanced);
+      } catch (error) {
+        console.warn('Failed to enhance some driver data:', error);
+      }
+    };
+
+    enhanceDriverData();
+  }, [drivers, vehicles]);
+
   // Reset filter when switching tabs
   useEffect(() => {
     setActiveFilter("all");
@@ -153,13 +193,7 @@ export default function DashboardMain() {
 
   // Driver counts
   const totalDriversCount = drivers.length;
-  const onlineDriversCount = drivers.filter((driver) => {
-    // A driver is online if they have recent location data (within last 15 minutes)
-    if (!driver.lastKnownLocation?.timestamp) return false;
-    const lastUpdate = new Date(driver.lastKnownLocation.timestamp);
-    const fifteenMinutesAgo = new Date(Date.now() - 15 * 60 * 1000);
-    return lastUpdate > fifteenMinutesAgo;
-  }).length;
+  const onlineDriversCount = drivers.filter(driver => isDriverOnline(driver)).length;
   const offlineDriversCount = totalDriversCount - onlineDriversCount;
 
   // --- Add SIM and GPS counts ---
@@ -204,11 +238,11 @@ export default function DashboardMain() {
 
   // Filter drivers based on status and search term
   const getFilteredDrivers = () => {
-    let filtered = drivers;
+    let filtered = enhancedDrivers;
     
     // Apply status filter
     if (activeFilter !== "all") {
-      filtered = drivers.filter((driver) => {
+      filtered = enhancedDrivers.filter((driver) => {
         if (activeFilter === "gps") {
           // GPS filter: driver has valid lat/lng
           return (
@@ -217,18 +251,14 @@ export default function DashboardMain() {
             driver.lastKnownLocation.longitude
           );
         }
-        if (!driver.lastKnownLocation?.timestamp) {
-          return activeFilter === "offline";
-        }
-        const lastUpdate = new Date(driver.lastKnownLocation.timestamp);
-        const fifteenMinutesAgo = new Date(Date.now() - 15 * 60 * 1000);
-        const isOnline = lastUpdate > fifteenMinutesAgo;
+        
+        const online = isDriverOnline(driver);
         
         switch (activeFilter) {
           case "online":
-            return isOnline;
+            return online;
           case "offline":
-            return !isOnline;
+            return !online;
           default:
             return true;
         }
@@ -621,38 +651,73 @@ export default function DashboardMain() {
                 <Typography>No Drivers</Typography>
               ) : (
                 <div className="space-y-2">
-                  {filteredDrivers.map((driver) => {
-                    const isOnline = driver.lastKnownLocation?.timestamp 
-                      ? new Date(driver.lastKnownLocation.timestamp) > new Date(Date.now() - 15 * 60 * 1000)
-                      : false;
+                  {filteredDrivers.map((enhancedDriver) => {
+                    const status = enhancedDriver.status;
                     
                     return (
                       <Card 
-                        key={driver._id} 
+                        key={enhancedDriver._id} 
                         className="shadow-sm hover:shadow-md cursor-pointer"
-                        onClick={() => handleDriverClick(driver)}
+                        onClick={() => handleDriverClick(enhancedDriver)}
                       >
                         <CardBody className="p-3">
-                          <div className="flex justify-between items-start">
-                            <Typography className="font-semibold">{driver.driverName}</Typography>
-                            <span className={`px-2 py-1 rounded-full text-xs ${
-                              isOnline ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'
+                          <div className="flex justify-between items-start mb-2">
+                            <Typography className="font-semibold">{enhancedDriver.driverName}</Typography>
+                            <span className={`px-2 py-1 rounded-full text-xs font-medium ${
+                              status.status === 'online' 
+                                ? 'bg-green-100 text-green-800' 
+                                : 'bg-red-100 text-red-800'
                             }`}>
-                              {isOnline ? 'Online' : 'Offline'}
+                              {status.text}
                             </span>
                           </div>
-                          <Typography variant="small" className="text-gray-600">
-                            {driver.mobile}
+                          
+                          {/* Status details */}
+                          <Typography variant="small" className="text-gray-500 mb-2">
+                            {status.details}
                           </Typography>
-                          {driver.lastKnownLocation && (
-                            <>
-                              <Typography variant="small" className="text-gray-500">
-                                Lat: {driver.lastKnownLocation.latitude}, Lng: {driver.lastKnownLocation.longitude}
+                          
+                          {/* Mobile number */}
+                          <div className="flex items-center gap-2 mb-2">
+                            <span className="text-blue-500">📱</span>
+                            <Typography variant="small" className="text-gray-700">
+                              {enhancedDriver.mobile || 'No mobile number'}
+                            </Typography>
+                          </div>
+                          
+                          {/* Assigned Vehicle */}
+                          <div className="flex items-center gap-2 mb-2">
+                            <span className={enhancedDriver.assignedVehicle ? "text-green-500" : "text-gray-400"}>🚗</span>
+                            <Typography variant="small" className={enhancedDriver.assignedVehicle ? "text-gray-700" : "text-gray-400 italic"}>
+                              {enhancedDriver.assignedVehicle || 'No vehicle assigned'}
+                            </Typography>
+                          </div>
+                          
+                          {/* Address */}
+                          {enhancedDriver.address && 
+                           enhancedDriver.address !== 'Address not available' && 
+                           !enhancedDriver.address.includes('not available') &&
+                           enhancedDriver.address !== enhancedDriver.formattedCoordinates && (
+                            <div className="flex items-start gap-2 mb-2">
+                              <span className="text-orange-500 mt-0.5">📍</span>
+                              <Typography variant="small" className="text-gray-600 flex-1 leading-tight">
+                                {enhancedDriver.address}
                               </Typography>
-                              <Typography variant="small" className="text-gray-400">
-                                Last Updated: {new Date(driver.lastKnownLocation.timestamp).toLocaleString()}
-                              </Typography>
-                            </>
+                            </div>
+                          )}
+                          
+                          {/* Coordinates */}
+                          {enhancedDriver.lastKnownLocation && (
+                            <Typography variant="small" className="text-gray-400 font-mono text-xs">
+                              {enhancedDriver.formattedCoordinates}
+                            </Typography>
+                          )}
+                          
+                          {/* Last Updated */}
+                          {enhancedDriver.lastKnownLocation?.timestamp && (
+                            <Typography variant="small" className="text-gray-400 text-xs mt-1">
+                              Last Updated: {new Date(enhancedDriver.lastKnownLocation.timestamp).toLocaleString()}
+                            </Typography>
                           )}
                         </CardBody>
                       </Card>
@@ -665,7 +730,7 @@ export default function DashboardMain() {
         </div>        {/* Right Map Panel */}
         <div className="flex-1 relative h-full">
           <MapView 
-            vehicles={filteredVehicles} 
+            vehicles={activeTab === "vehicles" ? filteredVehicles : vehicles} 
             drivers={drivers.slice(0, 5)} 
             mapRef={mapRef} 
             activeTab={activeTab}
