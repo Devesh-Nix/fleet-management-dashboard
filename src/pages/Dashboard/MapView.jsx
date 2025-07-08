@@ -31,7 +31,9 @@ export default function MapView({
   onVehicleMarkerReady, 
   onDriverMarkerReady,
   historyData = null,
-  onHistoryDisplayed 
+  onHistoryDisplayed,
+  autoStartReplay = false,
+  onReplayStarted
 }) {
   console.log('MapView component rendered with historyData:', historyData);
   const vehicleLocations = vehicles;
@@ -519,6 +521,8 @@ export default function MapView({
           onReplayStop={handleReplayStop}
           onClose={handleReplayClose}
           visible={showReplayControl}
+          autoStartReplay={autoStartReplay}
+          onReplayStarted={onReplayStarted}
         />
       )}
     </div>

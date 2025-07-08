@@ -40,6 +40,7 @@ export default function DashboardMain() {
   const [selectedVehicleForHistory, setSelectedVehicleForHistory] = useState(null);
   const [vehicleHistoryData, setVehicleHistoryData] = useState(null);
   const [isHistoryDisplayed, setIsHistoryDisplayed] = useState(false);
+  const [shouldAutoStartReplay, setShouldAutoStartReplay] = useState(false);
   // Fetch vehicle data with driver assignments
   useEffect(() => {
     async function fetchVehicles() {
@@ -362,6 +363,7 @@ export default function DashboardMain() {
     console.log('handleShowHistoryOnMap called with:', historyData);
     console.log('Setting vehicleHistoryData state');
     setVehicleHistoryData(historyData);
+    setShouldAutoStartReplay(false); // Just show the route, don't auto-start replay
     console.log('Closing modal');
     setHistoryModalOpen(false);
   };
@@ -370,6 +372,7 @@ export default function DashboardMain() {
     console.log('handleReplayRoute called with:', historyData);
     console.log('Setting vehicleHistoryData state and enabling replay');
     setVehicleHistoryData(historyData);
+    setShouldAutoStartReplay(true); // Auto-start the replay
     console.log('Closing modal');
     setHistoryModalOpen(false);
     // Note: The replay control will be shown automatically when historyData is set
@@ -377,6 +380,7 @@ export default function DashboardMain() {
 
   const handleClearHistory = () => {
     setVehicleHistoryData(null);
+    setShouldAutoStartReplay(false);
   };
 
   const handleHistoryDisplayed = (displayed) => {
@@ -796,6 +800,8 @@ export default function DashboardMain() {
             onDriverMarkerReady={handleDriverMarkersReady}
             historyData={vehicleHistoryData}
             onHistoryDisplayed={handleHistoryDisplayed}
+            autoStartReplay={shouldAutoStartReplay}
+            onReplayStarted={() => setShouldAutoStartReplay(false)}
           />
         </div>
       </div>
