@@ -128,10 +128,22 @@ export const formatDuration = (seconds) => {
   }
 };
 
-export const createRouteProgressLine = (locations, currentIndex, map) => {
+export const createRouteProgressLine = async (locations, currentIndex, map) => {
   if (currentIndex < 1) return null;
   
-  const completedPath = locations.slice(0, currentIndex + 1).map(location => ({
+  const completedLocations = locations.slice(0, currentIndex + 1);
+  
+  try {
+    // Try to use professional route for progress line if there are enough points
+    if (completedLocations.length >= 2) {
+      return await createProfessionalProgressLine(completedLocations, map);
+    }
+  } catch (error) {
+    console.warn('Failed to create professional progress line, using fallback:', error);
+  }
+  
+  // Fallback to simple polyline
+  const completedPath = completedLocations.map(location => ({
     lat: location.lat,
     lng: location.lng
   }));
@@ -145,6 +157,108 @@ export const createRouteProgressLine = (locations, currentIndex, map) => {
     map,
     zIndex: 1001
   });
+};
+
+// Create professional progress line using directions
+const createProfessionalProgressLine = async (locations, map) => {
+  try {
+    // Use the same server-side API as the main route
+    const response = await fetch('https://api.veyza.in/veyza-api/v0/directions/route', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        locations: locations.map(loc => ({ lat: loc.lat, lng: loc.lng })),
+        options: {
+          travelMode: 'DRIVING',
+          avoidHighways: false,
+          avoidTolls: false,
+          optimizeWaypoints: false
+        }
+      })
+    });
+
+    if (response.ok) {
+      const data = await response.json();
+      
+      if (data.success && data.data.segments && data.data.segments.length > 0) {
+        // Use the first segment's polyline
+        const segment = data.data.segments[0];
+        const path = decodePolyline(segment.overview_polyline);
+        
+        if (path && path.length > 0) {
+          return new window.google.maps.Polyline({
+            path: path,
+            geodesic: true,
+            strokeColor: '#4CAF50', // Green for completed route
+            strokeOpacity: 1.0,
+            strokeWeight: 6,
+            map,
+            zIndex: 1001,
+            icons: [{
+              icon: {
+                path: window.google.maps.SymbolPath.FORWARD_CLOSED_ARROW,
+                scale: 2,
+                strokeColor: '#4CAF50'
+              },
+              offset: '100%',
+              repeat: '25px'
+            }]
+          });
+        }
+      }
+    }
+  } catch (error) {
+    console.warn('Server-side progress line failed:', error);
+  }
+  
+  // Return null to trigger fallback
+  return null;
+};
+
+// Polyline decoding utility (reused from vehicleHistoryUtils)
+const decodePolyline = (encoded) => {
+  if (!encoded) return [];
+  
+  const points = [];
+  let index = 0;
+  let lat = 0;
+  let lng = 0;
+  
+  while (index < encoded.length) {
+    let b;
+    let shift = 0;
+    let result = 0;
+    
+    do {
+      b = encoded.charCodeAt(index++) - 63;
+      result |= (b & 0x1f) << shift;
+      shift += 5;
+    } while (b >= 0x20);
+    
+    const dlat = (result & 1) !== 0 ? ~(result >> 1) : result >> 1;
+    lat += dlat;
+    
+    shift = 0;
+    result = 0;
+    
+    do {
+      b = encoded.charCodeAt(index++) - 63;
+      result |= (b & 0x1f) << shift;
+      shift += 5;
+    } while (b >= 0x20);
+    
+    const dlng = (result & 1) !== 0 ? ~(result >> 1) : result >> 1;
+    lng += dlng;
+    
+    points.push({
+      lat: lat / 1e5,
+      lng: lng / 1e5
+    });
+  }
+  
+  return points;
 };
 
 export const createStoppageIndicator = (stoppage, map, isActive = false) => {

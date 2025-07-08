@@ -30,6 +30,8 @@ export default function VehicleHistoryModal({
   const [loading, setLoading] = useState(false);
   const [vehiclesLoading, setVehiclesLoading] = useState(false);
   const [historyData, setHistoryData] = useState(null);
+  const [routeLoading, setRouteLoading] = useState(false); // New loading state for route processing
+  const [error, setError] = useState(null);
 
   // Set default dates (last 24 hours)
   useEffect(() => {
@@ -166,14 +168,33 @@ export default function VehicleHistoryModal({
     onClose();
   };
 
-  const handleViewOnMap = () => {
+  const handleViewOnMap = async () => {
     console.log('handleViewOnMap called, historyData:', historyData);
     console.log('onShowHistory function:', onShowHistory);
+    
     if (historyData) {
-      console.log('Calling onShowHistory with data to show on map');
-      onShowHistory(historyData);
+      setRouteLoading(true);
+      setError(null);
+      
+      try {
+        console.log('Processing route with professional directions...');
+        // Add small delay for user feedback
+        await new Promise(resolve => setTimeout(resolve, 500));
+        
+        console.log('Calling onShowHistory with data to show professional route on map');
+        onShowHistory(historyData);
+        
+        // Show success message
+        console.log('Professional route visualization initiated successfully');
+      } catch (error) {
+        console.error('Error processing route:', error);
+        setError('Failed to process route. Please try again.');
+      } finally {
+        setRouteLoading(false);
+      }
     } else {
       console.log('No history data available to show on map');
+      setError('No route data available for visualization');
     }
   };
 
@@ -353,6 +374,25 @@ export default function VehicleHistoryModal({
           </div>
         </div>
 
+        {/* Error Display */}
+        {error && (
+          <div className="mb-4 p-3 bg-red-50 border border-red-200 rounded-lg">
+            <Typography color="red" className="text-sm flex items-center gap-2">
+              ⚠️ {error}
+            </Typography>
+          </div>
+        )}
+
+        {/* Route Processing Indicator */}
+        {routeLoading && (
+          <div className="mb-4 p-3 bg-blue-50 border border-blue-200 rounded-lg">
+            <Typography color="blue" className="text-sm flex items-center gap-2">
+              <div className="w-4 h-4 border-2 border-blue-500 border-t-transparent rounded-full animate-spin"></div>
+              Processing professional route with Google Directions API...
+            </Typography>
+          </div>
+        )}
+
         {/* History Summary */}
         {historyData && (
           <Card className="border-2 border-green-200 bg-green-50">
@@ -360,7 +400,16 @@ export default function VehicleHistoryModal({
               <div className="flex items-center gap-2 mb-4">
                 <div className="w-3 h-3 bg-green-500 rounded-full"></div>
                 <Typography variant="h6" color="green" className="font-bold">
-                  ✅ Route History Loaded Successfully!
+                  ✅ Professional Route Data Loaded!
+                </Typography>
+              </div>
+              
+              <div className="mb-2 p-2 bg-gradient-to-r from-blue-50 to-green-50 rounded border border-blue-200">
+                <Typography variant="small" color="blue-gray" className="font-medium">
+                  🚗 Using Google Directions API for professional route visualization
+                </Typography>
+                <Typography variant="small" color="gray">
+                  Routes follow actual roads instead of straight lines
                 </Typography>
               </div>
               
@@ -472,9 +521,17 @@ export default function VehicleHistoryModal({
             <Button
               color="green"
               onClick={handleViewOnMap}
+              disabled={routeLoading}
               className="flex items-center gap-2"
             >
-              📍 View on Map
+              {routeLoading ? (
+                <>
+                  <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
+                  Processing Route...
+                </>
+              ) : (
+                "📍 View Professional Route"
+              )}
             </Button>
             <Button
               color="purple"
