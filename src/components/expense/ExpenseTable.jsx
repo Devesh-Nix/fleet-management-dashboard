@@ -298,7 +298,7 @@ const ExpenseTable = ({
                         onClick={() => onFilePreview(expense)}
                         className="text-xs whitespace-nowrap"
                       >
-                        {expense.receiptFile.mimetype?.startsWith('image/') ? '🖼️ Image' : '📄 PDF'}
+                        {expense.receiptFile.mimetype?.startsWith('image/') ? '🖼️ Image' : '🖼️ Image'}
                       </Button>
                     ) : (
                       <Typography variant="small" className="text-gray-400 whitespace-nowrap">
