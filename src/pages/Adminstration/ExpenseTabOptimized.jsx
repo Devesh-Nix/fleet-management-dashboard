@@ -41,6 +41,7 @@ export default function ExpenseTabs() {
   // File preview state
   const [previewOpen, setPreviewOpen] = useState(false);
   const [previewFile, setPreviewFile] = useState(null);
+  const [previewFileType, setPreviewFileType] = useState(null);
 
   // Success popup state
   const [showSuccessPopup, setShowSuccessPopup] = useState(false);
@@ -201,9 +202,9 @@ export default function ExpenseTabs() {
 
   const handleFilePreview = (expense) => {
     if (expense.receiptFile) {
-      // Create URL for file preview
       const fileUrl = `https://api.veyza.in/veyza-api/v0/expense/${expense._id}/file`;
       setPreviewFile(fileUrl);
+      setPreviewFileType(expense.receiptFile.mimetype);
       setPreviewOpen(true);
     }
   };
@@ -471,27 +472,37 @@ export default function ExpenseTabs() {
         </div>
         <div className="p-4 max-h-[80vh] overflow-auto">
           {previewFile ? (
-            <iframe
-              src={previewFile}
-              title="File Preview"
-              className="w-full h-[70vh] border rounded"
-              onError={(e) => {
-                console.log('iframe error, trying as image');
-                e.target.style.display = 'none';
-                const img = document.createElement('img');
-                img.src = previewFile;
-                img.className = "w-full max-h-[70vh] object-contain rounded";
-                img.alt = "Preview";
-                img.onerror = () => {
-                  img.style.display = 'none';
-                  const errorDiv = document.createElement('div');
-                  errorDiv.textContent = 'Unable to preview this file type';
-                  errorDiv.className = 'text-center text-gray-500 p-8';
-                  e.target.parentNode.appendChild(errorDiv);
-                };
-                e.target.parentNode.appendChild(img);
-              }}
-            />
+            <div className="w-full h-[70vh] flex items-center justify-center bg-gray-50 rounded">
+              {previewFileType && previewFileType.startsWith('image/') ? (
+                <img
+                  src={previewFile}
+                  alt="Receipt Preview"
+                  className="max-w-full max-h-full object-contain rounded shadow-lg cursor-zoom-in"
+                  style={{ 
+                    width: 'auto', 
+                    height: 'auto',
+                    maxWidth: '100%',
+                    maxHeight: '100%'
+                  }}
+                  onClick={(e) => {
+                    // Optional: Add zoom functionality on click
+                    if (e.target.style.transform === 'scale(1.5)') {
+                      e.target.style.transform = 'scale(2)';
+                      e.target.style.cursor = 'zoom-in';
+                    } else {
+                      e.target.style.transform = 'scale(1.5)';
+                      e.target.style.cursor = 'zoom-out';
+                    }
+                  }}
+                />
+              ) : (
+                <iframe
+                  src={previewFile}
+                  title="File Preview"
+                  className="w-full h-full border rounded"
+                />
+              )}
+            </div>
           ) : (
             <Typography className="text-center">Invalid or missing file</Typography>
           )}
