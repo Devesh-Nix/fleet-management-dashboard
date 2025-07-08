@@ -20,6 +20,7 @@ import DriverTab from "./Adminstration/DriverTab";
 import DocumentTab from "./Adminstration/Documents";
 import ExpenseTab from "./Adminstration/ExpenseTabOptimized";
 import DriverAttendanceTab from "./Adminstration/DriverAttendanceTab";
+import UsersTab from "./Adminstration/UsersTab";
 
 export default function Administration() {
   const [activeTab, setActiveTab] = useState("vehicle");
@@ -117,6 +118,7 @@ export default function Administration() {
               </TabPanel>
 
               <TabPanel value="users">
+                <UsersTab />
               </TabPanel>
 
               {/* Vehicle Document Tab */}
