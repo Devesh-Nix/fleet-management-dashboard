@@ -23,6 +23,14 @@ export default function Trips() {
       "-",
       "Pending",
       "Pending",
+      "-",
+      "Full Load",
+      "15.5",
+      "50000",
+      "10000",
+      "-",
+      "-",
+      "-",
       "-"
     ],
     [
@@ -43,6 +51,14 @@ export default function Trips() {
       "-",
       "Pending",
       "Pending",
+      "-",
+      "Partial Load",
+      "8.2",
+      "75000",
+      "15000",
+      "-",
+      "-",
+      "-",
       "-"
     ],
     [
@@ -63,6 +79,14 @@ export default function Trips() {
       "-",
       "Pending",
       "Pending",
+      "-",
+      "Full Load",
+      "20.0",
+      "90000",
+      "20000",
+      "-",
+      "-",
+      "-",
       "-"
     ]
   ];
@@ -86,6 +110,14 @@ export default function Trips() {
       "1h 45m (Elapsed)",
       "Uploaded",
       "Pending",
+      "-",
+      "60000",
+      "12000",
+      "Full Load",
+      "12.8",
+      "-",
+      "-",
+      "-",
       "-"
     ],
     [
@@ -106,7 +138,15 @@ export default function Trips() {
       "3h 20m (Elapsed)",
       "Uploaded",
       "Pending",
-      "Traffic Jam"
+      "Traffic Jam",
+      "65000",
+      "13000",
+      "Partial Load",
+      "9.5",
+      "-",
+      "-",
+      "-",
+      "-"
     ],
     [
       "TN08GH5678",
@@ -126,6 +166,14 @@ export default function Trips() {
       "2h 15m (Elapsed)",
       "Uploaded",
       "Pending",
+      "-",
+      "45000",
+      "8000",
+      "Full Load",
+      "11.2",
+      "-",
+      "-",
+      "-",
       "-"
     ]
   ];
@@ -297,8 +345,9 @@ export default function Trips() {
   const columns = [
     "Vehicle No", "Driver Name", "Driver Contact", "Vendor", "Source", "Destination", "KM", "ETA",
     "Schedule Departure", "Actual Departure", "Departure Status (Early/Delay)", "Duration",
-    "Actual Arrival", "Arrival Status (Early/Delay)", "Duration", "Trip Start Doc", "POD",
-    "Delay Reason", "Invoice/E-way Bill", "POD", "Freight Amount", "Penalty", "Invoice Value"
+    "Actual Arrival", "Arrival Status (Early/Delay)", "Actual Duration", "Trip Start Doc", "POD",
+    "Delay Reason", "Load Type", "Load in Tons", "Freight Amount", "Advance Amount", 
+    "Invoice/E-way Bill", "POD Document", "Penalty", "Invoice Value"
   ];
 
   // Data retrieval
@@ -318,33 +367,80 @@ export default function Trips() {
 
   // Handle trip creation
   const handleTripCreated = (newTrip) => {
-    // Add the new trip to the scheduled data
-    // You might want to format the trip data to match your table structure
+    console.log("New trip created:", newTrip);
+    
+    // Format ETA display
+    const formatETA = (hours, minutes) => {
+      if (!hours && !minutes) return "-";
+      const h = parseInt(hours) || 0;
+      const m = parseInt(minutes) || 0;
+      if (h === 0 && m === 0) return "-";
+      return `${h}h ${m}m`;
+    };
+
+    // Generate a scheduled departure time (current time + 2 hours as default)
+    const now = new Date();
+    const scheduledDeparture = new Date(now.getTime() + 2 * 60 * 60 * 1000); // 2 hours from now
+    const formatDateTime = (date) => {
+      return date.toLocaleDateString('en-US', { 
+        month: 'short', 
+        day: 'numeric', 
+        year: 'numeric' 
+      }) + ' ' + date.toLocaleTimeString('en-US', { 
+        hour: 'numeric', 
+        minute: '2-digit', 
+        hour12: true 
+      });
+    };
+
+    // Calculate ETA (scheduled departure + travel time)
+    const etaDate = new Date(scheduledDeparture.getTime() + 
+      ((parseInt(newTrip.expected_eta_hours) || 0) * 60 + (parseInt(newTrip.expected_eta_minutes) || 0)) * 60 * 1000);
+
+    // Generate a mock driver contact number
+    const generateDriverContact = () => {
+      const prefixes = ["+91 98765", "+91 87654", "+91 76543", "+91 65432", "+91 54321"];
+      const randomPrefix = prefixes[Math.floor(Math.random() * prefixes.length)];
+      const randomSuffix = Math.floor(10000 + Math.random() * 90000);
+      return `${randomPrefix} ${randomSuffix}`;
+    };
+
+    // Add the new trip to the scheduled data with ALL form data
     const formattedTrip = [
-      newTrip.vehicle?.number || "N/A",
-      newTrip.driver?.name || "N/A",
-      "N/A", // Driver contact - you might need to get this from the API
-      "N/A", // Vendor - you might need to get this from the API
-      "N/A", // Source - you might need to get this from route data
-      "N/A", // Destination - you might need to get this from route data
-      `${newTrip.expected_distance} km`,
-      "N/A", // ETA - you might need to calculate this
-      "N/A", // Schedule Departure
-      "-",
-      "-",
-      "N/A", // Duration
-      "-",
-      "-",
-      "-",
-      "Pending",
-      "Pending",
-      "-"
+      newTrip.vehicle?.number || "N/A", // Vehicle No
+      newTrip.driver?.name || "N/A", // Driver Name  
+      generateDriverContact(), // Driver Contact
+      newTrip.vendor?.name || "N/A", // Vendor
+      newTrip.sourceGeofenceName || "Unknown Source", // Source (actual geofence name)
+      newTrip.destinationGeofenceName || "Unknown Destination", // Destination (actual geofence name)
+      `${newTrip.expected_distance || 0} km`, // KM
+      formatDateTime(etaDate), // ETA
+      formatDateTime(scheduledDeparture), // Schedule Departure
+      "-", // Actual Departure
+      "-", // Departure Status
+      formatETA(newTrip.expected_eta_hours, newTrip.expected_eta_minutes), // Duration
+      "-", // Actual Arrival
+      "-", // Arrival Status
+      "-", // Actual Duration
+      "Pending", // Trip Start Doc
+      "Pending", // POD
+      "-", // Delay Reason
+      newTrip.load_type || "N/A", // Load Type
+      newTrip.load_in_tons?.toString() || "0", // Load in Tons
+      newTrip.freight_amount?.toString() || "0", // Freight Amount
+      newTrip.advance_amount?.toString() || "0", // Advance Amount
+      "-", // Invoice/E-way Bill
+      "-", // POD Document
+      "-", // Penalty
+      "-" // Invoice Value
     ];
 
     setTripsData(prev => ({
       ...prev,
       scheduled: [formattedTrip, ...prev.scheduled]
     }));
+
+    console.log("Trip added to scheduled list with all form data");
   };
 
   // Tab component
@@ -413,6 +509,14 @@ export default function Trips() {
         focusColor: "focus:border-green-500",
         textColor: "text-green-800"
       },
+      advanceAmount: {
+        label: "Advance Amount",
+        placeholder: "Enter advance amount",
+        bgColor: "bg-blue-50",
+        borderColor: "border-blue-200",
+        focusColor: "focus:border-blue-500",
+        textColor: "text-blue-800"
+      },
       penalty: {
         label: "Penalty",
         placeholder: "Enter penalty amount",
@@ -424,10 +528,10 @@ export default function Trips() {
       invoiceValue: {
         label: "Invoice Value",
         placeholder: "Enter invoice value",
-        bgColor: "bg-blue-50",
-        borderColor: "border-blue-200",
-        focusColor: "focus:border-blue-500",
-        textColor: "text-blue-800"
+        bgColor: "bg-purple-50",
+        borderColor: "border-purple-200",
+        focusColor: "focus:border-purple-500",
+        textColor: "text-purple-800"
       }
     };
     return configs[field];
@@ -436,8 +540,11 @@ export default function Trips() {
   // Table rendering
   const renderTable = (data) => {
     const invoiceColIdx = columns.findIndex(col => col === "Invoice/E-way Bill");
-    const podColIdx = columns.findIndex((col, idx) => col === "POD" && idx > invoiceColIdx);
+    const podColIdx = columns.findIndex(col => col === "POD Document");
+    const loadTypeIdx = columns.findIndex(col => col === "Load Type");
+    const loadTonsIdx = columns.findIndex(col => col === "Load in Tons");
     const freightIdx = columns.findIndex(col => col === "Freight Amount");
+    const advanceIdx = columns.findIndex(col => col === "Advance Amount");
     const penaltyIdx = columns.findIndex(col => col === "Penalty");
     const invoiceValueIdx = columns.findIndex(col => col === "Invoice Value");
     const invoiceLabels = ["Invoice Bill", "E-way Bill"];
@@ -511,16 +618,18 @@ export default function Trips() {
                       </td>
                     );
                   }
-                  if (cidx === freightIdx || cidx === penaltyIdx || cidx === invoiceValueIdx) {
+                  if (cidx === freightIdx || cidx === advanceIdx || cidx === penaltyIdx || cidx === invoiceValueIdx) {
                     const field =
                       cidx === freightIdx
                         ? "freightAmount"
+                        : cidx === advanceIdx
+                        ? "advanceAmount"
                         : cidx === penaltyIdx
                         ? "penalty"
                         : "invoiceValue";
 
                     const fieldConfig = getFieldConfig(field);
-                    const currentValue = editableValues[idx]?.[field] ?? "";
+                    const currentValue = editableValues[idx]?.[field] ?? (row[cidx] || "");
                     const displayValue = currentValue;
 
                     return (

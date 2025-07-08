@@ -226,15 +226,18 @@ export default function CreateTripModal({ open, handleClose, onTripCreated }) {
                 const distanceInKm = distanceInMeters / 1000; // Convert to kilometers
                 const TRUCK_SPEED_KM_PER_HOUR = 50; // Truck speed in km/hr
 
-                // Calculate ETA in hours
+                // Calculate ETA in hours based on truck speed
                 const etaInHours = distanceInKm / TRUCK_SPEED_KM_PER_HOUR;
                 const hours = Math.floor(etaInHours);
                 const minutes = Math.round((etaInHours - hours) * 60);
 
+                console.log(`Route calculation: Distance=${distanceInKm.toFixed(2)}km, Speed=${TRUCK_SPEED_KM_PER_HOUR}km/h, ETA=${hours}h ${minutes}m`);
+
                 setCalculatedRouteInfo({
                     distance: leg.distance.text, // e.g., "100 km"
                     googleDuration: leg.duration.text, // Google's estimated duration
-                    calculatedEta: `${hours} hours, ${minutes} minutes`, // Our custom calculated ETA
+                    calculatedEta: `${hours} hours ${minutes} minutes`, // Our custom calculated ETA based on truck speed
+                    truckSpeed: TRUCK_SPEED_KM_PER_HOUR, // Include truck speed for display
                 });
 
                 setNewTrip(prev => ({
@@ -344,7 +347,8 @@ export default function CreateTripModal({ open, handleClose, onTripCreated }) {
             return;
         }
 
-        const payload = {
+        // Create trip object for frontend handling (no API call)
+        const tripData = {
             vehicle: {
                 id: newTrip.vehicleId,
                 number: newTrip.vehicleNumber,
@@ -355,8 +359,10 @@ export default function CreateTripModal({ open, handleClose, onTripCreated }) {
             },
             source: newTrip.sourceGeofenceId,
             destination: newTrip.destinationGeofenceId,
+            // Add actual geofence names
+            sourceGeofenceName: geofences.find(g => g._id === newTrip.sourceGeofenceId)?.name || "Unknown Source",
+            destinationGeofenceName: geofences.find(g => g._id === newTrip.destinationGeofenceId)?.name || "Unknown Destination",
             expected_distance: Number(newTrip.expected_distance),
-            // Include calculated ETA in the payload
             expected_eta_hours: Number(newTrip.calculatedEtaHours),
             expected_eta_minutes: Number(newTrip.calculatedEtaMinutes),
             freight_amount: freight,
@@ -367,24 +373,19 @@ export default function CreateTripModal({ open, handleClose, onTripCreated }) {
                 id: newTrip.vendorId,
                 name: newTrip.vendorName,
             },
+            // Add timestamp for trip creation
+            created_at: new Date().toISOString(),
+            status: "scheduled"
         };
 
         try {
-            const response = await fetch(`${API_BASE_URL}/create-trip`, {
-                method: "POST",
-                headers: authHeaders,
-                body: JSON.stringify(payload),
-            });
-
-            if (!response.ok) {
-                const errorData = await response.json();
-                throw new Error(errorData.message || "Failed to create trip");
-            }
-
-            const result = await response.json();
-            console.log("Trip created successfully:", result);
+            console.log("Trip created successfully (frontend only):", tripData);
             alert("Trip created successfully!");
-            if (onTripCreated) onTripCreated(result.trip || result);
+            
+            // Call the parent component's callback to add trip to the list
+            if (onTripCreated) onTripCreated(tripData);
+            
+            // Close the modal
             handleClose();
         } catch (error) {
             console.error("Error creating trip:", error);
@@ -406,6 +407,31 @@ export default function CreateTripModal({ open, handleClose, onTripCreated }) {
             </DialogHeader>
             <form onSubmit={handleSubmit}>
                 <DialogBody divider className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+                    {/* Vendor Selection */}
+                    <Select
+                        label="Select Vendor"
+                        name="vendorId"
+                        value={newTrip.vendorId}
+                        onChange={(value) => {
+                            const selectedVendor = mockVendors.find(vendor => vendor._id === value);
+                            setNewTrip((prev) => ({
+                                ...prev,
+                                vendorId: value,
+                                vendorName: selectedVendor ? selectedVendor.name : "",
+                            }));
+                        }}
+                        required
+                    >
+                        {mockVendors.map((vendor) => (
+                            <Option key={vendor._id} value={vendor._id}>
+                                {vendor.name}
+                            </Option>
+                        ))}
+                    </Select>
+
+                    {/* Empty space to maintain grid layout */}
+                    <div></div>
+
                     {/* Vehicle Selection */}
                     <Select
                         label="Select Vehicle"
@@ -514,8 +540,9 @@ export default function CreateTripModal({ open, handleClose, onTripCreated }) {
                             <div className="mt-2 p-3 bg-blue-gray-50 rounded-lg">
                                 <Typography variant="small" className="font-semibold">Calculated Route Details:</Typography>
                                 <Typography variant="small">Distance: {calculatedRouteInfo.distance}</Typography>
-                                <Typography variant="small">Google's Estimated Travel Time: {calculatedRouteInfo.googleDuration}</Typography>
-                                <Typography variant="small" className="font-bold">Truck ETA (50 km/hr): {calculatedRouteInfo.calculatedEta}</Typography>
+                                <Typography variant="small" className="font-bold text-green-600">
+                                    Estimated Travel Time: {calculatedRouteInfo.calculatedEta}
+                                </Typography>
                             </div>
                         )}
                     </div>
@@ -567,29 +594,6 @@ export default function CreateTripModal({ open, handleClose, onTripCreated }) {
                         step="0.1"
                         required
                     />
-
-                    {/* Vendor Selection */}
-                    <Select
-                        label="Select Vendor"
-                        name="vendorId"
-                        value={newTrip.vendorId}
-                        onChange={(value) => {
-                            const selectedVendor = mockVendors.find(vendor => vendor._id === value);
-                            setNewTrip((prev) => ({
-                                ...prev,
-                                vendorId: value,
-                                vendorName: selectedVendor ? selectedVendor.name : "",
-                            }));
-                        }}
-                        required
-                    >
-                        <Option value="">Select a Vendor</Option>
-                        {mockVendors.map((vendor) => (
-                            <Option key={vendor._id} value={vendor._id}>
-                                {vendor.name}
-                            </Option>
-                        ))}
-                    </Select>
                 </DialogBody>
                 <DialogFooter className="flex justify-end gap-4">
                     <Button variant="outlined" color="red" onClick={handleClose}>
