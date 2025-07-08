@@ -11,7 +11,9 @@ import {
   createHistoryPolyline,
   createStoppageMarkers,
   fitMapToHistory,
-  clearHistoryFromMap
+  clearHistoryFromMap,
+  validateRouteData,
+  analyzeRoute
 } from "../../utils/vehicleHistoryUtils.js";
 import {
   generateDriverInfoContent,
@@ -29,7 +31,9 @@ export default function MapView({
   onVehicleMarkerReady, 
   onDriverMarkerReady,
   historyData = null,
-  onHistoryDisplayed 
+  onHistoryDisplayed,
+  autoStartReplay = false,
+  onReplayStarted
 }) {
   console.log('MapView component rendered with historyData:', historyData);
   const vehicleLocations = vehicles;
@@ -382,16 +386,47 @@ export default function MapView({
     }
 
     // Add a small delay to ensure map is fully initialized
-    const timer = setTimeout(() => {
+    const timer = setTimeout(async () => {
       const map = mapRef.current;
       console.log('Processing history data after delay:', historyData);
+
+      // Validate route data before processing
+      const validation = validateRouteData(historyData);
+      if (!validation.isValid) {
+        console.error('Route data validation failed:', validation.errors);
+        alert(`Route visualization failed: ${validation.errors.join(', ')}`);
+        return;
+      }
+
+      if (validation.warnings.length > 0) {
+        console.warn('Route data warnings:', validation.warnings);
+      }
+
+      // Analyze route for insights
+      const routeAnalysis = analyzeRoute(historyData.locations, historyData.stoppages);
+      if (routeAnalysis) {
+        console.log('Route Analysis:', {
+          distance: `${routeAnalysis.totalDistance.toFixed(2)} km`,
+          duration: `${routeAnalysis.totalDuration.toFixed(0)} minutes`,
+          avgSpeed: `${routeAnalysis.averageSpeed.toFixed(1)} km/h`,
+          efficiency: `${routeAnalysis.efficiency.toFixed(1)}%`
+        });
+      }
 
       // Clear existing history display
       clearHistoryFromMap(historyPolyline, stoppageMarkers);
 
-      // Create new polyline for route
-      const polyline = createHistoryPolyline(historyData.locations, map);
-      setHistoryPolyline(polyline);
+      // Create new professional route using Directions API
+      try {
+        console.log('Creating professional route with Directions API...');
+        const routeData = await createHistoryPolyline(historyData.locations, map);
+        setHistoryPolyline(routeData);
+        console.log('Professional route created successfully');
+      } catch (error) {
+        console.error('Failed to create professional route:', error);
+        // This shouldn't happen as we have fallback logic, but just in case
+        setHistoryPolyline(null);
+      }
 
       // Create markers for stoppages
       const markers = createStoppageMarkers(historyData.stoppages, map);
@@ -419,7 +454,7 @@ export default function MapView({
         onHistoryDisplayed(true);
       }
 
-      console.log('History processing complete');
+      console.log('Professional route visualization complete with analysis');
     }, 150);
 
     return () => {
@@ -486,6 +521,8 @@ export default function MapView({
           onReplayStop={handleReplayStop}
           onClose={handleReplayClose}
           visible={showReplayControl}
+          autoStartReplay={autoStartReplay}
+          onReplayStarted={onReplayStarted}
         />
       )}
     </div>
