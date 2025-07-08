@@ -143,12 +143,21 @@ export default function RouteReplayControl({
         map.panTo(toPosition);
       }
       
-      // Update progress line
+      // Update progress line with professional routing
       if (progressLine) {
         progressLine.setMap(null);
       }
-      const newProgressLine = createRouteProgressLine(locations, nextIndex, map);
-      setProgressLine(newProgressLine);
+      
+      // Create professional progress line asynchronously
+      createRouteProgressLine(locations, nextIndex, map)
+        .then(newProgressLine => {
+          if (newProgressLine) {
+            setProgressLine(newProgressLine);
+          }
+        })
+        .catch(error => {
+          console.warn('Failed to create professional progress line:', error);
+        });
       
       // Check if we're at a stoppage
       const currentStoppageIndex = stoppages.findIndex(stoppage => 
@@ -278,12 +287,21 @@ export default function RouteReplayControl({
       map.panTo(position);
     }
     
-    // Update progress line
+    // Update progress line with professional routing
     if (progressLine) {
       progressLine.setMap(null);
     }
-    const newProgressLine = createRouteProgressLine(locations, newIndex, map);
-    setProgressLine(newProgressLine);
+    
+    // Create professional progress line asynchronously
+    createRouteProgressLine(locations, newIndex, map)
+      .then(newProgressLine => {
+        if (newProgressLine) {
+          setProgressLine(newProgressLine);
+        }
+      })
+      .catch(error => {
+        console.warn('Failed to create professional progress line:', error);
+      });
   };
 
   const formatTime = (seconds) => {
