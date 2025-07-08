@@ -1,50 +1,88 @@
 // Utility functions for route replay animation
 
 export const createVehicleReplayMarker = (map, vehicleNumber, initialPosition) => {
+  // Create a modern, more visible car icon for replay
+  const carIcon = {
+    path: "M18.92 6.01C18.72 5.42 18.16 5 17.5 5h-11C5.84 5 5.28 5.42 5.08 6.01L3 12v8a1 1 0 0 0 1 1h1a1 1 0 0 0 1-1v-1h12v1a1 1 0 0 0 1 1h1a1 1 0 0 0 1-1v-8l-1.08-5.99zM6.5 16a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3zm11 0a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3zM19 11H5V9.5l1.5-3h11L19 9.5V11z",
+    fillColor: '#FF6B35', // Bright orange for visibility
+    fillOpacity: 1,
+    strokeColor: '#FFFFFF', // White outline for contrast
+    strokeWeight: 2,
+    scale: 1.5, // Larger for better visibility
+    anchor: new window.google.maps.Point(12, 12), // Center the icon
+    rotation: 0,
+  };
+
   const marker = new window.google.maps.Marker({
     position: initialPosition,
     map,
-    title: `${vehicleNumber} - Route Replay`,
-    icon: {
-      url: 'https://cdn-icons-png.flaticon.com/512/3448/3448339.png',
-      scaledSize: new window.google.maps.Size(40, 40),
-      anchor: new window.google.maps.Point(20, 20),
-    },
+    title: `🚗 ${vehicleNumber} - Live Route Replay`,
+    icon: carIcon,
     zIndex: 2000,
     animation: window.google.maps.Animation.DROP,
+    optimized: false, // Better for custom icons
   });
 
-  // Add a pulsing animation effect
-  const addPulseAnimation = () => {
-    if (marker.getMap()) {
-      marker.setIcon({
-        url: 'https://cdn-icons-png.flaticon.com/512/3448/3448339.png',
-        scaledSize: new window.google.maps.Size(44, 44),
-        anchor: new window.google.maps.Point(22, 22),
-      });
-      
-      setTimeout(() => {
-        if (marker.getMap()) {
-          marker.setIcon({
-            url: 'https://cdn-icons-png.flaticon.com/512/3448/3448339.png',
-            scaledSize: new window.google.maps.Size(40, 40),
-            anchor: new window.google.maps.Point(20, 20),
-          });
-        }
-      }, 300);
-    }
+  // Add a subtle pulsing shadow effect
+  let pulseInterval;
+  let isGlowing = false;
+  
+  const addGlowEffect = () => {
+    if (!marker.getMap()) return;
+    
+    isGlowing = !isGlowing;
+    const glowIcon = {
+      ...carIcon,
+      fillColor: isGlowing ? '#FF8C42' : '#FF6B35',
+      scale: isGlowing ? 1.6 : 1.5,
+      strokeWeight: isGlowing ? 3 : 2,
+    };
+    
+    marker.setIcon(glowIcon);
   };
 
-  // Pulse every 2 seconds
-  const pulseInterval = setInterval(addPulseAnimation, 2000);
+  // Start pulsing effect
+  pulseInterval = setInterval(addGlowEffect, 1500);
+
+  // Update marker rotation based on movement direction
+  const updateRotation = (fromPos, toPos) => {
+    const deltaLat = toPos.lat - fromPos.lat;
+    const deltaLng = toPos.lng - fromPos.lng;
+    
+    // Calculate bearing (direction) in degrees
+    let bearing = Math.atan2(deltaLng, deltaLat) * (180 / Math.PI);
+    bearing = (bearing + 90 + 360) % 360; // Adjust for car icon orientation and normalize
+    
+    // Update marker icon with rotation
+    const rotatedIcon = {
+      ...carIcon,
+      rotation: bearing,
+    };
+    
+    marker.setIcon(rotatedIcon);
+  };
 
   // Clean up function
   const cleanup = () => {
-    clearInterval(pulseInterval);
-    marker.setMap(null);
+    if (pulseInterval) {
+      clearInterval(pulseInterval);
+    }
+    if (marker) {
+      marker.setMap(null);
+    }
   };
 
-  return { marker, cleanup };
+  // Helper function to update position
+  const updatePosition = (position) => {
+    marker.setPosition(position);
+  };
+
+  return { 
+    marker, 
+    cleanup,
+    updateRotation,
+    updatePosition
+  };
 };
 
 export const animateMarkerMovement = (marker, fromPosition, toPosition, duration = 1000) => {
@@ -55,17 +93,27 @@ export const animateMarkerMovement = (marker, fromPosition, toPosition, duration
     const deltaLat = toPosition.lat - startLat;
     const deltaLng = toPosition.lng - startLng;
 
+    // Use fixed duration to avoid issues
+    const fixedDuration = Math.min(duration, 2000); // Max 2 seconds
+
     const animate = () => {
       const elapsed = Date.now() - startTime;
-      const progress = Math.min(elapsed / duration, 1);
+      const progress = Math.min(elapsed / fixedDuration, 1);
       
-      // Use easing function for smooth movement
-      const easeProgress = easeInOutQuad(progress);
+      // Use simple easing for more reliable movement
+      const easeProgress = easeInOutCubic(progress);
       
       const currentLat = startLat + (deltaLat * easeProgress);
       const currentLng = startLng + (deltaLng * easeProgress);
       
-      marker.setPosition({ lat: currentLat, lng: currentLng });
+      // Update marker position
+      try {
+        marker.setPosition({ lat: currentLat, lng: currentLng });
+      } catch (error) {
+        console.warn('Error updating marker position:', error);
+        resolve();
+        return;
+      }
       
       if (progress < 1) {
         requestAnimationFrame(animate);
@@ -78,9 +126,9 @@ export const animateMarkerMovement = (marker, fromPosition, toPosition, duration
   });
 };
 
-// Easing function for smooth animation
-const easeInOutQuad = (t) => {
-  return t < 0.5 ? 2 * t * t : -1 + (4 - 2 * t) * t;
+// Enhanced easing function for more realistic car movement
+const easeInOutCubic = (t) => {
+  return t < 0.5 ? 4 * t * t * t : (t - 1) * (2 * t - 2) * (2 * t - 2) + 1;
 };
 
 export const calculateRouteDistance = (locations) => {
@@ -142,7 +190,7 @@ export const createRouteProgressLine = async (locations, currentIndex, map) => {
     console.warn('Failed to create professional progress line, using fallback:', error);
   }
   
-  // Fallback to simple polyline
+  // Fallback to enhanced simple polyline with gradient effect
   const completedPath = completedLocations.map(location => ({
     lat: location.lat,
     lng: location.lng
@@ -152,10 +200,33 @@ export const createRouteProgressLine = async (locations, currentIndex, map) => {
     path: completedPath,
     geodesic: true,
     strokeColor: '#4CAF50', // Green for completed route
-    strokeOpacity: 1.0,
-    strokeWeight: 6,
+    strokeOpacity: 0.8,
+    strokeWeight: 8,
     map,
-    zIndex: 1001
+    zIndex: 1001,
+    icons: [
+      {
+        icon: {
+          path: window.google.maps.SymbolPath.FORWARD_CLOSED_ARROW,
+          scale: 3,
+          strokeColor: '#2E7D32',
+          fillColor: '#4CAF50',
+          fillOpacity: 1,
+        },
+        offset: '100%',
+        repeat: '50px'
+      },
+      {
+        icon: {
+          path: 'M 0,-1 0,1',
+          strokeOpacity: 1,
+          strokeColor: '#81C784',
+          scale: 4
+        },
+        offset: '0',
+        repeat: '20px'
+      }
+    ]
   });
 };
 
@@ -192,19 +263,33 @@ const createProfessionalProgressLine = async (locations, map) => {
             path: path,
             geodesic: true,
             strokeColor: '#4CAF50', // Green for completed route
-            strokeOpacity: 1.0,
-            strokeWeight: 6,
+            strokeOpacity: 0.9,
+            strokeWeight: 8,
             map,
             zIndex: 1001,
-            icons: [{
-              icon: {
-                path: window.google.maps.SymbolPath.FORWARD_CLOSED_ARROW,
-                scale: 2,
-                strokeColor: '#4CAF50'
+            icons: [
+              {
+                icon: {
+                  path: window.google.maps.SymbolPath.FORWARD_CLOSED_ARROW,
+                  scale: 3,
+                  strokeColor: '#2E7D32',
+                  fillColor: '#4CAF50',
+                  fillOpacity: 1,
+                },
+                offset: '100%',
+                repeat: '50px'
               },
-              offset: '100%',
-              repeat: '25px'
-            }]
+              {
+                icon: {
+                  path: 'M 0,-2 0,2',
+                  strokeOpacity: 0.8,
+                  strokeColor: '#81C784',
+                  scale: 3
+                },
+                offset: '0',
+                repeat: '25px'
+              }
+            ]
           });
         }
       }
