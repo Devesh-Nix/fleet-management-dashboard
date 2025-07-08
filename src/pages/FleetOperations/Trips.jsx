@@ -1,305 +1,446 @@
-// src/pages/Administration/Trips.jsx
 import React, { useState } from "react";
 import { Card, CardBody, Typography, Button, Input } from "@material-tailwind/react";
+import CreateTripModal from "./CreateTrip";
 
 export default function Trips() {
-  const [activeTab, setActiveTab] = useState("scheduled");
-  const [invoiceAttachments, setInvoiceAttachments] = useState({});
-  const [podAttachments, setPodAttachments] = useState({});
-  const [editableValues, setEditableValues] = useState({});
-
-  const columns = [
-    "Vehicle No", "Driver Name", "Driver Contact", "Vendor", "Source", "Destination", "KM", "ETA",
-    "Schedule Departure", "Actual Departure", "Departure Status (Early/Delay)", "Duration",
-    "Actual Arrival", "Arrival Status (Early/Delay)", "Duration", "Trip Start Doc", "POD",
-    "Delay Reason", "Invoice/E-way Bill", "POD", "Freight Amount", "Penalty", "Invoice Value"
-  ];
-
+  // Declare your data arrays BEFORE they are used in useState
   const scheduledData = [
     [
-      "GJ16Z5115", 
-      "Rajesh Kumar", 
-      "+91 98765 43210", 
-      "Swift Logistics", 
-      "Mumbai", 
-      "Pune", 
-      "148 km", 
-      "Apr 25, 2025 12:30 PM", 
-      "Apr 25, 2025 10:00 AM", 
-      "-", 
-      "-", 
-      "2h 30m", 
-      "-", 
-      "-", 
-      "-", 
-      "Pending", 
-      "Pending", 
+      "GJ16Z5115",
+      "Rajesh Kumar",
+      "+91 98765 43210",
+      "Swift Logistics",
+      "Mumbai",
+      "Pune",
+      "148 km",
+      "Apr 25, 2025 12:30 PM",
+      "Apr 25, 2025 10:00 AM",
+      "-",
+      "-",
+      "2h 30m",
+      "-",
+      "-",
+      "-",
+      "Pending",
+      "Pending",
+      "-",
+      "Full Load",
+      "15.5",
+      "50000",
+      "10000",
+      "-",
+      "-",
+      "-",
       "-"
     ],
     [
-      "MH12CD7890", 
-      "Amit Sharma", 
-      "+91 87654 32109", 
-      "Express Transport", 
-      "Delhi", 
-      "Jaipur", 
-      "280 km", 
-      "Apr 25, 2025 04:00 PM", 
-      "Apr 25, 2025 02:00 PM", 
-      "-", 
-      "-", 
-      "4h 30m", 
-      "-", 
-      "-", 
-      "-", 
-      "Pending", 
-      "Pending", 
+      "MH12CD7890",
+      "Amit Sharma",
+      "+91 87654 32109",
+      "Express Transport",
+      "Delhi",
+      "Jaipur",
+      "280 km",
+      "Apr 25, 2025 04:00 PM",
+      "Apr 25, 2025 02:00 PM",
+      "-",
+      "-",
+      "4h 30m",
+      "-",
+      "-",
+      "-",
+      "Pending",
+      "Pending",
+      "-",
+      "Partial Load",
+      "8.2",
+      "75000",
+      "15000",
+      "-",
+      "-",
+      "-",
       "-"
     ],
     [
-      "KA05AB1234", 
-      "Suresh Reddy", 
-      "+91 76543 21098", 
-      "Rapid Movers", 
-      "Bangalore", 
-      "Chennai", 
-      "346 km", 
-      "Apr 25, 2025 08:00 PM", 
-      "Apr 25, 2025 05:30 PM", 
-      "-", 
-      "-", 
-      "5h 45m", 
-      "-", 
-      "-", 
-      "-", 
-      "Pending", 
-      "Pending", 
+      "KA05AB1234",
+      "Suresh Reddy",
+      "+91 76543 21098",
+      "Rapid Movers",
+      "Bangalore",
+      "Chennai",
+      "346 km",
+      "Apr 25, 2025 08:00 PM",
+      "Apr 25, 2025 05:30 PM",
+      "-",
+      "-",
+      "5h 45m",
+      "-",
+      "-",
+      "-",
+      "Pending",
+      "Pending",
+      "-",
+      "Full Load",
+      "20.0",
+      "90000",
+      "20000",
+      "-",
+      "-",
+      "-",
       "-"
     ]
   ];
 
   const ongoingData = [
     [
-      "MH12AB3456", 
-      "Vikram Singh", 
-      "+91 65432 10987", 
-      "Highway Express", 
-      "Ahmedabad", 
-      "Udaipur", 
-      "265 km", 
-      "Apr 25, 2025 03:30 PM", 
-      "Apr 25, 2025 11:00 AM", 
-      "Apr 25, 2025 11:00 AM", 
-      "On Time", 
-      "4h 30m", 
-      "-", 
-      "-", 
-      "1h 45m (Elapsed)", 
-      "Uploaded", 
-      "Pending", 
+      "MH12AB3456",
+      "Vikram Singh",
+      "+91 65432 10987",
+      "Highway Express",
+      "Ahmedabad",
+      "Udaipur",
+      "265 km",
+      "Apr 25, 2025 03:30 PM",
+      "Apr 25, 2025 11:00 AM",
+      "Apr 25, 2025 11:00 AM",
+      "On Time",
+      "4h 30m",
+      "-",
+      "-",
+      "1h 45m (Elapsed)",
+      "Uploaded",
+      "Pending",
+      "-",
+      "60000",
+      "12000",
+      "Full Load",
+      "12.8",
+      "-",
+      "-",
+      "-",
       "-"
     ],
     [
-      "KA09EF1234", 
-      "Pradeep Nair", 
-      "+91 54321 09876", 
-      "City Connect", 
-      "Hyderabad", 
-      "Vijayawada", 
-      "275 km", 
-      "Apr 25, 2025 02:15 PM", 
-      "Apr 25, 2025 09:30 AM", 
-      "Apr 25, 2025 09:45 AM", 
-      "15 min Delay", 
-      "4h 30m", 
-      "-", 
-      "-", 
-      "3h 20m (Elapsed)", 
-      "Uploaded", 
-      "Pending", 
-      "Traffic Jam"
+      "KA09EF1234",
+      "Pradeep Nair",
+      "+91 54321 09876",
+      "City Connect",
+      "Hyderabad",
+      "Vijayawada",
+      "275 km",
+      "Apr 25, 2025 02:15 PM",
+      "Apr 25, 2025 09:30 AM",
+      "Apr 25, 2025 09:45 AM",
+      "15 min Delay",
+      "4h 30m",
+      "-",
+      "-",
+      "3h 20m (Elapsed)",
+      "Uploaded",
+      "Pending",
+      "Traffic Jam",
+      "65000",
+      "13000",
+      "Partial Load",
+      "9.5",
+      "-",
+      "-",
+      "-",
+      "-"
     ],
     [
-      "TN08GH5678", 
-      "Ravi Patel", 
-      "+91 43210 98765", 
-      "South Express", 
-      "Coimbatore", 
-      "Madurai", 
-      "214 km", 
-      "Apr 25, 2025 05:45 PM", 
-      "Apr 25, 2025 01:00 PM", 
-      "Apr 25, 2025 01:00 PM", 
-      "On Time", 
-      "3h 45m", 
-      "-", 
-      "-", 
-      "2h 15m (Elapsed)", 
-      "Uploaded", 
-      "Pending", 
+      "TN08GH5678",
+      "Ravi Patel",
+      "+91 43210 98765",
+      "South Express",
+      "Coimbatore",
+      "Madurai",
+      "214 km",
+      "Apr 25, 2025 05:45 PM",
+      "Apr 25, 2025 01:00 PM",
+      "Apr 25, 2025 01:00 PM",
+      "On Time",
+      "3h 45m",
+      "-",
+      "-",
+      "2h 15m (Elapsed)",
+      "Uploaded",
+      "Pending",
+      "-",
+      "45000",
+      "8000",
+      "Full Load",
+      "11.2",
+      "-",
+      "-",
+      "-",
       "-"
     ]
   ];
 
   const delayData = [
     [
-      "TN07GH5678", 
-      "Karthik Murugan", 
-      "+91 32109 87654", 
-      "Reliable Transport", 
-      "Chennai", 
-      "Trichy", 
-      "322 km", 
-      "Apr 25, 2025 01:00 PM", 
-      "Apr 25, 2025 09:00 AM", 
-      "Apr 25, 2025 10:30 AM", 
-      "1h 30m Delay", 
-      "5h 30m", 
-      "-", 
-      "-", 
-      "2h 45m (Elapsed)", 
-      "Uploaded", 
-      "Pending", 
+      "TN07GH5678",
+      "Karthik Murugan",
+      "+91 32109 87654",
+      "Reliable Transport",
+      "Chennai",
+      "Trichy",
+      "322 km",
+      "Apr 25, 2025 01:00 PM",
+      "Apr 25, 2025 09:00 AM",
+      "Apr 25, 2025 10:30 AM",
+      "1h 30m Delay",
+      "5h 30m",
+      "-",
+      "-",
+      "2h 45m (Elapsed)",
+      "Uploaded",
+      "Pending",
       "Vehicle Breakdown"
     ],
     [
-      "AP16MN7890", 
-      "Gopal Krishna", 
-      "+91 21098 76543", 
-      "Safe Journey", 
-      "Vishakhapatnam", 
-      "Vijayawada", 
-      "350 km", 
-      "Apr 25, 2025 11:30 AM", 
-      "Apr 25, 2025 06:00 AM", 
-      "Apr 25, 2025 08:00 AM", 
-      "2h Delay", 
-      "5h 30m", 
-      "-", 
-      "-", 
-      "5h 15m (Elapsed)", 
-      "Uploaded", 
-      "Pending", 
+      "AP16MN7890",
+      "Gopal Krishna",
+      "+91 21098 76543",
+      "Safe Journey",
+      "Vishakhapatnam",
+      "Vijayawada",
+      "350 km",
+      "Apr 25, 2025 11:30 AM",
+      "Apr 25, 2025 06:00 AM",
+      "Apr 25, 2025 08:00 AM",
+      "2h Delay",
+      "5h 30m",
+      "-",
+      "-",
+      "5h 15m (Elapsed)",
+      "Uploaded",
+      "Pending",
       "Driver Late"
     ]
   ];
 
   const successfulData = [
     [
-      "AP12IJ9012", 
-      "Mohan Das", 
-      "+91 10987 65432", 
-      "Premium Logistics", 
-      "Guntur", 
-      "Hyderabad", 
-      "268 km", 
-      "Apr 24, 2025 08:00 PM", 
-      "Apr 24, 2025 03:00 PM", 
-      "Apr 24, 2025 03:00 PM", 
-      "On Time", 
-      "5h", 
-      "Apr 24, 2025 08:15 PM", 
-      "15 min Delay", 
-      "5h 15m", 
-      "Uploaded", 
-      "Received", 
+      "AP12IJ9012",
+      "Mohan Das",
+      "+91 10987 65432",
+      "Premium Logistics",
+      "Guntur",
+      "Hyderabad",
+      "268 km",
+      "Apr 24, 2025 08:00 PM",
+      "Apr 24, 2025 03:00 PM",
+      "Apr 24, 2025 03:00 PM",
+      "On Time",
+      "5h",
+      "Apr 24, 2025 08:15 PM",
+      "15 min Delay",
+      "5h 15m",
+      "Uploaded",
+      "Received",
       "Traffic"
     ],
     [
-      "RJ14KL3456", 
-      "Deepak Agarwal", 
-      "+91 09876 54321", 
-      "Desert Express", 
-      "Jodhpur", 
-      "Jaisalmer", 
-      "285 km", 
-      "Apr 24, 2025 10:30 PM", 
-      "Apr 24, 2025 05:00 PM", 
-      "Apr 24, 2025 04:45 PM", 
-      "15 min Early", 
-      "5h 30m", 
-      "Apr 24, 2025 10:00 PM", 
-      "30 min Early", 
-      "5h 15m", 
-      "Uploaded", 
-      "Received", 
+      "RJ14KL3456",
+      "Deepak Agarwal",
+      "+91 09876 54321",
+      "Desert Express",
+      "Jodhpur",
+      "Jaisalmer",
+      "285 km",
+      "Apr 24, 2025 10:30 PM",
+      "Apr 24, 2025 05:00 PM",
+      "Apr 24, 2025 04:45 PM",
+      "15 min Early",
+      "5h 30m",
+      "Apr 24, 2025 10:00 PM",
+      "30 min Early",
+      "5h 15m",
+      "Uploaded",
+      "Received",
       "-"
     ],
     [
-      "UP32PQ1234", 
-      "Ramesh Gupta", 
-      "+91 98765 01234", 
-      "North Star Transport", 
-      "Lucknow", 
-      "Kanpur", 
-      "78 km", 
-      "Apr 24, 2025 12:00 PM", 
-      "Apr 24, 2025 10:00 AM", 
-      "Apr 24, 2025 10:00 AM", 
-      "On Time", 
-      "2h", 
-      "Apr 24, 2025 12:05 PM", 
-      "5 min Delay", 
-      "2h 5m", 
-      "Uploaded", 
-      "Received", 
+      "UP32PQ1234",
+      "Ramesh Gupta",
+      "+91 98765 01234",
+      "North Star Transport",
+      "Lucknow",
+      "Kanpur",
+      "78 km",
+      "Apr 24, 2025 12:00 PM",
+      "Apr 24, 2025 10:00 AM",
+      "Apr 24, 2025 10:00 AM",
+      "On Time",
+      "2h",
+      "Apr 24, 2025 12:05 PM",
+      "5 min Delay",
+      "2h 5m",
+      "Uploaded",
+      "Received",
       "Minor Traffic"
     ]
   ];
 
   const cancelledData = [
     [
-      "HR16MN7890", 
-      "Harish Yadav", 
-      "+91 87654 01234", 
-      "Quick Move", 
-      "Gurgaon", 
-      "Chandigarh", 
-      "268 km", 
-      "Apr 25, 2025 01:00 PM", 
-      "Apr 25, 2025 11:00 AM", 
-      "-", 
-      "-", 
-      "4h", 
-      "-", 
-      "-", 
-      "-", 
-      "Not Required", 
-      "Not Required", 
+      "HR16MN7890",
+      "Harish Yadav",
+      "+91 87654 01234",
+      "Quick Move",
+      "Gurgaon",
+      "Chandigarh",
+      "268 km",
+      "Apr 25, 2025 01:00 PM",
+      "Apr 25, 2025 11:00 AM",
+      "-",
+      "-",
+      "4h",
+      "-",
+      "-",
+      "-",
+      "Not Required",
+      "Not Required",
       "Customer Request"
     ],
     [
-      "PB03ST5678", 
-      "Jasbir Singh", 
-      "+91 76543 01234", 
-      "Punjab Roadways", 
-      "Amritsar", 
-      "Ludhiana", 
-      "145 km", 
-      "Apr 25, 2025 06:00 PM", 
-      "Apr 25, 2025 03:30 PM", 
-      "-", 
-      "-", 
-      "2h 30m", 
-      "-", 
-      "-", 
-      "-", 
-      "Not Required", 
-      "Not Required", 
+      "PB03ST5678",
+      "Jasbir Singh",
+      "+91 76543 01234",
+      "Punjab Roadways",
+      "Amritsar",
+      "Ludhiana",
+      "145 km",
+      "Apr 25, 2025 06:00 PM",
+      "Apr 25, 2025 03:30 PM",
+      "-",
+      "-",
+      "2h 30m",
+      "-",
+      "-",
+      "-",
+      "Not Required",
+      "Not Required",
       "Weather Conditions"
     ]
   ];
 
+  const [activeTab, setActiveTab] = useState("scheduled");
+  const [invoiceAttachments, setInvoiceAttachments] = useState({});
+  const [podAttachments, setPodAttachments] = useState({});
+  const [editableValues, setEditableValues] = useState({});
+
+  // Add state for modal
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [tripsData, setTripsData] = useState({
+    scheduled: scheduledData,
+    ongoing: ongoingData,
+    delay: delayData,
+    successful: successfulData,
+    cancelled: cancelledData
+  });
+
+  const columns = [
+    "Vehicle No", "Driver Name", "Driver Contact", "Vendor", "Source", "Destination", "KM", "ETA",
+    "Schedule Departure", "Actual Departure", "Departure Status (Early/Delay)", "Duration",
+    "Actual Arrival", "Arrival Status (Early/Delay)", "Actual Duration", "Trip Start Doc", "POD",
+    "Delay Reason", "Load Type", "Load in Tons", "Freight Amount", "Advance Amount", 
+    "Invoice/E-way Bill", "POD Document", "Penalty", "Invoice Value"
+  ];
+
   // Data retrieval
   const getDataForTab = (tab) => {
-    switch (tab) {
-      case "scheduled": return scheduledData;
-      case "ongoing": return ongoingData;
-      case "delay": return delayData;
-      case "successful": return successfulData;
-      case "cancelled": return cancelledData;
-      default: return [];
-    }
+    return tripsData[tab] || [];
+  };
+
+  // Handle opening modal
+  const handleOpenModal = () => {
+    setIsModalOpen(true);
+  };
+
+  // Handle closing modal
+  const handleCloseModal = () => {
+    setIsModalOpen(false);
+  };
+
+  // Handle trip creation
+  const handleTripCreated = (newTrip) => {
+    console.log("New trip created:", newTrip);
+    
+    // Format ETA display
+    const formatETA = (hours, minutes) => {
+      if (!hours && !minutes) return "-";
+      const h = parseInt(hours) || 0;
+      const m = parseInt(minutes) || 0;
+      if (h === 0 && m === 0) return "-";
+      return `${h}h ${m}m`;
+    };
+
+    // Generate a scheduled departure time (current time + 2 hours as default)
+    const now = new Date();
+    const scheduledDeparture = new Date(now.getTime() + 2 * 60 * 60 * 1000); // 2 hours from now
+    const formatDateTime = (date) => {
+      return date.toLocaleDateString('en-US', { 
+        month: 'short', 
+        day: 'numeric', 
+        year: 'numeric' 
+      }) + ' ' + date.toLocaleTimeString('en-US', { 
+        hour: 'numeric', 
+        minute: '2-digit', 
+        hour12: true 
+      });
+    };
+
+    // Calculate ETA (scheduled departure + travel time)
+    const etaDate = new Date(scheduledDeparture.getTime() + 
+      ((parseInt(newTrip.expected_eta_hours) || 0) * 60 + (parseInt(newTrip.expected_eta_minutes) || 0)) * 60 * 1000);
+
+    // Generate a mock driver contact number
+    const generateDriverContact = () => {
+      const prefixes = ["+91 98765", "+91 87654", "+91 76543", "+91 65432", "+91 54321"];
+      const randomPrefix = prefixes[Math.floor(Math.random() * prefixes.length)];
+      const randomSuffix = Math.floor(10000 + Math.random() * 90000);
+      return `${randomPrefix} ${randomSuffix}`;
+    };
+
+    // Add the new trip to the scheduled data with ALL form data
+    const formattedTrip = [
+      newTrip.vehicle?.number || "N/A", // Vehicle No
+      newTrip.driver?.name || "N/A", // Driver Name  
+      generateDriverContact(), // Driver Contact
+      newTrip.vendor?.name || "N/A", // Vendor
+      newTrip.sourceGeofenceName || "Unknown Source", // Source (actual geofence name)
+      newTrip.destinationGeofenceName || "Unknown Destination", // Destination (actual geofence name)
+      `${newTrip.expected_distance || 0} km`, // KM
+      formatDateTime(etaDate), // ETA
+      formatDateTime(scheduledDeparture), // Schedule Departure
+      "-", // Actual Departure
+      "-", // Departure Status
+      formatETA(newTrip.expected_eta_hours, newTrip.expected_eta_minutes), // Duration
+      "-", // Actual Arrival
+      "-", // Arrival Status
+      "-", // Actual Duration
+      "Pending", // Trip Start Doc
+      "Pending", // POD
+      "-", // Delay Reason
+      newTrip.load_type || "N/A", // Load Type
+      newTrip.load_in_tons?.toString() || "0", // Load in Tons
+      newTrip.freight_amount?.toString() || "0", // Freight Amount
+      newTrip.advance_amount?.toString() || "0", // Advance Amount
+      "-", // Invoice/E-way Bill
+      "-", // POD Document
+      "-", // Penalty
+      "-" // Invoice Value
+    ];
+
+    setTripsData(prev => ({
+      ...prev,
+      scheduled: [formattedTrip, ...prev.scheduled]
+    }));
+
+    console.log("Trip added to scheduled list with all form data");
   };
 
   // Tab component
@@ -339,11 +480,11 @@ export default function Trips() {
   const handleIntegerChange = (rowIdx, field, value) => {
     // Remove any non-numeric characters except decimal point
     const numericValue = value.replace(/[^0-9.]/g, "");
-    
+
     // Prevent multiple decimal points
     const parts = numericValue.split('.');
     const formattedValue = parts.length > 2 ? parts[0] + '.' + parts.slice(1).join('') : numericValue;
-    
+
     setEditableValues(prev => ({
       ...prev,
       [rowIdx]: { ...prev[rowIdx], [field]: formattedValue }
@@ -368,6 +509,14 @@ export default function Trips() {
         focusColor: "focus:border-green-500",
         textColor: "text-green-800"
       },
+      advanceAmount: {
+        label: "Advance Amount",
+        placeholder: "Enter advance amount",
+        bgColor: "bg-blue-50",
+        borderColor: "border-blue-200",
+        focusColor: "focus:border-blue-500",
+        textColor: "text-blue-800"
+      },
       penalty: {
         label: "Penalty",
         placeholder: "Enter penalty amount",
@@ -379,10 +528,10 @@ export default function Trips() {
       invoiceValue: {
         label: "Invoice Value",
         placeholder: "Enter invoice value",
-        bgColor: "bg-blue-50",
-        borderColor: "border-blue-200",
-        focusColor: "focus:border-blue-500",
-        textColor: "text-blue-800"
+        bgColor: "bg-purple-50",
+        borderColor: "border-purple-200",
+        focusColor: "focus:border-purple-500",
+        textColor: "text-purple-800"
       }
     };
     return configs[field];
@@ -391,8 +540,11 @@ export default function Trips() {
   // Table rendering
   const renderTable = (data) => {
     const invoiceColIdx = columns.findIndex(col => col === "Invoice/E-way Bill");
-    const podColIdx = columns.findIndex((col, idx) => col === "POD" && idx > invoiceColIdx);
+    const podColIdx = columns.findIndex(col => col === "POD Document");
+    const loadTypeIdx = columns.findIndex(col => col === "Load Type");
+    const loadTonsIdx = columns.findIndex(col => col === "Load in Tons");
     const freightIdx = columns.findIndex(col => col === "Freight Amount");
+    const advanceIdx = columns.findIndex(col => col === "Advance Amount");
     const penaltyIdx = columns.findIndex(col => col === "Penalty");
     const invoiceValueIdx = columns.findIndex(col => col === "Invoice Value");
     const invoiceLabels = ["Invoice Bill", "E-way Bill"];
@@ -466,19 +618,22 @@ export default function Trips() {
                       </td>
                     );
                   }
-                  if (cidx === freightIdx || cidx === penaltyIdx || cidx === invoiceValueIdx) {
+                  if (cidx === freightIdx || cidx === advanceIdx || cidx === penaltyIdx || cidx === invoiceValueIdx) {
                     const field =
                       cidx === freightIdx
                         ? "freightAmount"
+                        : cidx === advanceIdx
+                        ? "advanceAmount"
                         : cidx === penaltyIdx
                         ? "penalty"
                         : "invoiceValue";
-                    
+
                     const fieldConfig = getFieldConfig(field);
-                    const currentValue = editableValues[idx]?.[field] ?? "";
+                    const currentValue = editableValues[idx]?.[field] ?? (row[cidx] || "");
                     const displayValue = currentValue;
-                    
-                    return (                      <td key={cidx} className="p-3 text-sm align-middle">
+
+                    return (
+                      <td key={cidx} className="p-3 text-sm align-middle">
                         <div className="flex flex-col items-center gap-1">
                           <div className="relative w-full max-w-[140px]">
                             <input
@@ -538,25 +693,27 @@ export default function Trips() {
     <div className="p-4">
       <div className="flex justify-between items-center mb-4">
         <Typography variant="h4">Trips</Typography>
-        <Button color="blue">Create Trip</Button>
+        <Button color="blue" onClick={handleOpenModal}>
+          Create Trip
+        </Button>
       </div>
       <Card className="rounded-xl shadow-sm">
         <CardBody>
           <div className="flex gap-2 mb-6 p-2 bg-gray-50 rounded-lg">
             <CustomTab value="scheduled" color="#3B82F6" isActive={activeTab === "scheduled"}>
-              Scheduled ({scheduledData.length})
+              Scheduled ({getDataForTab("scheduled").length})
             </CustomTab>
             <CustomTab value="ongoing" color="#10B981" isActive={activeTab === "ongoing"}>
-              Ongoing ({ongoingData.length})
+              Ongoing ({getDataForTab("ongoing").length})
             </CustomTab>
             <CustomTab value="delay" color="#EF4444" isActive={activeTab === "delay"}>
-              Delay ({delayData.length})
+              Delay ({getDataForTab("delay").length})
             </CustomTab>
             <CustomTab value="successful" color="#06B6D4" isActive={activeTab === "successful"}>
-              Successful ({successfulData.length})
+              Successful ({getDataForTab("successful").length})
             </CustomTab>
             <CustomTab value="cancelled" color="#F97316" isActive={activeTab === "cancelled"}>
-              Cancelled ({cancelledData.length})
+              Cancelled ({getDataForTab("cancelled").length})
             </CustomTab>
           </div>
           <div className="mt-4">
@@ -564,6 +721,13 @@ export default function Trips() {
           </div>
         </CardBody>
       </Card>
+
+      {/* Create Trip Modal */}
+      <CreateTripModal
+        open={isModalOpen}
+        handleClose={handleCloseModal}
+        onTripCreated={handleTripCreated}
+      />
     </div>
   );
 }
