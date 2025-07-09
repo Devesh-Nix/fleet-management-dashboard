@@ -44,12 +44,14 @@ export default function CreateTripModal({ open, handleClose, onTripCreated }) {
         sourceGeofenceId: "",
         destinationGeofenceId: "",
         expected_distance: "",
-        calculatedEtaHours: "", // NEW: Store calculated ETA hours
-        calculatedEtaMinutes: "", // NEW: Store calculated ETA minutes
+        calculatedEtaHours: "",
+        calculatedEtaMinutes: "",
         freightAmount: "",
         advanceAmount: "",
         loadType: "",
         loadInTons: "",
+        quantity: "",
+        departureDateTime: "",
         vendorId: "",
         vendorName: "",
     });
@@ -75,11 +77,6 @@ export default function CreateTripModal({ open, handleClose, onTripCreated }) {
 
     /**
      * Generic utility function to fetch data from the API.
-     * @param {string} endpoint - The API endpoint (e.g., "geofences").
-     * @param {function} setter - The state setter function for the fetched data.
-     * @param {string} loadingKey - Key in `loadingState` to manage loading status.
-     * @param {string} errorKey - Key in `errorState` to manage error messages.
-     * @param {string|null} dataPath - Optional. The key in the API response object that contains the actual data array (e.g., 'assignments'). If null, the entire response is used.
      */
     const fetchData = useCallback(async (endpoint, setter, loadingKey, errorKey, dataPath = null) => {
         if (!token) {
@@ -189,7 +186,6 @@ export default function CreateTripModal({ open, handleClose, onTripCreated }) {
         setCalculatedRouteInfo(null);
         setNewTrip(prev => ({ ...prev, expected_distance: "", calculatedEtaHours: "", calculatedEtaMinutes: "" }));
 
-
         if (!window.google || !window.google.maps || !window.google.maps.DirectionsService) {
             setRouteCalculationError("Google Maps API not loaded. Please check your script tag in index.html.");
             setCalculatingRoute(false);
@@ -222,11 +218,10 @@ export default function CreateTripModal({ open, handleClose, onTripCreated }) {
                 const route = response.routes[0];
                 const leg = route.legs[0];
 
-                const distanceInMeters = leg.distance.value; // Distance in meters
-                const distanceInKm = distanceInMeters / 1000; // Convert to kilometers
-                const TRUCK_SPEED_KM_PER_HOUR = 50; // Truck speed in km/hr
+                const distanceInMeters = leg.distance.value;
+                const distanceInKm = distanceInMeters / 1000;
+                const TRUCK_SPEED_KM_PER_HOUR = 50;
 
-                // Calculate ETA in hours based on truck speed
                 const etaInHours = distanceInKm / TRUCK_SPEED_KM_PER_HOUR;
                 const hours = Math.floor(etaInHours);
                 const minutes = Math.round((etaInHours - hours) * 60);
@@ -234,15 +229,15 @@ export default function CreateTripModal({ open, handleClose, onTripCreated }) {
                 console.log(`Route calculation: Distance=${distanceInKm.toFixed(2)}km, Speed=${TRUCK_SPEED_KM_PER_HOUR}km/h, ETA=${hours}h ${minutes}m`);
 
                 setCalculatedRouteInfo({
-                    distance: leg.distance.text, // e.g., "100 km"
-                    googleDuration: leg.duration.text, // Google's estimated duration
-                    calculatedEta: `${hours} hours ${minutes} minutes`, // Our custom calculated ETA based on truck speed
-                    truckSpeed: TRUCK_SPEED_KM_PER_HOUR, // Include truck speed for display
+                    distance: leg.distance.text,
+                    googleDuration: leg.duration.text,
+                    calculatedEta: `${hours} hours ${minutes} minutes`,
+                    truckSpeed: TRUCK_SPEED_KM_PER_HOUR,
                 });
 
                 setNewTrip(prev => ({
                     ...prev,
-                    expected_distance: distanceInKm.toFixed(2), // Store distance in KM
+                    expected_distance: distanceInKm.toFixed(2),
                     calculatedEtaHours: hours,
                     calculatedEtaMinutes: minutes,
                 }));
@@ -292,6 +287,8 @@ export default function CreateTripModal({ open, handleClose, onTripCreated }) {
             advanceAmount: "",
             loadType: "",
             loadInTons: "",
+            quantity: "",
+            departureDateTime: "",
             vendorId: "",
             vendorName: "",
         });
@@ -306,6 +303,38 @@ export default function CreateTripModal({ open, handleClose, onTripCreated }) {
             resetForm();
         }
     }, [open, resetForm]);
+
+    // Helper function to generate mock driver contact
+    const generateDriverContact = () => {
+        const prefixes = ["+91 98765", "+91 87654", "+91 76543", "+91 65432", "+91 54321"];
+        const randomPrefix = prefixes[Math.floor(Math.random() * prefixes.length)];
+        const randomSuffix = Math.floor(10000 + Math.random() * 90000);
+        return `${randomPrefix} ${randomSuffix}`;
+    };
+
+    // Helper function to format date and time
+    const formatDateTime = (dateTimeString) => {
+        if (!dateTimeString) return "-";
+        const date = new Date(dateTimeString);
+        return date.toLocaleDateString('en-US', { 
+            month: 'short', 
+            day: 'numeric', 
+            year: 'numeric' 
+        }) + ' ' + date.toLocaleTimeString('en-US', { 
+            hour: 'numeric', 
+            minute: '2-digit', 
+            hour12: true 
+        });
+    };
+
+    // Helper function to format ETA
+    const formatETA = (hours, minutes) => {
+        if (!hours && !minutes) return "-";
+        const h = parseInt(hours) || 0;
+        const m = parseInt(minutes) || 0;
+        if (h === 0 && m === 0) return "-";
+        return `${h}h ${m}m`;
+    };
 
     // Submit trip
     const handleSubmit = async (e) => {
@@ -329,6 +358,7 @@ export default function CreateTripModal({ open, handleClose, onTripCreated }) {
         const freight = parseFloat(newTrip.freightAmount);
         const advance = parseFloat(newTrip.advanceAmount);
         const tons = parseFloat(newTrip.loadInTons);
+        const quantity = parseInt(newTrip.quantity, 10);
 
         if (isNaN(freight) || freight < 0 || isNaN(advance) || advance < 0) {
             alert("Freight Amount and Advance Amount must be valid positive numbers.");
@@ -342,13 +372,63 @@ export default function CreateTripModal({ open, handleClose, onTripCreated }) {
             alert("Load in Tons must be a valid positive number.");
             return;
         }
+        if (isNaN(quantity) || quantity <= 0) {
+            alert("Quantity must be a valid positive whole number.");
+            return;
+        }
         if (!newTrip.vendorId) {
             alert("Please select a Vendor.");
             return;
         }
+        if (!newTrip.departureDateTime) {
+            alert("Please select a departure date and time.");
+            return;
+        }
 
-        // Create trip object for frontend handling (no API call)
+        // Get geofence names for display
+        const sourceGeofence = geofences.find(g => g._id === newTrip.sourceGeofenceId);
+        const destinationGeofence = geofences.find(g => g._id === newTrip.destinationGeofenceId);
+        const selectedVendor = mockVendors.find(v => v._id === newTrip.vendorId);
+
+        // Calculate ETA based on departure time and duration
+        const departureDate = new Date(newTrip.departureDateTime);
+        const etaDate = new Date(departureDate.getTime() + 
+            ((parseInt(newTrip.calculatedEtaHours) || 0) * 60 + (parseInt(newTrip.calculatedEtaMinutes) || 0)) * 60 * 1000);
+
+        // Create the trip data array in the exact format expected by the table
+        // Following the column order from the Trips component
+        const formattedTrip = [
+            newTrip.vehicleNumber || "N/A", // Vehicle No
+            newTrip.driverName || "N/A", // Driver Name  
+            generateDriverContact(), // Driver Contact
+            selectedVendor?.name || "N/A", // Vendor
+            sourceGeofence?.name || "Unknown Source", // Source
+            destinationGeofence?.name || "Unknown Destination", // Destination
+            `${newTrip.expected_distance || 0} km`, // KM
+            formatDateTime(etaDate), // ETA
+            formatDateTime(departureDate), // Schedule Departure
+            "-", // Actual Departure
+            "-", // Departure Status (Early/Delay)
+            formatETA(newTrip.calculatedEtaHours, newTrip.calculatedEtaMinutes), // Duration
+            "-", // Actual Arrival
+            "-", // Arrival Status (Early/Delay)
+            "-", // Actual Duration
+            "Pending", // Trip Start Doc
+            "Pending", // POD
+            "-", // Delay Reason
+            newTrip.loadType || "N/A", // Load Type
+            newTrip.loadInTons?.toString() || "0", // Load in Tons
+            newTrip.freightAmount?.toString() || "0", // Freight Amount
+            newTrip.advanceAmount?.toString() || "0", // Advance Amount
+            "-", // Invoice/E-way Bill
+            "-", // POD Document
+            "-", // Penalty
+            "-" // Invoice Value
+        ];
+
+        // Also create structured trip data for potential API calls or other uses
         const tripData = {
+            id: Date.now().toString(), // Generate unique ID
             vehicle: {
                 id: newTrip.vehicleId,
                 number: newTrip.vehicleNumber,
@@ -357,11 +437,14 @@ export default function CreateTripModal({ open, handleClose, onTripCreated }) {
                 id: newTrip.driverId,
                 name: newTrip.driverName,
             },
-            source: newTrip.sourceGeofenceId,
-            destination: newTrip.destinationGeofenceId,
-            // Add actual geofence names
-            sourceGeofenceName: geofences.find(g => g._id === newTrip.sourceGeofenceId)?.name || "Unknown Source",
-            destinationGeofenceName: geofences.find(g => g._id === newTrip.destinationGeofenceId)?.name || "Unknown Destination",
+            source: {
+                id: newTrip.sourceGeofenceId,
+                name: sourceGeofence?.name || "Unknown Source"
+            },
+            destination: {
+                id: newTrip.destinationGeofenceId,
+                name: destinationGeofence?.name || "Unknown Destination"
+            },
             expected_distance: Number(newTrip.expected_distance),
             expected_eta_hours: Number(newTrip.calculatedEtaHours),
             expected_eta_minutes: Number(newTrip.calculatedEtaMinutes),
@@ -369,24 +452,29 @@ export default function CreateTripModal({ open, handleClose, onTripCreated }) {
             advance_amount: advance,
             load_type: newTrip.loadType,
             load_in_tons: tons,
+            quantity: quantity,
+            departure_datetime: newTrip.departureDateTime,
             vendor: {
                 id: newTrip.vendorId,
-                name: newTrip.vendorName,
+                name: selectedVendor?.name || "N/A",
             },
-            // Add timestamp for trip creation
             created_at: new Date().toISOString(),
-            status: "scheduled"
+            status: "scheduled",
+            formattedTrip: formattedTrip // Include the formatted array for table display
         };
 
         try {
-            console.log("Trip created successfully (frontend only):", tripData);
+            console.log("Trip created successfully:", tripData);
+            console.log("Formatted trip array:", formattedTrip);
+            
+            // Call the parent component's callback with the trip data
+            if (onTripCreated) {
+                onTripCreated(tripData);
+            }
+            
             alert("Trip created successfully!");
-            
-            // Call the parent component's callback to add trip to the list
-            if (onTripCreated) onTripCreated(tripData);
-            
-            // Close the modal
             handleClose();
+            resetForm();
         } catch (error) {
             console.error("Error creating trip:", error);
             alert("Error: " + error.message);
@@ -398,7 +486,7 @@ export default function CreateTripModal({ open, handleClose, onTripCreated }) {
             open={open}
             handler={handleClose}
             size="xl"
-            className="max-h-[70vh] overflow-y-auto"
+            className="max-h-[90vh] overflow-y-auto"
         >
             <DialogHeader>
                 <Typography variant="h5" className="font-bold">
@@ -406,7 +494,7 @@ export default function CreateTripModal({ open, handleClose, onTripCreated }) {
                 </Typography>
             </DialogHeader>
             <form onSubmit={handleSubmit}>
-                <DialogBody divider className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+                <DialogBody divider className="grid grid-cols-1 sm:grid-cols-2 gap-6 p-6">
                     {/* Vendor Selection */}
                     <Select
                         label="Select Vendor"
@@ -429,8 +517,15 @@ export default function CreateTripModal({ open, handleClose, onTripCreated }) {
                         ))}
                     </Select>
 
-                    {/* Empty space to maintain grid layout */}
-                    <div></div>
+                    {/* Departure Date and Time */}
+                    <Input
+                        type="datetime-local"
+                        name="departureDateTime"
+                        label="Departure Date and Time"
+                        value={newTrip.departureDateTime}
+                        onChange={handleChange}
+                        required
+                    />
 
                     {/* Vehicle Selection */}
                     <Select
@@ -451,7 +546,7 @@ export default function CreateTripModal({ open, handleClose, onTripCreated }) {
                         disabled={loadingState.assignments}
                     >
                         {loadingState.assignments ? (
-                            <Option disabled>Loading vehicles and assigned drivers...</Option>
+                            <Option disabled>Loading vehicles...</Option>
                         ) : errorState.assignments ? (
                             <Option disabled>Error: {errorState.assignments}</Option>
                         ) : Object.keys(vehicleDriverAssignments).length === 0 ? (
@@ -554,7 +649,7 @@ export default function CreateTripModal({ open, handleClose, onTripCreated }) {
                         label="Freight Amount"
                         placeholder="e.g., 50000"
                         value={newTrip.freightAmount}
-                        onChange={(e) => handleChange(e, "freightAmount")}
+                        onChange={handleChange}
                         min="0"
                         required
                     />
@@ -566,19 +661,19 @@ export default function CreateTripModal({ open, handleClose, onTripCreated }) {
                         label="Advance Amount"
                         placeholder="e.g., 10000"
                         value={newTrip.advanceAmount}
-                        onChange={(e) => handleChange(e, "advanceAmount")}
+                        onChange={handleChange}
                         min="0"
                         required
                     />
 
-                    {/* Load Type - Now an Input field */}
+                    {/* Load Type */}
                     <Input
                         type="text"
                         name="loadType"
                         label="Load Type"
                         placeholder="e.g., Full Load, Partial Load"
                         value={newTrip.loadType}
-                        onChange={(e) => handleChange(e, "loadType")}
+                        onChange={handleChange}
                         required
                     />
 
@@ -589,13 +684,26 @@ export default function CreateTripModal({ open, handleClose, onTripCreated }) {
                         label="Load in Tons"
                         placeholder="e.g., 15.5"
                         value={newTrip.loadInTons}
-                        onChange={(e) => handleChange(e, "loadInTons")}
+                        onChange={handleChange}
                         min="0"
                         step="0.1"
                         required
                     />
+                    
+                    {/* Quantity */}
+                    <Input
+                        type="number"
+                        name="quantity"
+                        label="Quantity"
+                        placeholder="e.g., 500"
+                        value={newTrip.quantity}
+                        onChange={handleChange}
+                        min="0"
+                        required
+                    />
+
                 </DialogBody>
-                <DialogFooter className="flex justify-end gap-4">
+                <DialogFooter className="flex justify-end gap-4 p-6">
                     <Button variant="outlined" color="red" onClick={handleClose}>
                         Cancel
                     </Button>

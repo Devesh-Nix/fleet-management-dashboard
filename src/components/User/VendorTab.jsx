@@ -2,43 +2,49 @@
 import React, { useState } from "react";
 import { Button, Typography } from "@material-tailwind/react";
 import SimpleTable from "../SimpleTable";
-import AddUserModal from "./AddUserModal";
+import AddVendorModal from "./AddVendorModal";
+import SuccessModal from "../Common/SuccessModal";
 
 export default function VendorTab() {
   // Columns specific to Vendors
   const vendorColumns = [
+    "Company Name",
+    "Contact Number", 
     "Vendor Name",
-    "Company",
-    "Contact Number",
     "Email",
-    "Status",
-    "Edit",
-    "Delete",
+    "Address",
+    "GST Number/Aadhaar Number",
+    "Verification Type",
   ];
 
   // Example initial data for Vendors
   const [vendorData, setVendorData] = useState([
-    ["Delta Freight", "Delta Freight Services Pvt Ltd", "+91-9876543210", "contact@deltafreight.com", "Active", "Edit", "Delete"],
-    ["Gamma Transport", "Gamma Transport Solutions", "+91-8765432109", "info@gammatransport.com", "Active", "Edit", "Delete"],
-    ["Beta Hauliers", "Beta Hauliers & Logistics", "+91-7654321098", "support@betahauliers.com", "Active", "Edit", "Delete"],
-    ["Alpha Logistics", "Alpha Logistics Network", "+91-6543210987", "admin@alphalogistics.com", "Active", "Edit", "Delete"],
+    ["Delta Freight Services Pvt Ltd", "+91-9876543210", "Delta Freight", "contact@deltafreight.com", "123 Industrial Area, Mumbai, Maharashtra 400001", "27ABCDE1234F1Z5", "GST Number"],
+    ["Gamma Transport Solutions", "+91-8765432109", "Gamma Transport", "info@gammatransport.com", "456 Logistics Hub, Delhi, Delhi 110001", "1234-5678-9012", "Aadhaar Number"],
+    ["Beta Hauliers & Logistics", "+91-7654321098", "Beta Hauliers", "support@betahauliers.com", "789 Transport Nagar, Pune, Maharashtra 411001", "29FGHIJ5678K2L9", "GST Number"],
+    ["Alpha Logistics Network", "+91-6543210987", "Alpha Logistics", "admin@alphalogistics.com", "321 Freight Colony, Bangalore, Karnataka 560001", "9876-5432-1098", "Aadhaar Number"],
   ]);
 
   // State to control the "Add Vendor" modal visibility
   const [showModal, setShowModal] = useState(false);
+  
+  // State for success modal
+  const [showSuccessModal, setShowSuccessModal] = useState(false);
 
   // Callback when a new vendor is added via the modal
   const handleVendorAdded = (newVendor) => {
     const newRow = [
-      newVendor.vendorName || newVendor.userName,
-      newVendor.company,
+      newVendor.companyName,
       newVendor.contactNumber || newVendor.phoneNumber,
+      newVendor.vendorName || newVendor.userName,
       newVendor.email,
-      "Active",
-      "Edit",
-      "Delete",
+      newVendor.address,
+      newVendor.gstAadhaarNumber,
+      newVendor.verificationType,
     ];
     setVendorData([...vendorData, newRow]);
+    setShowModal(false); // Close the add vendor modal
+    setShowSuccessModal(true); // Show success modal
   };
 
   return (
@@ -59,12 +65,19 @@ export default function VendorTab() {
         onAdd={() => setShowModal(true)} 
       />
       
-      <AddUserModal
+      <AddVendorModal
         open={showModal}
         handleClose={() => setShowModal(false)}
-        onUserAdded={handleVendorAdded}
-        userType="Vendor"
+        onVendorAdded={handleVendorAdded}
         title="Add New Vendor"
+      />
+      
+      {/* Reusable Success Modal */}
+      <SuccessModal
+        open={showSuccessModal}
+        onClose={() => setShowSuccessModal(false)}
+        message="Vendor added successfully!"
+        autoCloseDelay={1000}
       />
     </div>
   );
