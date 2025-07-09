@@ -44,7 +44,37 @@ export default function Trips() {
     "POD Document"              // 26
   ];
 
-  // Remove all dummy data
+  // === REORGANIZED DATA ===
+  // Data arrays have been reordered to match the new column structure.
+  const scheduledData = [
+    // Trip Details | Scheduling & Status | Load Details | Financials | Documents
+    ["GJ16Z5115", "Swift Logistics", "Rajesh Kumar", "+91 98765 43210", "Mumbai", "Pune", "148 km", "Apr 25, 2025 10:00 AM", "-", "-", "Apr 25, 2025 12:30 PM", "-", "-", "2h 30m", "-", "-", "Full Load", "15.5", "500", "50000", "10000", "-", "-", "Pending", "-", "Pending", "-"],
+    ["MH12CD7890", "Express Transport", "Amit Sharma", "+91 87654 32109", "Delhi", "Jaipur", "280 km", "Apr 25, 2025 02:00 PM", "-", "-", "Apr 25, 2025 04:00 PM", "-", "-", "4h 30m", "-", "-", "Partial Load", "8.2", "300", "75000", "15000", "-", "-", "Pending", "-", "Pending", "-"],
+    ["KA05AB1234", "Rapid Movers", "Suresh Reddy", "+91 76543 21098", "Bangalore", "Chennai", "346 km", "Apr 25, 2025 05:30 PM", "-", "-", "Apr 25, 2025 08:00 PM", "-", "-", "5h 45m", "-", "-", "Full Load", "20.0", "750", "90000", "20000", "-", "-", "Pending", "-", "Pending", "-"]
+  ];
+
+  const ongoingData = [
+    ["MH12AB3456", "Highway Express", "Vikram Singh", "+91 65432 10987", "Ahmedabad", "Udaipur", "265 km", "Apr 25, 2025 11:00 AM", "Apr 25, 2025 11:00 AM", "On Time", "Apr 25, 2025 03:30 PM", "-", "-", "4h 30m", "1h 45m (Elapsed)", "-", "Full Load", "12.8", "400", "60000", "12000", "-", "-", "Uploaded", "-", "Pending", "-"],
+    ["KA09EF1234", "City Connect", "Pradeep Nair", "+91 54321 09876", "Hyderabad", "Vijayawada", "275 km", "Apr 25, 2025 09:30 AM", "Apr 25, 2025 09:45 AM", "15 min Delay", "Apr 25, 2025 02:15 PM", "-", "-", "4h 30m", "3h 20m (Elapsed)", "Traffic Jam", "Partial Load", "9.5", "250", "65000", "13000", "-", "-", "Uploaded", "-", "Pending", "-"],
+    ["TN08GH5678", "South Express", "Ravi Patel", "+91 43210 98765", "Coimbatore", "Madurai", "214 km", "Apr 25, 2025 01:00 PM", "Apr 25, 2025 01:00 PM", "On Time", "Apr 25, 2025 05:45 PM", "-", "-", "3h 45m", "2h 15m (Elapsed)", "-", "Full Load", "11.2", "350", "45000", "8000", "-", "-", "Uploaded", "-", "Pending", "-"]
+  ];
+
+  const delayData = [
+    ["TN07GH5678", "Reliable Transport", "Karthik Murugan", "+91 32109 87654", "Chennai", "Trichy", "322 km", "Apr 25, 2025 09:00 AM", "Apr 25, 2025 10:30 AM", "1h 30m Delay", "Apr 25, 2025 01:00 PM", "-", "-", "5h 30m", "2h 45m (Elapsed)", "Vehicle Breakdown", "Full Load", "16.5", "600", "70000", "14000", "-", "-", "Uploaded", "-", "Pending", "-"],
+    ["AP16MN7890", "Safe Journey", "Gopal Krishna", "+91 21098 76543", "Vishakhapatnam", "Vijayawada", "350 km", "Apr 25, 2025 06:00 AM", "Apr 25, 2025 08:00 AM", "2h Delay", "Apr 25, 2025 11:30 AM", "-", "-", "5h 30m", "5h 15m (Elapsed)", "Driver Late", "Partial Load", "10.2", "280", "55000", "11000", "-", "-", "Uploaded", "-", "Pending", "-"]
+  ];
+
+  const successfulData = [
+    ["AP12IJ9012", "Premium Logistics", "Mohan Das", "+91 10987 65432", "Guntur", "Hyderabad", "268 km", "Apr 24, 2025 03:00 PM", "Apr 24, 2025 03:00 PM", "On Time", "Apr 24, 2025 08:00 PM", "Apr 24, 2025 08:15 PM", "15 min Delay", "5h", "5h 15m", "Traffic", "Full Load", "18.0", "650", "80000", "16000", "-", "-", "Uploaded", "-", "Received", "-"],
+    ["RJ14KL3456", "Desert Express", "Deepak Agarwal", "+91 09876 54321", "Jodhpur", "Jaisalmer", "285 km", "Apr 24, 2025 05:00 PM", "Apr 24, 2025 04:45 PM", "15 min Early", "Apr 24, 2025 10:30 PM", "Apr 24, 2025 10:00 PM", "30 min Early", "5h 30m", "5h 15m", "-", "Partial Load", "12.5", "420", "62000", "12500", "-", "-", "Uploaded", "-", "Received", "-"],
+    ["UP32PQ1234", "North Star Transport", "Ramesh Gupta", "+91 98765 01234", "Lucknow", "Kanpur", "78 km", "Apr 24, 2025 10:00 AM", "Apr 24, 2025 10:00 AM", "On Time", "Apr 24, 2025 12:00 PM", "Apr 24, 2025 12:05 PM", "5 min Delay", "2h", "2h 5m", "Minor Traffic", "Full Load", "6.8", "180", "25000", "5000", "-", "-", "Uploaded", "-", "Received", "-"]
+  ];
+
+  const cancelledData = [
+    ["HR16MN7890", "Quick Move", "Harish Yadav", "+91 87654 01234", "Gurgaon", "Chandigarh", "268 km", "Apr 25, 2025 11:00 AM", "-", "-", "Apr 25, 2025 01:00 PM", "-", "-", "4h", "-", "Customer Request", "Full Load", "14.0", "500", "58000", "12000", "-", "-", "Not Required", "-", "Not Required", "-"],
+    ["PB03ST5678", "Punjab Roadways", "Jasbir Singh", "+91 76543 01234", "Amritsar", "Ludhiana", "145 km", "Apr 25, 2025 03:30 PM", "-", "-", "Apr 25, 2025 06:00 PM", "-", "-", "2h 30m", "-", "Weather Conditions", "Partial Load", "8.5", "220", "32000", "6500", "-", "-", "Not Required", "-", "Not Required", "-"]
+  ];
+
   const [activeTab, setActiveTab] = useState("scheduled");
   const [invoiceAttachments, setInvoiceAttachments] = useState({});
   const [podAttachments, setPodAttachments] = useState({});
@@ -52,11 +82,11 @@ export default function Trips() {
 
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [tripsData, setTripsData] = useState({
-    scheduled: [], // Initialize with empty array
-    ongoing: [],   // Initialize with empty array
-    delay: [],     // Initialize with empty array
-    successful: [],// Initialize with empty array
-    cancelled: []  // Initialize with empty array
+    scheduled: scheduledData,
+    ongoing: ongoingData,
+    delay: delayData,
+    successful: successfulData,
+    cancelled: cancelledData
   });
 
   // useEffect to initialize editable values from initial data
