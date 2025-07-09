@@ -11,7 +11,7 @@ import {
   List,
   ListItem,
 } from '@material-tailwind/react';
-import { EXPENSE_TYPES, validateExpenseForm, validateFile } from '../../utils/expenseUtils';
+import { EXPENSE_TYPES, validateExpenseForm, validateFile, getCurrentDateTime, formatDateTimeForForm } from '../../utils/expenseUtils';
 import LoadingSpinner from '../common/LoadingSpinner';
 import ErrorMessage from '../common/ErrorMessage';
 
@@ -27,7 +27,7 @@ const ExpenseForm = ({
     vehicleNumber: initialData?.vehicleNumber || '',
     driverName: initialData?.driverName || '',
     expenseType: initialData?.expenseType || '',
-    expenseDate: initialData?.expenseDate || '',
+    expenseDate: initialData?.expenseDate ? formatDateTimeForForm(initialData.expenseDate) : '',
     originalAmount: initialData?.originalAmount || '',
     remarks: initialData?.remarks || '',
     uploadedFile: null,
@@ -333,7 +333,37 @@ const ExpenseForm = ({
     
     requiredFields.forEach(field => {
       if (formData[field]) {
-        submitData.append(field, formData[field]);
+        if (field === 'expenseDate') {
+          // Convert datetime-local input to proper timestamp
+          // IMPORTANT: Always treat the input as IST time regardless of browser timezone
+          const inputDateTime = formData[field]; // e.g., "2025-07-09T14:05"
+          
+          // Parse the date components manually to avoid browser timezone issues
+          const [datePart, timePart] = inputDateTime.split('T');
+          const [year, month, day] = datePart.split('-').map(Number);
+          const [hours, minutes] = timePart.split(':').map(Number);
+          
+          // Create a Date object representing IST time
+          // We'll create it as if it's UTC, then add IST offset
+          const istDate = new Date(Date.UTC(year, month - 1, day, hours, minutes));
+          
+          // IST is UTC+5:30, so we subtract 5.5 hours to convert IST to UTC
+          const istOffsetMs = 5.5 * 60 * 60 * 1000; // 5.5 hours in milliseconds
+          const utcDate = new Date(istDate.getTime() - istOffsetMs);
+          const utcISOString = utcDate.toISOString();
+          
+          console.log('DateTime conversion (forced IST to UTC):', {
+            userInput: inputDateTime,
+            parsedComponents: { year, month, day, hours, minutes },
+            istDate: istDate.toISOString(),
+            utcISOString: utcISOString,
+            verification: `When displayed back as IST: ${utcDate.toLocaleString('en-US', { timeZone: 'Asia/Kolkata' })}`
+          });
+          
+          submitData.append(field, utcISOString);
+        } else {
+          submitData.append(field, formData[field]);
+        }
       } else {
         missingRequiredFields.push(field);
       }
@@ -441,6 +471,10 @@ const ExpenseForm = ({
     });
     setErrors({});
     setSubmitError(null);
+    setVehicleSearchTerm('');
+    setShowVehicleDropdown(false);
+    setShowDateTimePicker(false);
+    setTempDateTime('');
   };
 
   return (
@@ -595,13 +629,14 @@ const ExpenseForm = ({
             <Input
               value={formData.expenseDate ? 
                 new Date(formData.expenseDate).toLocaleString('en-US', {
+                  timeZone: 'Asia/Kolkata',
                   year: 'numeric',
                   month: 'short',
                   day: 'numeric',
                   hour: '2-digit',
                   minute: '2-digit',
                   hour12: true
-                }) : ''
+                }).replace(/,/g, '') : ''
               }
               onClick={handleDateTimeClick}
               label="Select Date & Time"
@@ -633,26 +668,64 @@ const ExpenseForm = ({
                     autoFocus
                   />
                   
-                  <div className="flex justify-end gap-2 mt-3">
+                  <div className="flex justify-between items-center mt-3">
                     <Button
                       size="sm"
-                      variant="outlined"
-                      color="gray"
-                      onClick={handleDateTimeCancel}
-                    >
-                      Cancel
-                    </Button>
-                    <Button
-                      size="sm"
+                      variant="text"
                       color="blue"
-                      onClick={handleDateTimeConfirm}
-                      disabled={!tempDateTime}
+                      onClick={() => {
+                        const currentDateTime = getCurrentDateTime();
+                        setTempDateTime(currentDateTime);
+                      }}
                     >
-                      Set
+                      Set to Current Time
                     </Button>
+                    <div className="flex gap-2">
+                      <Button
+                        size="sm"
+                        variant="outlined"
+                        color="gray"
+                        onClick={handleDateTimeCancel}
+                      >
+                        Cancel
+                      </Button>
+                      <Button
+                        size="sm"
+                        color="blue"
+                        onClick={handleDateTimeConfirm}
+                        disabled={!tempDateTime}
+                      >
+                        Set
+                      </Button>
+                    </div>
                   </div>
                 </div>
               </Card>
+            )}
+          </div>
+          
+          {/* Quick Action Buttons */}
+          <div className="flex gap-2 mt-2">
+            <Button
+              size="sm"
+              variant="outlined"
+              color="blue"
+              onClick={() => {
+                const currentDateTime = getCurrentDateTime();
+                handleInputChange('expenseDate', currentDateTime);
+              }}
+            >
+              Set Current Time
+            </Button>
+            {formData.expenseDate && (
+              <Button
+                size="sm"
+                variant="outlined"
+                color="red"
+                onClick={() => handleInputChange('expenseDate', '')}
+              >
+                Clear
+              </Button>
             )}
           </div>
           
@@ -665,6 +738,7 @@ const ExpenseForm = ({
           {formData.expenseDate && (
             <Typography variant="small" className="mt-1 text-gray-500">
               Selected: {new Date(formData.expenseDate).toLocaleString('en-US', {
+                timeZone: 'Asia/Kolkata',
                 weekday: 'long',
                 year: 'numeric',
                 month: 'long',
