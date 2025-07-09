@@ -3,7 +3,7 @@ import React, { useState } from "react";
 import { Button, Typography } from "@material-tailwind/react";
 import SimpleTable from "../SimpleTable";
 import AddVendorModal from "./AddVendorModal";
-import SuccessModal from "../Common/SuccessModal";
+import SuccessModal from "../common/SuccessModal";
 
 export default function VendorTab() {
   // Columns specific to Vendors
