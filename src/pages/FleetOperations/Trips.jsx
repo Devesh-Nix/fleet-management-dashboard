@@ -3,7 +3,7 @@ import { Card, CardBody, Typography, Button, Input } from "@material-tailwind/re
 import CreateTripModal from "./CreateTrip";
 
 export default function Trips() {
-  // Declare your data arrays BEFORE they are used in useState
+  // Updated data arrays with quantity column added
   const scheduledData = [
     [
       "GJ16Z5115",
@@ -26,6 +26,7 @@ export default function Trips() {
       "-",
       "Full Load",
       "15.5",
+      "500", // Quantity
       "50000",
       "10000",
       "-",
@@ -54,6 +55,7 @@ export default function Trips() {
       "-",
       "Partial Load",
       "8.2",
+      "300", // Quantity
       "75000",
       "15000",
       "-",
@@ -82,6 +84,7 @@ export default function Trips() {
       "-",
       "Full Load",
       "20.0",
+      "750", // Quantity
       "90000",
       "20000",
       "-",
@@ -111,10 +114,11 @@ export default function Trips() {
       "Uploaded",
       "Pending",
       "-",
-      "60000",
-      "12000",
       "Full Load",
       "12.8",
+      "400", // Quantity
+      "60000",
+      "12000",
       "-",
       "-",
       "-",
@@ -139,10 +143,11 @@ export default function Trips() {
       "Uploaded",
       "Pending",
       "Traffic Jam",
-      "65000",
-      "13000",
       "Partial Load",
       "9.5",
+      "250", // Quantity
+      "65000",
+      "13000",
       "-",
       "-",
       "-",
@@ -167,10 +172,11 @@ export default function Trips() {
       "Uploaded",
       "Pending",
       "-",
-      "45000",
-      "8000",
       "Full Load",
       "11.2",
+      "350", // Quantity
+      "45000",
+      "8000",
       "-",
       "-",
       "-",
@@ -197,7 +203,16 @@ export default function Trips() {
       "2h 45m (Elapsed)",
       "Uploaded",
       "Pending",
-      "Vehicle Breakdown"
+      "Vehicle Breakdown",
+      "Full Load",
+      "16.5",
+      "600", // Quantity
+      "70000",
+      "14000",
+      "-",
+      "-",
+      "-",
+      "-"
     ],
     [
       "AP16MN7890",
@@ -217,7 +232,16 @@ export default function Trips() {
       "5h 15m (Elapsed)",
       "Uploaded",
       "Pending",
-      "Driver Late"
+      "Driver Late",
+      "Partial Load",
+      "10.2",
+      "280", // Quantity
+      "55000",
+      "11000",
+      "-",
+      "-",
+      "-",
+      "-"
     ]
   ];
 
@@ -240,7 +264,16 @@ export default function Trips() {
       "5h 15m",
       "Uploaded",
       "Received",
-      "Traffic"
+      "Traffic",
+      "Full Load",
+      "18.0",
+      "650", // Quantity
+      "80000",
+      "16000",
+      "-",
+      "-",
+      "-",
+      "-"
     ],
     [
       "RJ14KL3456",
@@ -260,6 +293,15 @@ export default function Trips() {
       "5h 15m",
       "Uploaded",
       "Received",
+      "-",
+      "Partial Load",
+      "12.5",
+      "420", // Quantity
+      "62000",
+      "12500",
+      "-",
+      "-",
+      "-",
       "-"
     ],
     [
@@ -280,7 +322,16 @@ export default function Trips() {
       "2h 5m",
       "Uploaded",
       "Received",
-      "Minor Traffic"
+      "Minor Traffic",
+      "Full Load",
+      "6.8",
+      "180", // Quantity
+      "25000",
+      "5000",
+      "-",
+      "-",
+      "-",
+      "-"
     ]
   ];
 
@@ -303,7 +354,16 @@ export default function Trips() {
       "-",
       "Not Required",
       "Not Required",
-      "Customer Request"
+      "Customer Request",
+      "Full Load",
+      "14.0",
+      "500", // Quantity
+      "58000",
+      "12000",
+      "-",
+      "-",
+      "-",
+      "-"
     ],
     [
       "PB03ST5678",
@@ -323,7 +383,16 @@ export default function Trips() {
       "-",
       "Not Required",
       "Not Required",
-      "Weather Conditions"
+      "Weather Conditions",
+      "Partial Load",
+      "8.5",
+      "220", // Quantity
+      "32000",
+      "6500",
+      "-",
+      "-",
+      "-",
+      "-"
     ]
   ];
 
@@ -342,11 +411,12 @@ export default function Trips() {
     cancelled: cancelledData
   });
 
+  // Updated columns array with Quantity added after Load in Tons
   const columns = [
     "Vehicle No", "Driver Name", "Driver Contact", "Vendor", "Source", "Destination", "KM", "ETA",
     "Schedule Departure", "Actual Departure", "Departure Status (Early/Delay)", "Duration",
     "Actual Arrival", "Arrival Status (Early/Delay)", "Actual Duration", "Trip Start Doc", "POD",
-    "Delay Reason", "Load Type", "Load in Tons", "Freight Amount", "Advance Amount", 
+    "Delay Reason", "Load Type", "Load in Tons", "Quantity", "Freight Amount", "Advance Amount", 
     "Invoice/E-way Bill", "POD Document", "Penalty", "Invoice Value"
   ];
 
@@ -365,11 +435,11 @@ export default function Trips() {
     setIsModalOpen(false);
   };
 
-  // Handle trip creation
+  // Handle trip creation - Updated to include quantity
   const handleTripCreated = (newTrip) => {
     console.log("New trip created:", newTrip);
     
-    // Format ETA display
+    // Helper function to format ETA display
     const formatETA = (hours, minutes) => {
       if (!hours && !minutes) return "-";
       const h = parseInt(hours) || 0;
@@ -378,10 +448,10 @@ export default function Trips() {
       return `${h}h ${m}m`;
     };
 
-    // Generate a scheduled departure time (current time + 2 hours as default)
-    const now = new Date();
-    const scheduledDeparture = new Date(now.getTime() + 2 * 60 * 60 * 1000); // 2 hours from now
-    const formatDateTime = (date) => {
+    // Helper function to format date and time
+    const formatDateTime = (dateTimeString) => {
+      if (!dateTimeString) return "-";
+      const date = new Date(dateTimeString);
       return date.toLocaleDateString('en-US', { 
         month: 'short', 
         day: 'numeric', 
@@ -393,10 +463,6 @@ export default function Trips() {
       });
     };
 
-    // Calculate ETA (scheduled departure + travel time)
-    const etaDate = new Date(scheduledDeparture.getTime() + 
-      ((parseInt(newTrip.expected_eta_hours) || 0) * 60 + (parseInt(newTrip.expected_eta_minutes) || 0)) * 60 * 1000);
-
     // Generate a mock driver contact number
     const generateDriverContact = () => {
       const prefixes = ["+91 98765", "+91 87654", "+91 76543", "+91 65432", "+91 54321"];
@@ -405,28 +471,34 @@ export default function Trips() {
       return `${randomPrefix} ${randomSuffix}`;
     };
 
-    // Add the new trip to the scheduled data with ALL form data
+    // Calculate ETA based on departure time and duration
+    const departureDate = new Date(newTrip.departure_datetime);
+    const etaDate = new Date(departureDate.getTime() + 
+      ((parseInt(newTrip.expected_eta_hours) || 0) * 60 + (parseInt(newTrip.expected_eta_minutes) || 0)) * 60 * 1000);
+
+    // Create the formatted trip array matching the table structure (with quantity included)
     const formattedTrip = [
       newTrip.vehicle?.number || "N/A", // Vehicle No
       newTrip.driver?.name || "N/A", // Driver Name  
       generateDriverContact(), // Driver Contact
       newTrip.vendor?.name || "N/A", // Vendor
-      newTrip.sourceGeofenceName || "Unknown Source", // Source (actual geofence name)
-      newTrip.destinationGeofenceName || "Unknown Destination", // Destination (actual geofence name)
+      newTrip.source?.name || "Unknown Source", // Source
+      newTrip.destination?.name || "Unknown Destination", // Destination
       `${newTrip.expected_distance || 0} km`, // KM
       formatDateTime(etaDate), // ETA
-      formatDateTime(scheduledDeparture), // Schedule Departure
+      formatDateTime(departureDate), // Schedule Departure
       "-", // Actual Departure
-      "-", // Departure Status
+      "-", // Departure Status (Early/Delay)
       formatETA(newTrip.expected_eta_hours, newTrip.expected_eta_minutes), // Duration
       "-", // Actual Arrival
-      "-", // Arrival Status
+      "-", // Arrival Status (Early/Delay)
       "-", // Actual Duration
       "Pending", // Trip Start Doc
       "Pending", // POD
       "-", // Delay Reason
       newTrip.load_type || "N/A", // Load Type
       newTrip.load_in_tons?.toString() || "0", // Load in Tons
+      newTrip.quantity?.toString() || "0", // Quantity (NEW)
       newTrip.freight_amount?.toString() || "0", // Freight Amount
       newTrip.advance_amount?.toString() || "0", // Advance Amount
       "-", // Invoice/E-way Bill
@@ -435,12 +507,13 @@ export default function Trips() {
       "-" // Invoice Value
     ];
 
+    // Add the new trip to the scheduled data
     setTripsData(prev => ({
       ...prev,
       scheduled: [formattedTrip, ...prev.scheduled]
     }));
 
-    console.log("Trip added to scheduled list with all form data");
+    console.log("Trip added to scheduled list:", formattedTrip);
   };
 
   // Tab component
@@ -543,6 +616,7 @@ export default function Trips() {
     const podColIdx = columns.findIndex(col => col === "POD Document");
     const loadTypeIdx = columns.findIndex(col => col === "Load Type");
     const loadTonsIdx = columns.findIndex(col => col === "Load in Tons");
+    const quantityIdx = columns.findIndex(col => col === "Quantity");
     const freightIdx = columns.findIndex(col => col === "Freight Amount");
     const advanceIdx = columns.findIndex(col => col === "Advance Amount");
     const penaltyIdx = columns.findIndex(col => col === "Penalty");
