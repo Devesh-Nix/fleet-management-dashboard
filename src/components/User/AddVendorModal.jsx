@@ -22,7 +22,7 @@ export default function AddVendorModal({
   const [formData, setFormData] = useState({
     companyName: "",
     contactNumber: "",
-    vendorName: "",
+    pocName: "",
     email: "",
     address: "",
     verificationType: "",
@@ -82,8 +82,8 @@ export default function AddVendorModal({
 
   const handleSubmit = () => {
     // Validate required fields
-    if (!formData.companyName || !formData.vendorName || !formData.email || !formData.contactNumber) {
-      alert("Please fill in all required fields (Company Name, Vendor Name, Email, Contact Number)");
+    if (!formData.companyName || !formData.pocName || !formData.email || !formData.contactNumber) {
+      alert("Please fill in all required fields (Company Name, poc Name, Email, Contact Number)");
       return;
     }
     
@@ -145,7 +145,7 @@ export default function AddVendorModal({
     setFormData({
       companyName: "",
       contactNumber: "",
-      vendorName: "",
+      pocName: "",
       email: "",
       address: "",
       verificationType: "",
@@ -182,9 +182,9 @@ export default function AddVendorModal({
             required
           />
           <Input
-            label="Vendor Name *"
-            name="vendorName"
-            value={formData.vendorName}
+            label="POC Name *"
+            name="pocName"
+            value={formData.pocName}
             onChange={handleInputChange}
             required
           />

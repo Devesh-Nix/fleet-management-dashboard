@@ -10,7 +10,7 @@ export default function VendorTab() {
   const vendorColumns = [
     "Company Name",
     "Contact Number", 
-    "Vendor Name",
+    "POC Name",
     "Email",
     "Address",
     "GST Number/Aadhaar Number",
@@ -36,7 +36,7 @@ export default function VendorTab() {
     const newRow = [
       newVendor.companyName,
       newVendor.contactNumber || newVendor.phoneNumber,
-      newVendor.vendorName || newVendor.userName,
+      newVendor.pocName || newVendor.userName,
       newVendor.email,
       newVendor.address,
       newVendor.gstAadhaarNumber,
