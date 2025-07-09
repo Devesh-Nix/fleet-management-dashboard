@@ -171,7 +171,7 @@ export const useExpenses = (initialFilters = {}) => {
 
   // Update filters
   const updateFilters = useCallback((newFilters) => {
-    // Clean up empty string values to ensure proper filtering
+    // Clean up empty string values - use original field names as backend now supports them
     const cleanedFilters = Object.entries({ ...filters, ...newFilters })
       .reduce((acc, [key, value]) => {
         if (value !== "" && value !== null && value !== undefined) {
@@ -180,6 +180,7 @@ export const useExpenses = (initialFilters = {}) => {
         return acc;
       }, {});
     
+    console.log('useExpenses: Updating filters from:', filters, 'to:', cleanedFilters);
     setFilters(cleanedFilters);
     setPagination(prev => ({ ...prev, currentPage: 1 }));
   }, [filters]);

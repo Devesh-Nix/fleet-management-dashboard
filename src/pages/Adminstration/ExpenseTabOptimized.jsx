@@ -220,20 +220,22 @@ export default function ExpenseTabs() {
     }
 
     const exportData = expenses.map(expense => ({
-      'Vehicle Number': expense.vehicleNumber,
-      'Driver Name': expense.driverName,
-      'Expense Type': expense.expenseType,
-      'Expense Date/Time': formatDateTime(expense.expenseDate), // Use formatDateTime
-      'Original Amount': expense.originalAmount,
-      'Approved Amount': expense.approvedAmount,
-      'Status': expense.status,
+      'Vehicle Number': expense.vehicleNumber || '-',
+      'Driver Name': expense.driverName || '-',
+      'Expense Type': expense.expenseType || '-',
+      'Expense Date/Time': expense.expenseDate ? formatDateTime(expense.expenseDate) : '-',
+      'Original Amount': expense.originalAmount || 0,
+      'Approved Amount': expense.approvedAmount || 0,
+      'Status': expense.status || '-',
       'Remarks': expense.remarks || '',
       'Admin Remarks': expense.adminRemarks || '',
-      'Created Date/Time': formatDateTime(expense.createdAt), // Use formatDateTime
-      'Action Date/Time': expense.status !== 'pending' && (expense.approvalDate || expense.updatedAt)
+      'Created Date/Time': expense.createdAt ? formatDateTime(expense.createdAt) : '-',
+      'Action Date/Time': (expense.status !== 'pending' && (expense.approvalDate || expense.updatedAt))
         ? formatDateTime(expense.approvalDate || expense.updatedAt)
-        : '-', // New field
-      'Duration': getDurationDifference(expense.expenseDate, expense.approvalDate || expense.updatedAt), // New field
+        : '-',
+      'Processing Duration': expense.expenseDate && (expense.approvalDate || (expense.status !== 'pending' ? expense.updatedAt : null))
+        ? getDurationDifference(expense.expenseDate, expense.approvalDate || expense.updatedAt)
+        : (expense.status === 'pending' ? 'Still Pending' : '-'),
     }));
 
     downloadAsCSV(exportData, `expenses_${new Date().toISOString().split('T')[0]}`);

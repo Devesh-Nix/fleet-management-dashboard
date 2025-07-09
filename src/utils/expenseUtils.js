@@ -67,13 +67,19 @@ export const formatDate = (date, options = {}) => {
 export const formatDateTime = (date) => {
   if (!date) return '-';
   
-  return new Date(date).toLocaleString('en-IN', {
+  const dateObj = new Date(date);
+  if (isNaN(dateObj.getTime())) return 'Invalid Date';
+  
+  // Format with IST timezone - properly handle UTC to IST conversion
+  return dateObj.toLocaleString('en-US', {
+    timeZone: 'Asia/Kolkata',
     year: 'numeric',
     month: 'short',
     day: 'numeric',
     hour: '2-digit',
     minute: '2-digit',
-  });
+    hour12: true
+  }).replace(/,/g, '');
 };
 
 export const getExpenseTypeLabel = (value) => {
@@ -269,14 +275,53 @@ export const getDriverMobile = (expense) => {
   return '-';
 };
 
+export const getCurrentDateTime = () => {
+  // Always return current IST time regardless of user's system timezone
+  const now = new Date();
+  
+  // Convert current UTC time to IST
+  const istTime = new Date(now.getTime() + (5.5 * 60 * 60 * 1000)); // Add IST offset
+  
+  const year = istTime.getUTCFullYear();
+  const month = String(istTime.getUTCMonth() + 1).padStart(2, '0');
+  const day = String(istTime.getUTCDate()).padStart(2, '0');
+  const hours = String(istTime.getUTCHours()).padStart(2, '0');
+  const minutes = String(istTime.getUTCMinutes()).padStart(2, '0');
+  
+  const istDateTime = `${year}-${month}-${day}T${hours}:${minutes}`;
+  console.log('getCurrentDateTime: Current IST time:', istDateTime, '| UTC time:', now.toISOString());
+  
+  return istDateTime;
+};
+
+export const formatDateTimeForForm = (date) => {
+  if (!date) return '';
+  const d = new Date(date);
+  if (isNaN(d.getTime())) return '';
+  
+  const year = d.getFullYear();
+  const month = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  const hours = String(d.getHours()).padStart(2, '0');
+  const minutes = String(d.getMinutes()).padStart(2, '0');
+  
+  return `${year}-${month}-${day}T${hours}:${minutes}`;
+};
+
 export const getDurationDifference = (start, end) => {
   if (!start || !end) return '-';
 
   const startTime = new Date(start);
   const endTime = new Date(end);
+  
+  // Validate dates
+  if (isNaN(startTime.getTime()) || isNaN(endTime.getTime())) {
+    return 'Invalid Date';
+  }
+  
   const diffMs = endTime - startTime;
 
-  if (diffMs < 0) return 'Invalid';
+  if (diffMs < 0) return 'Invalid Duration';
 
   const diffMins = Math.floor(diffMs / (1000 * 60));
   const diffHours = Math.floor(diffMins / 60);
