@@ -205,7 +205,6 @@ export const generateReceipt = (orderDetails, accountData, paymentData) => {
   pdf.setFontSize(10);
   pdf.text("DESCRIPTION", 25, yPosition + 10);
   pdf.text("QTY", 120, yPosition + 10);
-  pdf.text("RATE", 140, yPosition + 10);
   pdf.text("AMOUNT", 170, yPosition + 10);
   
   yPosition += 15;
@@ -216,7 +215,6 @@ export const generateReceipt = (orderDetails, accountData, paymentData) => {
   pdf.setFont(undefined, 'normal');
   pdf.text("Vehicle Tracking Subscription - Monthly/Basic Plan", 25, yPosition);
   pdf.text(orderDetails.selectedVehicles.length.toString(), 120, yPosition);
-  pdf.text(`₹${orderDetails.pricePerVehicle}`, 140, yPosition);
   pdf.text(`₹${orderDetails.totalAmount}`, 170, yPosition);
   
   yPosition += 10;
