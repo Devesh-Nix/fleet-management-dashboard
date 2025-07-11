@@ -48,6 +48,7 @@ export default function Subscription() {
   const [isPaymentMode, setIsPaymentMode] = useState(false);
   const [showVehicleDropdown, setShowVehicleDropdown] = useState(false);
   const [showSuccessModal, setShowSuccessModal] = useState(false);
+  const [completedTransactionId, setCompletedTransactionId] = useState('');
   const [accountData, setAccountData] = useState(null);
   const [orderDetails, setOrderDetails] = useState({
     selectedVehicles: [],
@@ -60,11 +61,14 @@ export default function Subscription() {
   const [paymentData, setPaymentData] = useState({
     paymentMethod: '',
     transactionId: '',
-    notes: ''
+    notes: '',
+    transactionImage: null
   });
 
   // Generate QR code URL for UPI payment
-  const qrCodeUrl = `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=upi://pay?pa=veyza@paytm&pn=VEYZA Technologies&am=${orderDetails.totalWithGst}&cu=INR`;
+  const upiAmount = orderDetails.totalWithGst ? Number(orderDetails.totalWithGst).toFixed(2) : "";
+  const upiString = `upi://pay?pa=fleetmindtech@idfcbank&pn=FLEETMIND TECHNOLOGIES PRIVATE LIMITED&am=${upiAmount}&cu=INR&tn=Veyza Subscription Payment`;
+  const qrCodeUrl = `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(upiString)}`;
 
   // Computed values
   const displayedVehicles = vehicles.slice(0, 5);
@@ -164,12 +168,18 @@ export default function Subscription() {
     );
   }, []);
 
+  // Calculate total amount including GST
+  const calculateTotalAmount = (vehicleCount) => {
+    const baseAmount = vehicleCount * 500; // ₹500 per vehicle
+    const gstAmount = baseAmount * 0.18; // 18% GST
+    const totalWithGst = baseAmount + gstAmount;
+    return { baseAmount, gstAmount, totalWithGst };
+  };
+
   // Payment flow handlers
   const handleProceedToPayment = () => {
     const selectedVehicleDetails = vehicles.filter(v => selectedVehicles.includes(v._id));
-    const baseAmount = selectedVehicles.length * 500; // ₹500 per vehicle
-    const gstAmount = baseAmount * 0.18; // 18% GST
-    const totalWithGst = baseAmount + gstAmount;
+    const { baseAmount, gstAmount, totalWithGst } = calculateTotalAmount(selectedVehicles.length);
 
     setOrderDetails({
       selectedVehicles: selectedVehicleDetails,
@@ -184,35 +194,67 @@ export default function Subscription() {
     setShowOrderModal(true);
   };
 
-  const handleConfirmOrder = () => {
-    console.log("Confirming order and switching to payments tab...");
-    setShowOrderModal(false);
-    setShowVehicleDropdown(false);
-    setIsPaymentMode(true);
-    
-    // Add a small delay to ensure modal closes before tab switch
-    setTimeout(() => {
-      setActiveTab("payments");
-      console.log("Switched to payments tab");
-    }, 100);
+  const handleCompletePayment = () => {
+    // Validate transaction ID
+    if (!paymentData.transactionId.trim()) {
+      alert('Please enter a transaction ID or reference number');
+      return;
+    }
+
+    try {
+      console.log("Completing payment and generating receipt...");
+      setShowOrderModal(false);
+      setShowVehicleDropdown(false);
+      
+      // Set payment data for receipt generation
+      const paymentInfo = {
+        paymentMethod: 'UPI/Bank Transfer',
+        transactionId: paymentData.transactionId,
+        notes: paymentData.notes,
+        transactionImage: paymentData.transactionImage
+      };
+      
+      // Generate and download receipt
+      // const receiptInfo = generateReceipt(orderDetails, accountData, paymentInfo);
+      // console.log("Receipt generated:", receiptInfo);
+      
+      // Store transaction ID for success modal
+      setCompletedTransactionId(paymentData.transactionId);
+      
+      // Reset form data
+      setSelectedVehicles([]);
+      resetPaymentData();
+      
+      // Show success modal with receipt info
+      setShowSuccessModal(true);
+      
+      // Auto-close success modal after 3 seconds
+      setTimeout(() => {
+        setShowSuccessModal(false);
+      }, 3000);
+      
+    } catch (error) {
+      console.error("Error generating receipt:", error);
+      // Still show success but without receipt
+      setShowSuccessModal(true);
+      setTimeout(() => {
+        setShowSuccessModal(false);
+      }, 2000);
+    }
   };
 
   const handlePaymentSubmit = () => {
     try {
       // Generate and download receipt
-      const receiptInfo = generateReceipt(orderDetails, accountData, paymentData);
-      console.log("Receipt generated:", receiptInfo);
+      // const receiptInfo = generateReceipt(orderDetails, accountData, paymentData);
+      // console.log("Receipt generated:", receiptInfo);
       
       // Here you would typically process the payment
       // For now, just close the modals and show success
       setIsPaymentMode(false);
       setActiveTab("manage-subscription");
       setSelectedVehicles([]);
-      setPaymentData({
-        paymentMethod: '',
-        transactionId: '',
-        notes: ''
-      });
+      resetPaymentData();
       
       // Show success modal with receipt info
       setShowSuccessModal(true);
@@ -230,6 +272,49 @@ export default function Subscription() {
         setShowSuccessModal(false);
       }, 2000);
     }
+  };
+
+  // Helper function to reset payment data
+  const resetPaymentData = () => {
+    setPaymentData({
+      paymentMethod: '',
+      transactionId: '',
+      notes: '',
+      transactionImage: null
+    });
+  };
+
+  // Handle file upload for transaction image
+  const handleImageUpload = (event) => {
+    const file = event.target.files[0];
+    if (file) {
+      // Validate file type
+      const validTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/gif'];
+      if (!validTypes.includes(file.type)) {
+        alert('Please upload a valid image file (JPEG, PNG, or GIF)');
+        return;
+      }
+      
+      // Validate file size (max 5MB)
+      const maxSize = 5 * 1024 * 1024;
+      if (file.size > maxSize) {
+        alert('File size must be less than 5MB');
+        return;
+      }
+      
+      setPaymentData(prev => ({
+        ...prev,
+        transactionImage: file
+      }));
+    }
+  };
+
+  // Remove uploaded image
+  const handleRemoveImage = () => {
+    setPaymentData(prev => ({
+      ...prev,
+      transactionImage: null
+    }));
   };
 
   // Render helpers
@@ -418,7 +503,8 @@ export default function Subscription() {
                   <CardBody className="p-6">
                     <Typography variant="h6" className="mb-4 text-blue-gray-900">
                       Vehicle Subscriptions
-                    </Typography>
+                    </Typography
+                    >
                     
                     <div className="overflow-x-auto rounded-lg border border-blue-gray-100">
                       <table className="w-full min-w-max table-auto text-left">
@@ -430,9 +516,14 @@ export default function Subscription() {
                     {selectedVehicles.length > 0 && (
                       <div className="mt-4 p-4 bg-blue-50 rounded-lg border border-blue-200">
                         <div className="flex items-center justify-between">
-                          <Typography variant="small" className="text-blue-800">
-                            {selectedVehicles.length} vehicle{selectedVehicles.length > 1 ? 's' : ''} selected
-                          </Typography>
+                          <div className="flex flex-col">
+                            <Typography variant="small" className="text-blue-800">
+                              {selectedVehicles.length} vehicle{selectedVehicles.length > 1 ? 's' : ''} selected
+                            </Typography>
+                            <Typography variant="small" className="text-green-700 font-semibold mt-1">
+                              Total Value: ₹{calculateTotalAmount(selectedVehicles.length).baseAmount.toLocaleString('en-IN')} + ₹{calculateTotalAmount(selectedVehicles.length).gstAmount.toLocaleString('en-IN')}(GST) = ₹{calculateTotalAmount(selectedVehicles.length).totalWithGst.toLocaleString('en-IN')}
+                            </Typography>
+                          </div>
                           <Button
                             size="sm"
                             className="bg-gradient-to-r from-purple-500 to-purple-700 text-white"
@@ -462,251 +553,13 @@ export default function Subscription() {
                           </Typography>
                         </div>
 
-                        {/* Main Content - Side by Side Layout */}
-                        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-                          {/* Left Side - Order Summary */}
-                          <div className="space-y-6">
-                            <Card className="bg-gradient-to-br from-blue-50 to-indigo-50 border border-blue-200 shadow-lg">
-                              <CardBody className="p-6">
-                                <Typography variant="h5" className="text-blue-gray-900 mb-6 text-center font-bold">
-                                  Order Summary
-                                </Typography>
-                                
-                                {/* Account Info */}
-                                {accountData && (
-                                  <div className="bg-white p-4 rounded-lg shadow-sm border border-blue-100 mb-4">
-                                    <Typography variant="h6" className="text-blue-gray-900 mb-3 flex items-center">
-                                      <svg className="w-4 h-4 mr-2 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
-                                      </svg>
-                                      Account Details
-                                    </Typography>
-                                    <div className="space-y-2 text-sm">
-                                      <div className="flex justify-between">
-                                        <span className="text-gray-600">Company:</span>
-                                        <span className="font-semibold">{accountData.accountName}</span>
-                                      </div>
-                                      <div className="flex justify-between">
-                                        <span className="text-gray-600">Email:</span>
-                                        <span className="font-medium">{accountData.contactEmail}</span>
-                                      </div>
-                                    </div>
-                                  </div>
-                                )}
-                                
-                                {/* Visual Summary Cards */}
-                                <div className="grid grid-cols-3 gap-3 mb-6">
-                                  {/* Vehicles Card */}
-                                  <div className="bg-white p-3 rounded-lg shadow-sm border border-blue-100 text-center">
-                                    <div className="w-8 h-8 bg-blue-100 rounded-full flex items-center justify-center mx-auto mb-2">
-                                      <svg className="w-4 h-4 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 17a2 2 0 11-4 0 2 2 0 014 0zM19 17a2 2 0 11-4 0 2 2 0 014 0z" />
-                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 16V6a1 1 0 00-1-1H4a1 1 0 00-1 1v10a1 1 0 001 1h1m8-1a1 1 0 01-1 1H9m4-1V8a1 1 0 011-1h2.586a1 1 0 01.707.293l1.414 1.414a1 1 0 01.293.707V16a1 1 0 01-1 1h-1m-6-1a1 1 0 001 1h1M5 17a2 2 0 104 0M15 17a2 2 0 104 0M9 17h6" />
-                                      </svg>
-                                    </div>
-                                    <div className="text-lg font-bold text-blue-600">
-                                      {orderDetails.selectedVehicles.length}
-                                    </div>
-                                    <div className="text-xs text-gray-600">
-                                      Vehicle{orderDetails.selectedVehicles.length > 1 ? 's' : ''}
-                                    </div>
-                                  </div>
-
-                                  {/* Plan Card */}
-                                  <div className="bg-white p-3 rounded-lg shadow-sm border border-purple-100 text-center">
-                                    <div className="w-8 h-8 bg-purple-100 rounded-full flex items-center justify-center mx-auto mb-2">
-                                      <svg className="w-4 h-4 text-purple-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4M7.835 4.697a3.42 3.42 0 001.946-.806 3.42 3.42 0 014.438 0 3.42 3.42 0 001.946.806 3.42 3.42 0 013.138 3.138 3.42 3.42 0 00.806 1.946 3.42 3.42 0 010 4.438 3.42 3.42 0 00-.806 1.946 3.42 3.42 0 01-3.138 3.138 3.42 3.42 0 00-1.946.806 3.42 3.42 0 01-4.438 0 3.42 3.42 0 00-1.946-.806 3.42 3.42 0 01-3.138-3.138 3.42 3.42 0 00-.806-1.946 3.42 3.42 0 010-4.438 3.42 3.42 0 00.806-1.946 3.42 3.42 0 013.138-3.138z" />
-                                      </svg>
-                                    </div>
-                                    <div className="text-sm font-bold text-purple-600">
-                                      Basic
-                                    </div>
-                                    <div className="text-xs text-gray-600">
-                                      Monthly
-                                    </div>
-                                  </div>
-
-                                  {/* Rate Card */}
-                                  <div className="bg-white p-3 rounded-lg shadow-sm border border-orange-100 text-center">
-                                    <div className="w-8 h-8 bg-orange-100 rounded-full flex items-center justify-center mx-auto mb-2">
-                                      <svg className="w-4 h-4 text-orange-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1" />
-                                      </svg>
-                                    </div>
-                                    <div className="text-sm font-bold text-orange-600">
-                                      ₹{orderDetails.pricePerVehicle}
-                                    </div>
-                                    <div className="text-xs text-gray-600">
-                                      Per Vehicle
-                                    </div>
-                                  </div>
-                                </div>
-
-                                {/* Pricing Breakdown */}
-                                <div className="bg-white p-4 rounded-lg shadow-sm border border-gray-200">
-                                  <Typography variant="h6" className="text-gray-800 mb-3 font-semibold flex items-center">
-                                    <svg className="w-4 h-4 mr-2 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z" />
-                                    </svg>
-                                    Pricing Breakdown
-                                  </Typography>
-                                  <div className="space-y-3">
-                                    <div className="flex justify-between items-center py-2 border-b border-gray-100">
-                                      <span className="text-gray-600 flex items-center text-sm">
-                                        <span className="w-2 h-2 bg-blue-400 rounded-full mr-2"></span>
-                                        Base Amount
-                                      </span>
-                                      <span className="font-medium text-gray-800">₹{orderDetails.totalAmount}</span>
-                                    </div>
-                                    <div className="flex justify-between items-center py-2 border-b border-gray-100">
-                                      <span className="text-gray-600 flex items-center text-sm">
-                                        <span className="w-2 h-2 bg-yellow-400 rounded-full mr-2"></span>
-                                        GST (18%)
-                                      </span>
-                                      <span className="font-medium text-gray-800">₹{orderDetails.gstAmount}</span>
-                                    </div>
-                                    <div className="flex justify-between items-center py-3 bg-gradient-to-r from-green-50 to-emerald-50 px-3 rounded-lg border-l-4 border-green-400">
-                                      <span className="font-bold text-base text-green-700 flex items-center">
-                                        <svg className="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1" />
-                                        </svg>
-                                        Total Amount
-                                      </span>
-                                      <span className="font-bold text-xl text-green-700">₹{orderDetails.totalWithGst}</span>
-                                    </div>
-                                  </div>
-                                </div>
-                              </CardBody>
-                            </Card>
-
-                            {/* Payment Instructions */}
-                            <Card className="bg-amber-50 border border-amber-200">
-                              <CardBody className="p-4">
-                                <Typography variant="h6" className="text-amber-800 mb-3 flex items-center">
-                                  <svg className="w-5 h-5 mr-2" fill="currentColor" viewBox="0 0 20 20">
-                                    <path fillRule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clipRule="evenodd" />
-                                  </svg>
-                                  Payment Instructions
-                                </Typography>
-                                <div className="space-y-2 text-sm text-amber-700">
-                                  <p>• Open any UPI app (GPay, PhonePe, Paytm, etc.)</p>
-                                  <p>• Scan the QR code on the right</p>
-                                  <p>• Verify the amount: ₹{orderDetails.totalWithGst}</p>
-                                  <p>• Complete the payment</p>
-                                  <p>• Enter your transaction ID below</p>
-                                </div>
-                              </CardBody>
-                            </Card>
-                          </div>
-
-                          {/* Right Side - QR Code and Payment Form */}
-                          <div className="space-y-6">
-                            {/* QR Code Section */}
-                            <div className="text-center">
-                              <Card className="bg-white border-2 border-gray-200 shadow-lg">
-                                <CardBody className="p-6">
-                                  <Typography variant="h6" className="text-blue-gray-900 mb-4">
-                                    UPI Payment QR Code
-                                  </Typography>
-                                  <div className="flex justify-center mb-4">
-                                    {qrCodeUrl ? (
-                                      <img 
-                                        src={qrCodeUrl} 
-                                        alt="UPI Payment QR Code" 
-                                        className="w-48 h-48 border border-gray-300 rounded-lg"
-                                      />
-                                    ) : (
-                                      <div className="w-48 h-48 bg-gray-100 border border-gray-300 rounded-lg flex items-center justify-center">
-                                        <Typography variant="small" className="text-gray-500">
-                                          Generating QR Code...
-                                        </Typography>
-                                      </div>
-                                    )}
-                                  </div>
-                                  <Typography variant="small" className="text-blue-gray-600 mb-2">
-                                    Pay to: <span className="font-semibold">VEYZA Technologies</span>
-                                  </Typography>
-                                  <Typography variant="small" className="text-blue-gray-600">
-                                    Amount: <span className="font-semibold text-green-600">₹{orderDetails.totalWithGst}</span>
-                                  </Typography>
-                                </CardBody>
-                              </Card>
-                            </div>
-
-                            {/* Payment Confirmation Form */}
-                            <Card className="border border-green-200 bg-green-50">
-                              <CardBody className="p-4">
-                                <Typography variant="h6" className="text-green-800 mb-4">
-                                  Payment Confirmation
-                                </Typography>
-                                <div className="space-y-4">
-                                  <div>
-                                    <Typography variant="small" className="text-green-700 mb-1 font-medium">
-                                      UPI Transaction ID *
-                                    </Typography>
-                                    <Input
-                                      value={paymentData.transactionId}
-                                      onChange={(e) => setPaymentData(prev => ({...prev, transactionId: e.target.value}))}
-                                      label="Enter UPI Transaction ID"
-                                      placeholder="e.g., 123456789012"
-                                      className="bg-white"
-                                      required
-                                    />
-                                  </div>
-                                  <div>
-                                    <Typography variant="small" className="text-green-700 mb-1 font-medium">
-                                      Additional Notes (Optional)
-                                    </Typography>
-                                    <Input
-                                      value={paymentData.notes}
-                                      onChange={(e) => setPaymentData(prev => ({...prev, notes: e.target.value}))}
-                                      label="Any additional information"
-                                      placeholder="Reference or remarks"
-                                      className="bg-white"
-                                    />
-                                  </div>
-                                </div>
-                              </CardBody>
-                            </Card>
-
-                            {/* Action Buttons */}
-                            <div className="flex flex-col gap-3">
-                              <Button
-                                className="bg-gradient-to-r from-green-500 to-green-700 text-white w-full"
-                                onClick={handlePaymentSubmit}
-                                disabled={!paymentData.transactionId.trim()}
-                                size="lg"
-                              >
-                                Confirm Payment
-                              </Button>
-                              <Button
-                                variant="outlined"
-                                color="red"
-                                onClick={() => {
-                                  setIsPaymentMode(false);
-                                  setActiveTab("manage-subscription");
-                                }}
-                                className="w-full"
-                              >
-                                Cancel Payment
-                              </Button>
-                            </div>
-
-                            {/* Help Section */}
-                            <Card className="bg-blue-50 border border-blue-200">
-                              <CardBody className="p-4">
-                                <Typography variant="small" className="text-blue-800 mb-2 font-medium">
-                                  Need Help?
-                                </Typography>
-                                <div className="text-xs text-blue-700 space-y-1">
-                                  <p>• For payment issues, contact support: support@veyza.com</p>
-                                  <p>• WhatsApp: +91 98765 43210</p>
-                                  <p>• Your subscription will be activated within 24 hours of successful payment</p>
-                                </div>
-                              </CardBody>
-                            </Card>
-                          </div>
+                        <div>
+                          <Typography variant="h6" className="text-blue-gray-900">
+                            Payment History
+                          </Typography>
+                          <Typography variant="small" className="mt-2 text-blue-gray-600">
+                            Payment management features coming soon...
+                          </Typography>
                         </div>
                       </div>
                     ) : (
@@ -762,7 +615,7 @@ export default function Subscription() {
         </DialogHeader>
         <DialogBody className="p-0 max-h-[70vh] overflow-y-auto">
           <div className="p-6 space-y-6">
-            {/* Account Information */}
+            {/* Account Information with Subscription Plan */}
             {accountData && (
               <div className="bg-gradient-to-r from-blue-50 to-indigo-50 p-6 rounded-lg border border-blue-200">
                 <Typography variant="h6" className="text-blue-gray-900 mb-4 flex items-center">
@@ -781,6 +634,10 @@ export default function Subscription() {
                       <span className="text-sm font-medium text-blue-gray-700 w-20">Email:</span>
                       <span className="text-sm text-blue-gray-900">{accountData.contactEmail}</span>
                     </div>
+                    <div className="flex items-start">
+                      <span className="text-sm font-medium text-blue-gray-700 w-20">Plan:</span>
+                      <span className="text-sm text-blue-gray-900 font-semibold">{orderDetails.plan}</span>
+                    </div>
                   </div>
                   <div className="space-y-3">
                     <div className="flex items-start">
@@ -790,6 +647,10 @@ export default function Subscription() {
                     <div className="flex items-start">
                       <span className="text-sm font-medium text-blue-gray-700 w-20">Type:</span>
                       <span className="text-sm text-blue-gray-900">{accountData.accountType}</span>
+                    </div>
+                    <div className="flex items-start">
+                      <span className="text-sm font-medium text-blue-gray-700 w-20">Duration:</span>
+                      <span className="text-sm text-blue-gray-900 font-semibold">1 Month</span>
                     </div>
                   </div>
                   <div className="md:col-span-2">
@@ -802,121 +663,209 @@ export default function Subscription() {
               </div>
             )}
 
-            {/* Selected Vehicles */}
-            <div className="bg-blue-50 p-6 rounded-lg border border-blue-200">
-              <Typography variant="h6" className="text-blue-gray-900 mb-4 flex items-center">
-                <svg className="w-5 h-5 mr-2 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
-                </svg>
-                Selected Vehicles ({orderDetails.selectedVehicles.length})
-              </Typography>
-              
-              {/* Vehicle Count Summary */}
-              <div className="bg-white p-4 rounded-lg border border-blue-100 mb-4">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center">
-                    <div className="w-10 h-10 bg-blue-100 rounded-full flex items-center justify-center mr-3">
-                      <svg className="w-5 h-5 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
-                      </svg>
-                    </div>
-                    <div>
-                      <div className="text-lg font-bold text-blue-600">
-                        {orderDetails.selectedVehicles.length} Vehicles
-                      </div>
-                      <div className="text-sm text-gray-600">
-                        Selected for subscription
-                      </div>
-                    </div>
-                  </div>
-                  <Button
-                    variant="outlined"
-                    size="sm"
-                    className="border-blue-300 text-blue-600 hover:bg-blue-50 flex items-center gap-2"
-                    onClick={() => setShowVehicleDropdown(!showVehicleDropdown)}
-                  >
-                    {showVehicleDropdown ? 'Hide List' : 'View List'}
-                    <svg 
-                      className={`w-4 h-4 transition-transform ${showVehicleDropdown ? 'rotate-180' : ''}`} 
-                      fill="none" 
-                      stroke="currentColor" 
-                      viewBox="0 0 24 24"
-                    >
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
-                    </svg>
-                  </Button>
-                </div>
-              </div>
-
-              {/* Vehicle Dropdown List */}
-              {showVehicleDropdown && (
-                <div className="bg-white rounded-lg border border-blue-100 shadow-sm">
-                  <div className="p-4 border-b border-gray-100">
-                    <Typography variant="small" className="font-medium text-gray-700">
-                      Selected Vehicle Numbers:
-                    </Typography>
-                  </div>
-                  <div className="max-h-48 overflow-y-auto">
-                    {orderDetails.selectedVehicles.map((vehicle, index) => (
-                      <div key={vehicle._id} className="px-4 py-3 border-b border-gray-50 last:border-b-0 hover:bg-gray-50 transition-colors">
-                        <div className="flex items-center">
-                          <div className="w-6 h-6 bg-blue-100 rounded-full flex items-center justify-center mr-3">
-                            <span className="text-xs font-bold text-blue-600">{index + 1}</span>
-                          </div>
-                          <span className="text-sm font-medium text-gray-900">{vehicle.vehicleNumber}</span>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                  <div className="p-3 bg-gray-50 border-t border-gray-100">
-                    <Typography variant="small" className="text-gray-600 text-center">
-                      Total: {orderDetails.selectedVehicles.length} vehicles selected
-                    </Typography>
-                  </div>
-                </div>
-              )}
-            </div>
-
-            {/* Subscription Plan */}
+            {/* Payment Methods */}
             <div className="bg-green-50 p-6 rounded-lg border border-green-200">
               <Typography variant="h6" className="text-blue-gray-900 mb-4 flex items-center">
                 <svg className="w-5 h-5 mr-2 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4M7.835 4.697a3.42 3.42 0 001.946-.806 3.42 3.42 0 014.438 0 3.42 3.42 0 001.946.806 3.42 3.42 0 013.138 3.138 3.42 3.42 0 00.806 1.946 3.42 3.42 0 010 4.438 3.42 3.42 0 00-.806 1.946 3.42 3.42 0 01-3.138 3.138 3.42 3.42 0 00-1.946.806 3.42 3.42 0 01-4.438 0 3.42 3.42 0 00-1.946-.806 3.42 3.42 0 01-3.138-3.138 3.42 3.42 0 00-.806-1.946 3.42 3.42 0 010-4.438 3.42 3.42 0 00.806-1.946 3.42 3.42 0 013.138-3.138z" />
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1" />
                 </svg>
-                Subscription Plan
+                Payment Methods
               </Typography>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div>
-                  <span className="text-sm font-medium text-green-700">Plan:</span>
-                  <p className="text-lg font-bold text-green-600">{orderDetails.plan}</p>
+              
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                {/* UPI Payment */}
+                <div className="bg-white p-4 rounded-lg border border-green-200">
+                  <Typography variant="h6" className="text-green-700 mb-3 flex items-center">
+                    <svg className="w-4 h-4 mr-2" fill="currentColor" viewBox="0 0 24 24">
+                      <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/>
+                    </svg>
+                    UPI Payment
+                  </Typography>
+                  <div className="text-center mb-4">
+                    {qrCodeUrl ? (
+                      <img 
+                        src={qrCodeUrl} 
+                        alt="UPI Payment QR Code" 
+                        className="w-32 h-32 border border-gray-300 rounded-lg mx-auto mb-2"
+                      />
+                    ) : (
+                      <div className="w-32 h-32 bg-gray-100 border border-gray-300 rounded-lg flex items-center justify-center mx-auto mb-2">
+                        <Typography variant="small" className="text-gray-500">Loading...</Typography>
+                      </div>
+                    )}
+                  </div>
+                  <Typography variant="small" className="text-green-600 text-center">
+                    Scan QR code with any UPI app
+                  </Typography>
                 </div>
-                <div>
-                  <span className="text-sm font-medium text-green-700">Duration:</span>
-                  <p className="text-lg font-bold text-green-600">1 Month</p>
+
+                {/* Bank Transfer */}
+                <div className="bg-white p-4 rounded-lg border border-green-200">
+                  <Typography variant="h6" className="text-green-700 mb-3 flex items-center">
+                    <svg className="w-4 h-4 mr-2" fill="currentColor" viewBox="0 0 24 24">
+                      <path d="M11.5 1L2 6v2h20V6m-5 4v7h3v-7M2 17v2h20v-2M2 13v2h20v-2m-5 4v7h3v-7"/>
+                    </svg>
+                    Bank Transfer / RTGS
+                  </Typography>
+                  <div className="space-y-2 text-sm">
+                    <div className="flex justify-between">
+                      <span className="text-gray-600">Company:</span>
+                      <span className="font-semibold text-green-700">FLEETMIND TECHNOLOGIES PRIVATE LIMITED</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-gray-600">Account No:</span>
+                      <span className="font-semibold">50201202598</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-gray-600">IFSC:</span>
+                      <span className="font-semibold">IDFB0021003</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-gray-600">SWIFT:</span>
+                      <span className="font-semibold">IDFBINBBMUM</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-gray-600">Bank:</span>
+                      <span className="font-semibold">IDFC FIRST</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-gray-600">Branch:</span>
+                      <span className="font-semibold">Gurgaon Sector 14</span>
+                    </div>
+                  </div>
                 </div>
               </div>
             </div>
 
-            {/* Pricing Breakdown */}
+            {/* Transaction Details */}
+            <div className="bg-blue-50 p-6 rounded-lg border border-blue-200">
+              <Typography variant="h6" className="text-blue-gray-900 mb-4 flex items-center">
+                <svg className="w-5 h-5 mr-2 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                </svg>
+                Transaction Details
+              </Typography>
+              
+              <div className="space-y-4">
+                {/* Transaction ID Input */}
+                <div>
+                  <label className="block text-sm font-medium text-blue-gray-700 mb-2">
+                    Transaction ID / Reference Number *
+                  </label>
+                  <Input
+                    value={paymentData.transactionId}
+                    onChange={(e) => setPaymentData(prev => ({
+                      ...prev,
+                      transactionId: e.target.value
+                    }))}
+                    placeholder="Enter transaction ID from your payment app"
+                    className="w-full"
+                    size="lg"
+                    required
+                  />
+                  <Typography variant="small" className="text-blue-gray-500 mt-1">
+                    Enter the transaction ID or reference number from your UPI app or bank
+                  </Typography>
+                </div>
+
+                {/* Transaction Image Upload */}
+                <div>
+                  <label className="block text-sm font-medium text-blue-gray-700 mb-2">
+                    Transaction Screenshot (Optional)
+                  </label>
+                  
+                  {!paymentData.transactionImage ? (
+                    <div className="border-2 border-dashed border-blue-300 rounded-lg p-6 text-center hover:border-blue-400 transition-colors">
+                      <svg className="mx-auto h-12 w-12 text-blue-400 mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
+                      </svg>
+                      <Typography variant="small" className="text-blue-gray-600 mb-2">
+                        Upload transaction screenshot
+                      </Typography>
+                      <Typography variant="small" className="text-blue-gray-500 mb-4">
+                        PNG, JPG, GIF up to 5MB
+                      </Typography>
+                      <label className="inline-flex items-center px-4 py-2 bg-blue-500 text-white rounded-lg cursor-pointer hover:bg-blue-600 transition-colors">
+                        <svg className="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
+                        </svg>
+                        Choose File
+                        <input
+                          type="file"
+                          accept="image/*"
+                          onChange={handleImageUpload}
+                          className="hidden"
+                        />
+                      </label>
+                    </div>
+                  ) : (
+                    <div className="border border-blue-300 rounded-lg p-4">
+                      <div className="flex items-center justify-between mb-2">
+                        <Typography variant="small" className="text-blue-gray-700 font-medium">
+                          {paymentData.transactionImage.name}
+                        </Typography>
+                        <button
+                          onClick={handleRemoveImage}
+                          className="text-red-500 hover:text-red-700 transition-colors"
+                        >
+                          <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                          </svg>
+                        </button>
+                      </div>
+                      <div className="flex items-center text-sm text-blue-gray-500">
+                        <svg className="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 002 2v12a2 2 0 002 2z" />
+                        </svg>
+                        Size: {(paymentData.transactionImage.size / 1024 / 1024).toFixed(2)} MB
+                      </div>
+                    </div>
+                  )}
+                </div>
+
+                {/* Additional Notes */}
+                <div>
+                  <label className="block text-sm font-medium text-blue-gray-700 mb-2">
+                    Additional Notes (Optional)
+                  </label>
+                  <textarea
+                    value={paymentData.notes}
+                    onChange={(e) => setPaymentData(prev => ({
+                      ...prev,
+                      notes: e.target.value
+                    }))}
+                    placeholder="Any additional information about the payment..."
+                    rows={3}
+                    className="w-full px-3 py-2 border border-blue-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent resize-none"
+                  />
+                </div>
+              </div>
+            </div>
+
+            {/* Order Summary */}
             <div className="bg-yellow-50 p-6 rounded-lg border border-yellow-200">
               <Typography variant="h6" className="text-blue-gray-900 mb-4 flex items-center">
                 <svg className="w-5 h-5 mr-2 text-yellow-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1" />
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z" />
                 </svg>
-                Pricing Breakdown
+                Order Summary
               </Typography>
               <div className="space-y-3">
                 <div className="flex justify-between items-center py-2 border-b border-yellow-200">
+                  <span className="text-sm text-yellow-700">Vehicles Selected:</span>
+                  <span className="font-bold text-yellow-800">{orderDetails.selectedVehicles.length}</span>
+                </div>
+                <div className="flex justify-between items-center py-2 border-b border-yellow-200">
                   <span className="text-sm text-yellow-700">Base Amount:</span>
-                  <span className="font-bold text-yellow-800">₹{orderDetails.totalAmount}</span>
+                  <span className="font-bold text-yellow-800">₹{orderDetails.totalAmount?.toLocaleString('en-IN')}</span>
                 </div>
                 <div className="flex justify-between items-center py-2 border-b border-yellow-200">
                   <span className="text-sm text-yellow-700">GST (18%):</span>
-                  <span className="font-bold text-yellow-800">₹{orderDetails.gstAmount}</span>
+                  <span className="font-bold text-yellow-800">₹{orderDetails.gstAmount?.toLocaleString('en-IN')}</span>
                 </div>
                 <div className="flex justify-between items-center py-3 bg-gradient-to-r from-green-100 to-emerald-100 px-4 rounded-lg border-l-4 border-green-500">
                   <span className="font-bold text-lg text-green-700">Total Amount:</span>
-                  <span className="font-bold text-2xl text-green-700">₹{orderDetails.totalWithGst}</span>
+                  <span className="font-bold text-2xl text-green-700">₹{orderDetails.totalWithGst?.toLocaleString('en-IN')}</span>
                 </div>
               </div>
             </div>
@@ -930,10 +879,15 @@ export default function Subscription() {
             Cancel
           </Button>
           <Button
-            className="bg-gradient-to-r from-purple-500 to-purple-700"
-            onClick={handleConfirmOrder}
+            className={`${
+              paymentData.transactionId.trim() 
+                ? "bg-gradient-to-r from-purple-500 to-purple-700" 
+                : "bg-gray-400 cursor-not-allowed"
+            }`}
+            onClick={handleCompletePayment}
+            disabled={!paymentData.transactionId.trim()}
           >
-            Confirm Order & Proceed to Payment
+            {paymentData.transactionId.trim() ? "Complete Payment" : "Enter Transaction ID"}
           </Button>
         </DialogFooter>
       </Dialog>
@@ -968,6 +922,11 @@ export default function Subscription() {
             <Typography variant="small" className="text-green-100 mb-2">
               Your subscription order has been placed successfully
             </Typography>
+            {completedTransactionId && (
+              <Typography variant="small" className="text-green-100 mb-2">
+                Transaction ID: {completedTransactionId}
+              </Typography>
+            )}
             <Typography variant="small" className="text-green-100 mb-4">
               📄 Receipt is downloading automatically...
             </Typography>
