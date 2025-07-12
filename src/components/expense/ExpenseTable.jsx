@@ -8,24 +8,28 @@ import {
   Textarea,
 } from '@material-tailwind/react';
 import LoadingSpinner from '../common/LoadingSpinner';
-import { 
-  formatCurrency, 
-  formatDate, 
+import {
+  formatCurrency,
+  formatDate,
   formatDateTime,
   getExpenseTypeLabel,
   calculateSavings,
-  EXPENSE_STATUS 
+  getVehicleNumber,
+  getDriverName,
+  EXPENSE_STATUS,
+  getDurationDifference // Added getDurationDifference import
 } from '../../utils/expenseUtils';
 
-const ExpenseTable = ({ 
-  expenses = [], 
-  loading = false, 
-  onStatusUpdate, 
-  onFilePreview 
-}) => {  const [editingExpenseId, setEditingExpenseId] = useState(null);
-  const [editData, setEditData] = useState({ 
-    approvedAmount: '', 
-    adminRemarks: '' 
+const ExpenseTable = ({
+  expenses = [],
+  loading = false,
+  onStatusUpdate,
+  onFilePreview
+}) => {
+  const [editingExpenseId, setEditingExpenseId] = useState(null);
+  const [editData, setEditData] = useState({
+    approvedAmount: '',
+    adminRemarks: ''
   });
 
   const handlePartialClick = (expense) => {
@@ -58,7 +62,8 @@ const ExpenseTable = ({
     } else {
       alert('Failed to update expense status. Please try again.');
     }
-  };  const handleStatusChange = async (expenseId, status) => {
+  };
+  const handleStatusChange = async (expenseId, status) => {
     const result = await onStatusUpdate(expenseId, { status });
     if (!result?.success) {
       alert('Failed to update expense status. Please try again.');
@@ -85,7 +90,8 @@ const ExpenseTable = ({
               size="sm"
               label="Admin Remarks"
               rows={2}
-            />            <div className="flex gap-1">
+            />
+            <div className="flex gap-1">
               <Button
                 size="sm"
                 color="amber"
@@ -108,7 +114,8 @@ const ExpenseTable = ({
         );
       }
 
-      return (        <div className="flex gap-1 whitespace-nowrap">
+      return (
+        <div className="flex gap-1 whitespace-nowrap">
           <Button
             size="sm"
             variant="outlined"
@@ -140,7 +147,8 @@ const ExpenseTable = ({
           </Button>
         </div>
       );
-    }    return (
+    }
+    return (
       <div className="flex items-center gap-2">
         <Typography variant="small" className="text-gray-500">
           {expense.status.replace('_', ' ').toUpperCase()}
@@ -169,17 +177,19 @@ const ExpenseTable = ({
   return (
     <>
       <div className="overflow-x-auto rounded-xl border border-gray-200 shadow-sm">
-        <table className="min-w-full table-auto text-sm text-gray-700 bg-white">          <thead className="bg-gray-50 border-b border-gray-200">
+        <table className="min-w-full table-auto text-sm text-gray-700 bg-white">
+          <thead className="bg-gray-50 border-b border-gray-200">
             <tr>
               <th className="px-4 py-3 text-left font-semibold">Actions</th>
               <th className="px-4 py-3 text-left font-semibold">Vehicle</th>
               <th className="px-4 py-3 text-left font-semibold">Driver</th>
-              <th className="px-4 py-3 text-left font-semibold">Date/Time</th>
+              <th className="px-4 py-3 text-left font-semibold">Submit Date/Time</th>
               <th className="px-4 py-3 text-left font-semibold">Type</th>
               <th className="px-4 py-3 text-left font-semibold">Original Amount</th>
               <th className="px-4 py-3 text-left font-semibold">Approved Amount</th>
               <th className="px-4 py-3 text-left font-semibold">Savings</th>
-              <th className="px-4 py-3 text-left font-semibold">Action Date/Time</th>
+              <th className="px-4 py-3 text-left font-semibold">Action Date/Time</th> {/* New Header */}
+              <th className="px-4 py-3 text-left font-semibold">Resolve Duration</th> {/* New Header */}
               <th className="px-4 py-3 text-left font-semibold">Remarks</th>
               <th className="px-4 py-3 text-left font-semibold">Receipt</th>
             </tr>
@@ -187,67 +197,80 @@ const ExpenseTable = ({
           <tbody>
             {expenses.map((expense) => {
               const savings = calculateSavings(expense.originalAmount, expense.approvedAmount);
-              
+
               return (
                 <tr key={expense._id} className="hover:bg-gray-50 border-b border-gray-100">
                   <td className="px-4 py-3 align-top">
                     {renderActionCell(expense)}
                   </td>
-                    <td className="px-4 py-3">
+                  <td className="px-4 py-3">
                     <Typography variant="small" className="font-medium whitespace-nowrap">
-                      {expense.vehicleNumber || '-'}
+                      {getVehicleNumber(expense)}
                     </Typography>
                   </td>
-                  
+
                   <td className="px-4 py-3">
                     <Typography variant="small" className="whitespace-nowrap">
-                      {expense.driverName || '-'}
+                      {getDriverName(expense)}
                     </Typography>
-                  </td>                  <td className="px-4 py-3">
+                  </td>
+                  <td className="px-4 py-3">
                     <Typography variant="small" className="whitespace-nowrap">
                       {formatDateTime(expense.expenseDate)}
                     </Typography>
                   </td>
-                    <td className="px-4 py-3">
+                  <td className="px-4 py-3">
                     <Typography variant="small" className="capitalize whitespace-nowrap">
                       {getExpenseTypeLabel(expense.expenseType)}
                     </Typography>
                   </td>
-                  
+
                   <td className="px-4 py-3">
                     <Typography variant="small" className="font-medium whitespace-nowrap">
                       {formatCurrency(expense.originalAmount)}
                     </Typography>
                   </td>
-                  
+
                   <td className="px-4 py-3">
-                    <Typography 
-                      variant="small" 
+                    <Typography
+                      variant="small"
                       className={`font-medium whitespace-nowrap ${
-                        expense.originalAmount !== expense.approvedAmount 
-                          ? 'text-amber-600' 
+                        expense.originalAmount !== expense.approvedAmount
+                          ? 'text-amber-600'
                           : ''
                       }`}
                     >
                       {formatCurrency(expense.approvedAmount)}
                     </Typography>
                   </td>
-                    <td className="px-4 py-3">
+                  <td className="px-4 py-3">
                     {savings.amount !== 0 && (
                       <div className={`text-xs whitespace-nowrap ${savings.isSaving ? 'text-green-600' : 'text-red-600'}`}>
                         {savings.isSaving ? '↓' : '↑'} {formatCurrency(Math.abs(savings.amount))} ({Math.abs(savings.percentage).toFixed(1)}%)
-                      </div>                    )}                  </td>
+                      </div>
+                    )}
+                  </td>
+                  {/* Action Date/Time column */}
                   <td className="px-4 py-3">
                     <div className="whitespace-nowrap">
-                      {expense.status !== 'pending' && expense.approvalDate ? 
-                        formatDateTime(expense.approvalDate) : 
-                        expense.status !== 'pending' && expense.updatedAt ? 
-                        formatDateTime(expense.updatedAt) : 
-                        "-"
+                      {expense.status !== 'pending' && expense.approvalDate ?
+                        formatDateTime(expense.approvalDate) :
+                        expense.status !== 'pending' && expense.updatedAt ?
+                          formatDateTime(expense.updatedAt) :
+                          "-"
                       }
                     </div>
                   </td>
-                    <td className="px-4 py-3 max-w-xs">
+                  {/* Duration column */}
+                  <td className="px-4 py-3">
+                    <Typography variant="small" className="whitespace-nowrap text-gray-700">
+                      {getDurationDifference(
+                        expense.expenseDate,
+                        expense.approvalDate || expense.updatedAt
+                      )}
+                    </Typography>
+                  </td>
+                  <td className="px-4 py-3 max-w-xs">
                     <div className="truncate whitespace-nowrap">
                       {expense.remarks && expense.adminRemarks ? (
                         <span title={`User: ${expense.remarks} | Admin: ${expense.adminRemarks}`}>
@@ -266,7 +289,7 @@ const ExpenseTable = ({
                       )}
                     </div>
                   </td>
-                    <td className="px-4 py-3">
+                  <td className="px-4 py-3">
                     {expense.receiptFile ? (
                       <Button
                         size="sm"
@@ -275,7 +298,7 @@ const ExpenseTable = ({
                         onClick={() => onFilePreview(expense)}
                         className="text-xs whitespace-nowrap"
                       >
-                        {expense.receiptFile.mimetype?.startsWith('image/') ? '🖼️ Image' : '📄 PDF'}
+                        {expense.receiptFile.mimetype?.startsWith('image/') ? '🖼️ Image' : '🖼️ Image'}
                       </Button>
                     ) : (
                       <Typography variant="small" className="text-gray-400 whitespace-nowrap">
@@ -284,7 +307,8 @@ const ExpenseTable = ({
                     )}
                   </td>
                 </tr>
-              );            })}
+              );
+            })}
           </tbody>
         </table>
       </div>

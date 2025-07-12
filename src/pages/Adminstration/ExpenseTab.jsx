@@ -803,7 +803,15 @@ export default function ExpenseTab() {
                             </td>                            <td className="px-4 py-3">{expense.vehicleNumber || "-"}</td>
                             <td className="px-4 py-3">{expense.driverName || "-"}</td>
                             <td className="px-4 py-3">
-                              {new Date(expense.expenseDate).toLocaleString()}
+                              {expense.expenseDate ? new Date(expense.expenseDate).toLocaleString('en-US', {
+                                timeZone: 'Asia/Kolkata',
+                                year: 'numeric',
+                                month: 'short',
+                                day: 'numeric',
+                                hour: '2-digit',
+                                minute: '2-digit',
+                                hour12: true
+                              }).replace(/,/g, '') : '-'}
                             </td>
                             <td className="px-4 py-3 capitalize">
                               {expense.expenseType.replace('_', ' ')}
@@ -815,9 +823,25 @@ export default function ExpenseTab() {
                             </td>
                             <td className="px-4 py-3">
                               {expense.status !== 'pending' && expense.approvalDate ? 
-                                new Date(expense.approvalDate).toLocaleString() : 
+                                new Date(expense.approvalDate).toLocaleString('en-US', {
+                                  timeZone: 'Asia/Kolkata',
+                                  year: 'numeric',
+                                  month: 'short',
+                                  day: 'numeric',
+                                  hour: '2-digit',
+                                  minute: '2-digit',
+                                  hour12: true
+                                }).replace(/,/g, '') : 
                                 expense.status !== 'pending' && expense.updatedAt ? 
-                                new Date(expense.updatedAt).toLocaleString() : 
+                                new Date(expense.updatedAt).toLocaleString('en-US', {
+                                  timeZone: 'Asia/Kolkata',
+                                  year: 'numeric',
+                                  month: 'short',
+                                  day: 'numeric',
+                                  hour: '2-digit',
+                                  minute: '2-digit',
+                                  hour12: true
+                                }).replace(/,/g, '') : 
                                 "-"
                               }
                             </td>

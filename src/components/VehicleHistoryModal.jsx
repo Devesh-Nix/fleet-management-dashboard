@@ -18,6 +18,7 @@ export default function VehicleHistoryModal({
   open, 
   onClose, 
   onShowHistory, 
+  onReplayRoute,
   selectedVehicle = null 
 }) {
   const [vehicles, setVehicles] = useState([]);
@@ -29,6 +30,8 @@ export default function VehicleHistoryModal({
   const [loading, setLoading] = useState(false);
   const [vehiclesLoading, setVehiclesLoading] = useState(false);
   const [historyData, setHistoryData] = useState(null);
+  const [routeLoading, setRouteLoading] = useState(false); // New loading state for route processing
+  const [error, setError] = useState(null);
 
   // Set default dates (last 24 hours)
   useEffect(() => {
@@ -135,8 +138,10 @@ export default function VehicleHistoryModal({
       const data = await response.json();
 
       if (data.success) {
+        console.log('Vehicle history data received:', data.data);
         setHistoryData(data.data);
-        onShowHistory(data.data);
+        // Don't call onShowHistory immediately - let user see the summary first
+        console.log('History data set, displaying summary to user');
       } else {
         alert(`Error: ${data.message}`);
       }
@@ -161,6 +166,46 @@ export default function VehicleHistoryModal({
   const handleClose = () => {
     setHistoryData(null);
     onClose();
+  };
+
+  const handleViewOnMap = async () => {
+    console.log('handleViewOnMap called, historyData:', historyData);
+    console.log('onShowHistory function:', onShowHistory);
+    
+    if (historyData) {
+      setRouteLoading(true);
+      setError(null);
+      
+      try {
+        console.log('Processing route with professional directions...');
+        // Add small delay for user feedback
+        await new Promise(resolve => setTimeout(resolve, 500));
+        
+        console.log('Calling onShowHistory with data to show professional route on map');
+        onShowHistory(historyData);
+        
+        // Show success message
+        console.log('Professional route visualization initiated successfully');
+      } catch (error) {
+        console.error('Error processing route:', error);
+        setError('Failed to process route. Please try again.');
+      } finally {
+        setRouteLoading(false);
+      }
+    } else {
+      console.log('No history data available to show on map');
+      setError('No route data available for visualization');
+    }
+  };
+
+  const handleReplayRoute = () => {
+    console.log('handleReplayRoute called, historyData:', historyData);
+    if (historyData && onReplayRoute) {
+      console.log('Calling onReplayRoute with data to start replay');
+      onReplayRoute(historyData);
+    } else {
+      console.log('No history data available to replay or no onReplayRoute handler');
+    }
   };
 
   const quickDateFilters = [
@@ -329,10 +374,45 @@ export default function VehicleHistoryModal({
           </div>
         </div>
 
+        {/* Error Display */}
+        {error && (
+          <div className="mb-4 p-3 bg-red-50 border border-red-200 rounded-lg">
+            <Typography color="red" className="text-sm flex items-center gap-2">
+              ⚠️ {error}
+            </Typography>
+          </div>
+        )}
+
+        {/* Route Processing Indicator */}
+        {routeLoading && (
+          <div className="mb-4 p-3 bg-blue-50 border border-blue-200 rounded-lg">
+            <Typography color="blue" className="text-sm flex items-center gap-2">
+              <div className="w-4 h-4 border-2 border-blue-500 border-t-transparent rounded-full animate-spin"></div>
+              Processing professional route with Google Directions API...
+            </Typography>
+          </div>
+        )}
+
         {/* History Summary */}
         {historyData && (
-          <Card>
+          <Card className="border-2 border-green-200 bg-green-50">
             <CardBody>
+              <div className="flex items-center gap-2 mb-4">
+                <div className="w-3 h-3 bg-green-500 rounded-full"></div>
+                <Typography variant="h6" color="green" className="font-bold">
+                  ✅ Professional Route Data Loaded!
+                </Typography>
+              </div>
+              
+              <div className="mb-2 p-2 bg-gradient-to-r from-blue-50 to-green-50 rounded border border-blue-200">
+                <Typography variant="small" color="blue-gray" className="font-medium">
+                  🚗 Using Google Directions API for professional route visualization
+                </Typography>
+                <Typography variant="small" color="gray">
+                  Routes follow actual roads instead of straight lines
+                </Typography>
+              </div>
+              
               <Typography variant="h6" color="blue-gray" className="mb-4">
                 Route Summary for {historyData.vehicleNumber}
               </Typography>
@@ -416,15 +496,52 @@ export default function VehicleHistoryModal({
         <Button variant="text" color="red" onClick={handleClose}>
           Close
         </Button>
-        <Button
-          color="blue"
-          onClick={fetchVehicleHistory}
-          disabled={loading || !selectedVehicleNumber}
-          className="flex items-center gap-2"
-        >
-          {loading && <Spinner className="h-4 w-4" />}
-          {loading ? "Loading..." : "Show Route History"}
-        </Button>
+        
+        {!historyData ? (
+          <Button
+            color="blue"
+            onClick={fetchVehicleHistory}
+            disabled={loading || !selectedVehicleNumber}
+            className="flex items-center gap-2"
+          >
+            {loading && <Spinner className="h-4 w-4" />}
+            {loading ? "Loading..." : "Show Route History"}
+          </Button>
+        ) : (
+          <div className="flex gap-2">
+            <Button
+              variant="outlined"
+              color="blue"
+              onClick={fetchVehicleHistory}
+              disabled={loading || !selectedVehicleNumber}
+              className="flex items-center gap-2"
+            >
+              🔄 Refresh Data
+            </Button>
+            <Button
+              color="green"
+              onClick={handleViewOnMap}
+              disabled={routeLoading}
+              className="flex items-center gap-2"
+            >
+              {routeLoading ? (
+                <>
+                  <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
+                  Processing Route...
+                </>
+              ) : (
+                "📍 View Professional Route"
+              )}
+            </Button>
+            <Button
+              color="purple"
+              onClick={handleReplayRoute}
+              className="flex items-center gap-2"
+            >
+              ▶️ Replay Route
+            </Button>
+          </div>
+        )}
       </DialogFooter>
     </Dialog>
   );

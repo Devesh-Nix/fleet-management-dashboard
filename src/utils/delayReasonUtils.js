@@ -120,117 +120,221 @@ export const fetchDelayReports = async (filters = {}) => {
 };
 
 // Generate InfoWindow content for vehicle delay reasons
+// Generate InfoWindow content for vehicle delay reasons
 export const generateDelayReasonContent = (vehicleLocation, delayHistory = []) => {
   const lat = parseFloat(vehicleLocation.latitude);
   const lng = parseFloat(vehicleLocation.longitude);
   const lastPacketTime = formatDate(vehicleLocation.lastPacketReceivedAt);
   const vehicleDelayHistory = delayHistory || [];
 
-  // Driver information section
+  // Status styling based on vehicle status
+  const getStatusStyle = (status) => {
+    const statusLower = (status || "unknown").toLowerCase();
+    if (statusLower.includes("running") || statusLower.includes("moving")) {
+      return { bg: "#dcfce7", color: "#166534", icon: "🟢" };
+    } else if (statusLower.includes("stopped") || statusLower.includes("idle")) {
+      return { bg: "#fef3c7", color: "#a16207", icon: "🟡" };
+    } else if (statusLower.includes("no data") || statusLower.includes("offline")) {
+      return { bg: "#fee2e2", color: "#dc2626", icon: "🔴" };
+    }
+    return { bg: "#f3f4f6", color: "#374151", icon: "⚪" };
+  };
+
+  const statusStyle = getStatusStyle(vehicleLocation.status);
+
+  // Driver information section with improved styling
   const driverSection = vehicleLocation.assignedDriver ? `
-    <div style="background-color: #eff6ff; padding: 8px; border-radius: 4px; margin-bottom: 8px;">
-      <strong style="color: #1e40af;">Driver:</strong> ${vehicleLocation.assignedDriver.driverName}<br>
-      <strong style="color: #1e40af;">Contact:</strong> ${vehicleLocation.assignedDriver.driverContact}
+    <div style="background: linear-gradient(135deg, #e0f2fe 0%, #b3e5fc 100%); padding: 12px; border-radius: 8px; margin-bottom: 12px; border: 1px solid #0284c7;">
+      <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 6px;">
+        <div style="width: 32px; height: 32px; background: #0284c7; border-radius: 50%; display: flex; align-items: center; justify-content: center;">
+          <span style="color: white; font-size: 16px;">👤</span>
+        </div>
+        <div>
+          <div style="font-weight: 600; color: #0c4a6e; font-size: 15px;">${vehicleLocation.assignedDriver.driverName}</div>
+          <div style="color: #0369a1; font-size: 13px;">📱 ${vehicleLocation.assignedDriver.driverContact}</div>
+        </div>
+      </div>
     </div>
   ` : `
-    <div style="background-color: #f9fafb; padding: 8px; border-radius: 4px; margin-bottom: 8px; border: 1px dashed #d1d5db;">
-      <em style="color: #6b7280;">Driver Not Assigned</em>
+    <div style="background: linear-gradient(135deg, #fef7cd 0%, #fde68a 100%); padding: 12px; border-radius: 8px; margin-bottom: 12px; border: 1px dashed #d97706;">
+      <div style="display: flex; align-items: center; gap: 8px;">
+        <div style="width: 32px; height: 32px; background: #d97706; border-radius: 50%; display: flex; align-items: center; justify-content: center;">
+          <span style="color: white; font-size: 16px;">⚠️</span>
+        </div>
+        <div style="color: #92400e; font-weight: 500; font-style: italic;">No Driver Assigned</div>
+      </div>
     </div>
   `;
 
   return `
-    <div style="min-width: 300px; max-width: 400px;">
-      <div style="margin-bottom: 12px;">
-        <strong>Vehicle:</strong> ${vehicleLocation.vehicleNumber}<br>
-        <strong>Status:</strong> ${vehicleLocation.status || "Unknown"}<br>
+    <div style="min-width: 350px; max-width: 420px; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;">
+      <!-- Header Section -->
+      <div style="background: linear-gradient(135deg, #1e40af 0%, #3b82f6 100%); color: white; padding: 16px; border-radius: 12px 12px 0 0; margin: -10px -10px 0 -10px;">
+        <div style="display: flex; align-items: center; gap: 12px;">
+          <div style="width: 48px; height: 48px; background: rgba(255,255,255,0.2); border-radius: 50%; display: flex; align-items: center; justify-content: center;">
+            <span style="font-size: 24px;">🚛</span>
+          </div>
+          <div>
+            <h3 style="margin: 0; font-size: 18px; font-weight: 700;">${vehicleLocation.vehicleNumber}</h3>
+            <div style="display: flex; align-items: center; gap: 6px; margin-top: 4px;">
+              <span>${statusStyle.icon}</span>
+              <span style="font-size: 13px; opacity: 0.9;">${vehicleLocation.status || "Unknown Status"}</span>
+            </div>
+          </div>
+        </div>
+      </div>
+      
+      <!-- Main Content -->
+      <div style="background: white; padding: 16px; border-radius: 0 0 12px 12px; margin: 0 -10px -10px -10px;">
+        
+        <!-- Driver Section -->
         ${driverSection}
-        <strong>Address:</strong> ${vehicleLocation.location || "Location not available"}<br>
-        <strong>Latitude:</strong> ${lat}<br>
-        <strong>Longitude:</strong> ${lng}<br>
-        <strong>Last Updated:</strong> ${lastPacketTime}<br>
-        <small style="color: #10b981; font-weight: bold;">🔄 Updated: ${new Date().toLocaleTimeString()}</small>
-      </div>
-      
-      <div style="border-top: 1px solid #e5e7eb; padding-top: 12px;">
-        <div style="font-weight: bold; margin-bottom: 8px; color: #1f2937;">
-          🚨 Driver Delay Reason
-        </div>
-        <select 
-          id="delay-reason-${vehicleLocation.vehicleNumber}" 
-          style="width: 100%; padding: 8px; border: 1px solid #d1d5db; border-radius: 4px; font-family: inherit; font-size: 14px; background-color: white;"
-        >
-          <option value="">Select delay reason...</option>
-          ${DELAY_REASONS.map(reason => `<option value="${reason}">${reason}</option>`).join('')}
-        </select>
-        <div style="margin-top: 8px; text-align: right;">
-          <button 
-            onclick="sendDelayReason('${vehicleLocation.vehicleNumber}')"
-            style="background-color: #dc2626; color: white; padding: 6px 12px; border: none; border-radius: 4px; cursor: pointer; font-size: 14px; font-weight: 500;"
-            onmouseover="this.style.backgroundColor='#b91c1c'"
-            onmouseout="this.style.backgroundColor='#dc2626'"
-          >
-            Report Delay
-          </button>
-        </div>
-      </div>
-      
-      <!-- Collapsible Delay History Section -->
-      <div style="border-top: 1px solid #e5e7eb; margin-top: 12px; padding-top: 12px;">
-        <div 
-          onclick="toggleDelayHistory('${vehicleLocation.vehicleNumber}')"
-          style="cursor: pointer; font-weight: bold; color: #1f2937; display: flex; align-items: center; gap: 8px; margin-bottom: 8px;"
-        >
-          <span id="delay-history-icon-${vehicleLocation.vehicleNumber}">▶️</span>
-          📋 See Delay Reasons ${vehicleDelayHistory.length > 0 ? `(${vehicleDelayHistory.length})` : ''}
-        </div>
-        <div 
-          id="delay-history-content-${vehicleLocation.vehicleNumber}"
-          style="display: none; max-height: 200px; overflow-y: auto; background-color: #f9fafb; border-radius: 4px; padding: 8px;"
-        >
-          ${vehicleDelayHistory.length > 0 ? 
-            vehicleDelayHistory.map(report => {
-              const duration = report.resolved && report.resolvedAt 
-                ? calculateDuration(report.timestamp, report.resolvedAt)
-                : null;
-              
-              return `
-                <div style="margin-bottom: 8px; padding: 8px; background-color: white; border-radius: 4px; border-left: 3px solid ${report.resolved ? '#10b981' : '#f59e0b'};">                  <div style="display: flex; justify-content: between; align-items: center; margin-bottom: 4px;">
-                    <div style="font-weight: 500; color: #1f2937; flex: 1;">
-                      ${report.reason}
-                    </div>
-                    <div style="margin-left: 8px;">
-                      ${!report.resolved ? `
-                        <button 
-                          onclick="toggleDelayStatus('${report.id}', ${!report.resolved}, '${vehicleLocation.vehicleNumber}')"
-                          style="padding: 2px 8px; border: none; border-radius: 3px; cursor: pointer; font-size: 11px; font-weight: 500; background-color: #10b981; color: white;"
-                        >
-                          Mark Solved
-                        </button>
-                      ` : `
-                        <span style="padding: 2px 8px; border-radius: 3px; font-size: 11px; font-weight: 500; background-color: #d1fae5; color: #065f46; border: 1px solid #10b981;">
-                          ✓ Resolved
-                        </span>
-                      `}
-                    </div>
-                  </div>
-                  <div style="font-size: 12px; color: #6b7280;">
-                    <div>Reported: ${formatDate(report.timestamp)}</div>
-                    ${report.resolved && report.resolvedAt ? `
-                      <div style="color: #10b981;">Resolved: ${formatDate(report.resolvedAt)}</div>
-                      ${duration ? `<div style="color: #6b7280;">Duration: ${duration}</div>` : ''}
-                    ` : ''}
-                  </div>
-                  <div style="margin-top: 4px;">
-                    <span style="font-size: 11px; padding: 2px 6px; border-radius: 2px; ${report.resolved ? 'background-color: #d1fae5; color: #065f46;' : 'background-color: #fef3c7; color: #92400e;'}">
-                      ${report.resolved ? 'RESOLVED' : 'PENDING'}
-                    </span>
-                  </div>
+        
+        <!-- Location Information -->
+        <div style="background: #f8fafc; padding: 12px; border-radius: 8px; margin-bottom: 12px; border-left: 4px solid #64748b;">
+          <div style="display: flex; align-items: flex-start; gap: 8px;">
+            <span style="color: #475569; font-size: 16px;">📍</span>
+            <div style="flex: 1;">
+              <div style="font-weight: 600; color: #334155; font-size: 14px; margin-bottom: 4px;">Current Location</div>
+              <div style="color: #64748b; font-size: 13px; line-height: 1.4; margin-bottom: 8px;">
+                ${vehicleLocation.location || "Location not available"}
+              </div>
+              <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; font-size: 12px;">
+                <div>
+                  <span style="color: #64748b;">Lat:</span> 
+                  <span style="color: #334155; font-weight: 500;">${lat.toFixed(6)}</span>
                 </div>
-              `;
-            }).join('') 
-            : 
-            '<div style="text-align: center; color: #6b7280; font-style: italic; padding: 16px;">No delay reasons reported yet</div>'
-          }
+                <div>
+                  <span style="color: #64748b;">Lng:</span> 
+                  <span style="color: #334155; font-weight: 500;">${lng.toFixed(6)}</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        
+        <!-- Last Update Info -->
+        <div style="background: #f0f9ff; padding: 10px; border-radius: 6px; margin-bottom: 16px; border: 1px solid #e0f2fe;">
+          <div style="display: flex; justify-content: space-between; align-items: center; font-size: 12px;">
+            <span style="color: #0369a1;">🕐 Last Update: ${lastPacketTime}</span>
+            <span style="color: #10b981; font-weight: 600;">🔄 ${new Date().toLocaleTimeString()}</span>
+          </div>
+        </div>
+        
+        <!-- Delay Reason Section -->
+        <div style="border: 2px solid #fbbf24; border-radius: 10px; padding: 14px; background: linear-gradient(135deg, #fffbeb 0%, #fef3c7 100%);">
+          <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 12px;">
+            <div style="width: 32px; height: 32px; background: #f59e0b; border-radius: 50%; display: flex; align-items: center; justify-content: center;">
+              <span style="color: white; font-size: 16px;">🚨</span>
+            </div>
+            <div style="font-weight: 700; color: #92400e; font-size: 15px;">Report Delay Reason</div>
+          </div>
+          
+          <select 
+            id="delay-reason-${vehicleLocation.vehicleNumber}" 
+            style="width: 100%; padding: 10px; border: 2px solid #fbbf24; border-radius: 8px; font-family: inherit; font-size: 14px; background-color: white; color: #92400e; font-weight: 500;"
+          >
+            <option value="">🔽 Select delay reason...</option>
+            ${DELAY_REASONS.map(reason => `<option value="${reason}">⚠️ ${reason}</option>`).join('')}
+          </select>
+          
+          <div style="margin-top: 12px; text-align: right;">
+            <button 
+              onclick="sendDelayReason('${vehicleLocation.vehicleNumber}')"
+              style="background: linear-gradient(135deg, #dc2626 0%, #ef4444 100%); color: white; padding: 10px 16px; border: none; border-radius: 8px; cursor: pointer; font-size: 14px; font-weight: 600; box-shadow: 0 2px 4px rgba(220, 38, 38, 0.3); transition: all 0.2s;"
+              onmouseover="this.style.transform='translateY(-1px)'; this.style.boxShadow='0 4px 8px rgba(220, 38, 38, 0.4)'"
+              onmouseout="this.style.transform='translateY(0)'; this.style.boxShadow='0 2px 4px rgba(220, 38, 38, 0.3)'"
+            >
+              📢 Report Delay
+            </button>
+          </div>
+        </div>
+        
+        <!-- Delay History Section -->
+        <div style="margin-top: 16px; border: 1px solid #e5e7eb; border-radius: 10px; overflow: hidden; background: white;">
+          <div 
+            onclick="toggleDelayHistory('${vehicleLocation.vehicleNumber}')"
+            style="cursor: pointer; background: linear-gradient(135deg, #f1f5f9 0%, #e2e8f0 100%); padding: 12px; display: flex; align-items: center; gap: 10px; border-bottom: 1px solid #e5e7eb;"
+          >
+            <span id="delay-history-icon-${vehicleLocation.vehicleNumber}" style="font-size: 14px; transition: transform 0.2s;">▶️</span>
+            <div style="flex: 1;">
+              <span style="font-weight: 600; color: #334155; font-size: 14px;">📋 Delay History</span>
+              ${vehicleDelayHistory.length > 0 ? `
+                <span style="background: #3b82f6; color: white; padding: 2px 8px; border-radius: 12px; font-size: 11px; font-weight: 600; margin-left: 8px;">
+                  ${vehicleDelayHistory.length}
+                </span>
+              ` : ''}
+            </div>
+          </div>
+          
+          <div 
+            id="delay-history-content-${vehicleLocation.vehicleNumber}"
+            style="display: none; max-height: 220px; overflow-y: auto; padding: 12px; background: #fafafa;"
+          >
+            ${vehicleDelayHistory.length > 0 ? 
+              vehicleDelayHistory.map(report => {
+                const duration = report.resolved && report.resolvedAt 
+                  ? calculateDuration(report.timestamp, report.resolvedAt)
+                  : null;
+                
+                return `
+                  <div style="margin-bottom: 12px; padding: 12px; background: white; border-radius: 8px; border-left: 4px solid ${report.resolved ? '#10b981' : '#f59e0b'}; box-shadow: 0 1px 3px rgba(0,0,0,0.1);">
+                    <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 6px;">
+                      <div style="flex: 1;">
+                        <div style="font-weight: 600; color: #1f2937; font-size: 14px; margin-bottom: 2px;">
+                          ⚠️ ${report.reason}
+                        </div>
+                      </div>
+                      <div style="margin-left: 12px;">
+                        ${!report.resolved ? `
+                          <button 
+                            onclick="toggleDelayStatus('${report.id}', ${!report.resolved}, '${vehicleLocation.vehicleNumber}')"
+                            style="padding: 4px 10px; border: none; border-radius: 6px; cursor: pointer; font-size: 11px; font-weight: 600; background: linear-gradient(135deg, #10b981 0%, #059669 100%); color: white; box-shadow: 0 1px 2px rgba(16, 185, 129, 0.3);"
+                          >
+                            ✅ Mark Solved
+                          </button>
+                        ` : `
+                          <span style="padding: 4px 10px; border-radius: 6px; font-size: 11px; font-weight: 600; background: linear-gradient(135deg, #d1fae5 0%, #a7f3d0 100%); color: #065f46; border: 1px solid #10b981;">
+                            ✓ Resolved
+                          </span>
+                        `}
+                      </div>
+                    </div>
+                    
+                    <div style="font-size: 12px; color: #6b7280; margin-bottom: 6px;">
+                      <div style="display: flex; align-items: center; gap: 4px; margin-bottom: 2px;">
+                        <span>📅</span>
+                        <span>Reported: ${formatDate(report.timestamp)}</span>
+                      </div>
+                      ${report.resolved && report.resolvedAt ? `
+                        <div style="display: flex; align-items: center; gap: 4px; color: #10b981; margin-bottom: 2px;">
+                          <span>✅</span>
+                          <span>Resolved: ${formatDate(report.resolvedAt)}</span>
+                        </div>
+                        ${duration ? `
+                          <div style="display: flex; align-items: center; gap: 4px; color: #6b7280;">
+                            <span>⏱️</span>
+                            <span>Duration: ${duration}</span>
+                          </div>
+                        ` : ''}
+                      ` : ''}
+                    </div>
+                    
+                    <div>
+                      <span style="font-size: 11px; padding: 3px 8px; border-radius: 12px; font-weight: 600; ${report.resolved ? 'background: linear-gradient(135deg, #d1fae5 0%, #a7f3d0 100%); color: #065f46;' : 'background: linear-gradient(135deg, #fef3c7 0%, #fde68a 100%); color: #92400e;'}">
+                        ${report.resolved ? '✅ RESOLVED' : '⏳ PENDING'}
+                      </span>
+                    </div>
+                  </div>
+                `;
+              }).join('') 
+              : 
+              `<div style="text-align: center; color: #6b7280; font-style: italic; padding: 24px; background: white; border-radius: 8px; border: 2px dashed #e5e7eb;">
+                <div style="font-size: 48px; margin-bottom: 8px;">📋</div>
+                <div>No delay reasons reported yet</div>
+              </div>`
+            }
+          </div>
         </div>
       </div>
     </div>

@@ -11,7 +11,7 @@ import {
   List,
   ListItem,
 } from '@material-tailwind/react';
-import { EXPENSE_TYPES, validateExpenseForm, validateFile } from '../../utils/expenseUtils';
+import { EXPENSE_TYPES, validateExpenseForm, validateFile, getCurrentDateTime, formatDateTimeForForm } from '../../utils/expenseUtils';
 import LoadingSpinner from '../common/LoadingSpinner';
 import ErrorMessage from '../common/ErrorMessage';
 
@@ -27,7 +27,7 @@ const ExpenseForm = ({
     vehicleNumber: initialData?.vehicleNumber || '',
     driverName: initialData?.driverName || '',
     expenseType: initialData?.expenseType || '',
-    expenseDate: initialData?.expenseDate || '',
+    expenseDate: initialData?.expenseDate ? formatDateTimeForForm(initialData.expenseDate) : '',
     originalAmount: initialData?.originalAmount || '',
     remarks: initialData?.remarks || '',
     uploadedFile: null,
@@ -37,6 +37,9 @@ const ExpenseForm = ({
   const [vehicleSearchTerm, setVehicleSearchTerm] = useState('');
   const [showVehicleDropdown, setShowVehicleDropdown] = useState(false);
   const vehicleDropdownRef = useRef(null);
+  const [showDateTimePicker, setShowDateTimePicker] = useState(false);
+  const [tempDateTime, setTempDateTime] = useState('');
+  const dateTimePickerRef = useRef(null);
 
   // Fetch vehicle-driver assignments on component mount
   useEffect(() => {
@@ -107,13 +110,20 @@ const ExpenseForm = ({
         // Reset search term to selected vehicle or empty
         setVehicleSearchTerm(formData.vehicleNumber || '');
       }
+      
+      // Handle clicks outside date/time picker
+      if (dateTimePickerRef.current && !dateTimePickerRef.current.contains(event.target)) {
+        setShowDateTimePicker(false);
+        // Reset temp date/time if not confirmed
+        setTempDateTime(formData.expenseDate || '');
+      }
     };
 
     document.addEventListener('mousedown', handleClickOutside);
     return () => {
       document.removeEventListener('mousedown', handleClickOutside);
     };
-  }, [formData.vehicleNumber]);
+  }, [formData.vehicleNumber, formData.expenseDate]);
 
   const handleInputChange = useCallback((name, value) => {
     setFormData(prev => ({ ...prev, [name]: value }));
@@ -169,6 +179,57 @@ const ExpenseForm = ({
       handleInputChange('vehicleNumber', '');
     }
   }, [formData.vehicleNumber, handleInputChange]);
+
+  // Handle date/time picker functions
+  const handleDateTimeClick = useCallback(() => {
+    setTempDateTime(formData.expenseDate || '');
+    setShowDateTimePicker(true);
+  }, [formData.expenseDate]);
+
+  const handleDateTimeChange = useCallback((e) => {
+    setTempDateTime(e.target.value);
+  }, []);
+
+  const handleDateTimeConfirm = useCallback(() => {
+    handleInputChange('expenseDate', tempDateTime);
+    setShowDateTimePicker(false);
+  }, [tempDateTime, handleInputChange]);
+
+  const handleDateTimeCancel = useCallback(() => {
+    setTempDateTime(formData.expenseDate || '');
+    setShowDateTimePicker(false);
+  }, [formData.expenseDate]);
+
+  // Auto-close date/time picker when user selects both date and time
+  useEffect(() => {
+    if (tempDateTime && tempDateTime.length === 16) { // Full datetime-local format: YYYY-MM-DDTHH:MM
+      const timer = setTimeout(() => {
+        handleDateTimeConfirm();
+      }, 6000); // Auto-close after 1 second of inactivity
+      
+      return () => clearTimeout(timer);
+    }
+  }, [tempDateTime, handleDateTimeConfirm]);
+
+  // Handle keyboard shortcuts for date/time picker
+  useEffect(() => {
+    const handleKeyDown = (event) => {
+      if (showDateTimePicker) {
+        if (event.key === 'Enter' && tempDateTime) {
+          event.preventDefault();
+          handleDateTimeConfirm();
+        } else if (event.key === 'Escape') {
+          event.preventDefault();
+          handleDateTimeCancel();
+        }
+      }
+    };
+
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [showDateTimePicker, tempDateTime, handleDateTimeConfirm, handleDateTimeCancel]);
 
   const handleFileUpload = useCallback((e) => {
     const file = e.target.files[0];
@@ -272,7 +333,37 @@ const ExpenseForm = ({
     
     requiredFields.forEach(field => {
       if (formData[field]) {
-        submitData.append(field, formData[field]);
+        if (field === 'expenseDate') {
+          // Convert datetime-local input to proper timestamp
+          // IMPORTANT: Always treat the input as IST time regardless of browser timezone
+          const inputDateTime = formData[field]; // e.g., "2025-07-09T14:05"
+          
+          // Parse the date components manually to avoid browser timezone issues
+          const [datePart, timePart] = inputDateTime.split('T');
+          const [year, month, day] = datePart.split('-').map(Number);
+          const [hours, minutes] = timePart.split(':').map(Number);
+          
+          // Create a Date object representing IST time
+          // We'll create it as if it's UTC, then add IST offset
+          const istDate = new Date(Date.UTC(year, month - 1, day, hours, minutes));
+          
+          // IST is UTC+5:30, so we subtract 5.5 hours to convert IST to UTC
+          const istOffsetMs = 5.5 * 60 * 60 * 1000; // 5.5 hours in milliseconds
+          const utcDate = new Date(istDate.getTime() - istOffsetMs);
+          const utcISOString = utcDate.toISOString();
+          
+          console.log('DateTime conversion (forced IST to UTC):', {
+            userInput: inputDateTime,
+            parsedComponents: { year, month, day, hours, minutes },
+            istDate: istDate.toISOString(),
+            utcISOString: utcISOString,
+            verification: `When displayed back as IST: ${utcDate.toLocaleString('en-US', { timeZone: 'Asia/Kolkata' })}`
+          });
+          
+          submitData.append(field, utcISOString);
+        } else {
+          submitData.append(field, formData[field]);
+        }
       } else {
         missingRequiredFields.push(field);
       }
@@ -380,6 +471,10 @@ const ExpenseForm = ({
     });
     setErrors({});
     setSubmitError(null);
+    setVehicleSearchTerm('');
+    setShowVehicleDropdown(false);
+    setShowDateTimePicker(false);
+    setTempDateTime('');
   };
 
   return (
@@ -529,16 +624,129 @@ const ExpenseForm = ({
           <Typography variant="small" className="mb-2 font-semibold text-gray-700">
             Expense Date/Time *
           </Typography>
-          <Input
-            type="datetime-local"
-            value={formData.expenseDate}
-            onChange={(e) => handleInputChange('expenseDate', e.target.value)}
-            error={!!errors.expenseDate}
-            max={new Date().toISOString().slice(0, 16)} // Prevent future dates/times
-          />
+          <div className="relative" ref={dateTimePickerRef}>
+            {/* Display Field */}
+            <Input
+              value={formData.expenseDate ? 
+                new Date(formData.expenseDate).toLocaleString('en-US', {
+                  timeZone: 'Asia/Kolkata',
+                  year: 'numeric',
+                  month: 'short',
+                  day: 'numeric',
+                  hour: '2-digit',
+                  minute: '2-digit',
+                  hour12: true
+                }).replace(/,/g, '') : ''
+              }
+              onClick={handleDateTimeClick}
+              label="Select Date & Time"
+              placeholder="Click to select date and time"
+              error={!!errors.expenseDate}
+              readOnly
+              className="cursor-pointer"
+              icon={
+                <svg className="w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                </svg>
+              }
+            />
+            
+            {/* DateTime Picker Modal */}
+            {showDateTimePicker && (
+              <Card className="absolute z-20 mt-1 w-full p-4 shadow-lg border">
+                <div className="space-y-3">
+                  <Typography variant="small" className="font-semibold text-gray-700">
+                    Select Date & Time
+                  </Typography>
+                  
+                  <Input
+                    type="datetime-local"
+                    value={tempDateTime}
+                    onChange={handleDateTimeChange}
+                    max={new Date().toISOString().slice(0, 16)} // Prevent future dates/times
+                    className="w-full"
+                    autoFocus
+                  />
+                  
+                  <div className="flex justify-between items-center mt-3">
+                    <Button
+                      size="sm"
+                      variant="text"
+                      color="blue"
+                      onClick={() => {
+                        const currentDateTime = getCurrentDateTime();
+                        setTempDateTime(currentDateTime);
+                      }}
+                    >
+                      Set to Current Time
+                    </Button>
+                    <div className="flex gap-2">
+                      <Button
+                        size="sm"
+                        variant="outlined"
+                        color="gray"
+                        onClick={handleDateTimeCancel}
+                      >
+                        Cancel
+                      </Button>
+                      <Button
+                        size="sm"
+                        color="blue"
+                        onClick={handleDateTimeConfirm}
+                        disabled={!tempDateTime}
+                      >
+                        Set
+                      </Button>
+                    </div>
+                  </div>
+                </div>
+              </Card>
+            )}
+          </div>
+          
+          {/* Quick Action Buttons */}
+          <div className="flex gap-2 mt-2">
+            <Button
+              size="sm"
+              variant="outlined"
+              color="blue"
+              onClick={() => {
+                const currentDateTime = getCurrentDateTime();
+                handleInputChange('expenseDate', currentDateTime);
+              }}
+            >
+              Set Current Time
+            </Button>
+            {formData.expenseDate && (
+              <Button
+                size="sm"
+                variant="outlined"
+                color="red"
+                onClick={() => handleInputChange('expenseDate', '')}
+              >
+                Clear
+              </Button>
+            )}
+          </div>
+          
           {errors.expenseDate && (
             <Typography variant="small" color="red" className="mt-1">
               {errors.expenseDate}
+            </Typography>
+          )}
+          
+          {formData.expenseDate && (
+            <Typography variant="small" className="mt-1 text-gray-500">
+              Selected: {new Date(formData.expenseDate).toLocaleString('en-US', {
+                timeZone: 'Asia/Kolkata',
+                weekday: 'long',
+                year: 'numeric',
+                month: 'long',
+                day: 'numeric',
+                hour: '2-digit',
+                minute: '2-digit',
+                hour12: true
+              })}
             </Typography>
           )}
         </div>

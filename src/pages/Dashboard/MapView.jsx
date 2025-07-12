@@ -11,8 +11,16 @@ import {
   createHistoryPolyline,
   createStoppageMarkers,
   fitMapToHistory,
-  clearHistoryFromMap
+  clearHistoryFromMap,
+  validateRouteData,
+  analyzeRoute
 } from "../../utils/vehicleHistoryUtils.js";
+import {
+  generateDriverInfoContent,
+  getDriverAddressAsync,
+  formatCoordinates
+} from "../../utils/driverInfoUtils.js";
+import RouteReplayControl from "../../components/RouteReplayControl.jsx";
 
 export default function MapView({ 
   vehicles = [], 
@@ -23,8 +31,11 @@ export default function MapView({
   onVehicleMarkerReady, 
   onDriverMarkerReady,
   historyData = null,
-  onHistoryDisplayed 
+  onHistoryDisplayed,
+  autoStartReplay = false,
+  onReplayStarted
 }) {
+  console.log('MapView component rendered with historyData:', historyData);
   const vehicleLocations = vehicles;
   const driverLocations = drivers;
   const vehicleMarkersRef = useRef(new Map());
@@ -34,6 +45,9 @@ export default function MapView({
   // Vehicle history display state
   const [historyPolyline, setHistoryPolyline] = useState(null);
   const [stoppageMarkers, setStoppageMarkers] = useState([]);
+  // Route replay state
+  const [showReplayControl, setShowReplayControl] = useState(false);
+  const [isReplayActive, setIsReplayActive] = useState(false);
   // Fetch delay reports from database on component mount
   useEffect(() => {
     const loadDelayReports = async () => {
@@ -176,6 +190,14 @@ export default function MapView({
     infoWindow.setContent(updatedContent);
   };
   useEffect(() => {
+    console.log('Main markers useEffect triggered, historyData:', historyData);
+    
+    // Don't recreate markers if history is being displayed
+    if (historyData) {
+      console.log('Skipping marker recreation because history is displayed');
+      return;
+    }
+
     if (!window.google) {
       return;
     }
@@ -280,19 +302,43 @@ export default function MapView({
           },
         });
 
-        const timestamp = new Date(loc.timestamp).toLocaleString();
+        // Generate enhanced driver info content
+        const infoWindowContent = generateDriverInfoContent(driver, vehicles);
 
         const infoWindow = new window.google.maps.InfoWindow({
-          content: `
-            <div>
-              <strong>Driver:</strong> ${driver.driverName}<br>
-              <strong>Mobile:</strong> ${driver.mobile}<br>
-              <strong>Latitude:</strong> ${lat}<br>
-              <strong>Longitude:</strong> ${lng}<br>
-              <strong>Timestamp:</strong> ${timestamp}
-            </div>
-          `,
+          content: infoWindowContent,
         });
+
+        // Get coordinates text for comparison (do this in the outer scope)
+        const coordinatesText = formatCoordinates(driver.lastKnownLocation);
+        
+        // Asynchronously update the address with reverse geocoding
+        const updateAddressAsync = async () => {
+          try {
+            console.log('updateAddressAsync called for driver:', driver.driverName);
+            
+            const realAddress = await getDriverAddressAsync(driver.lastKnownLocation);
+            const addressElement = document.getElementById(`address-text-${driver._id}`);
+            
+            // Check if we got a real address (not coordinates or fallback text)
+            const isRealAddress = realAddress && 
+                                 realAddress !== 'Address not available' && 
+                                 !realAddress.includes('not available') &&
+                                 !realAddress.includes('Location not available') &&
+                                 realAddress !== coordinatesText;
+            
+            if (addressElement && isRealAddress) {
+              // Update with the real address
+              addressElement.textContent = realAddress;
+              console.log('Updated address for driver:', driver.driverName, 'to:', realAddress);
+            }
+          } catch (error) {
+            console.warn('Failed to update address for driver:', driver.driverName, error);
+          }
+        };
+
+        // Update address when info window is opened
+        infoWindow.addListener('domready', updateAddressAsync);
 
         marker.addListener("click", () => {
           map.setZoom(12);
@@ -309,52 +355,132 @@ export default function MapView({
         onDriverMarkerReady(driverMarkersRef.current);
       }
     }
-  }, [vehicleLocations, driverLocations, mapRef, activeTab, showAll, onVehicleMarkerReady, onDriverMarkerReady, delayHistory]);
+  }, [vehicleLocations, driverLocations, mapRef, activeTab, showAll, onVehicleMarkerReady, onDriverMarkerReady, delayHistory, historyData]);
 
   // Handle vehicle history display
   useEffect(() => {
-    if (!window.google || !mapRef?.current || !historyData) {
+    console.log('History useEffect triggered:', { historyData, mapRef: mapRef?.current, googleMaps: window.google });
+    
+    if (!historyData) {
+      console.log('No history data provided');
+      return;
+    }
+    
+    if (!window.google) {
+      console.log('Google Maps not loaded yet, waiting...');
+      // Wait for Google Maps to load
+      const checkGoogleMaps = setInterval(() => {
+        if (window.google) {
+          clearInterval(checkGoogleMaps);
+          console.log('Google Maps loaded, retrying history processing');
+          // Trigger the effect again by updating a dummy state
+          setHistoryPolyline(prev => prev);
+        }
+      }, 100);
+      return () => clearInterval(checkGoogleMaps);
+    }
+    
+    if (!mapRef?.current) {
+      console.log('Map ref not available yet');
       return;
     }
 
-    const map = mapRef.current;
+    // Add a small delay to ensure map is fully initialized
+    const timer = setTimeout(async () => {
+      const map = mapRef.current;
+      console.log('Processing history data after delay:', historyData);
 
-    // Clear existing history display
-    clearHistoryFromMap(historyPolyline, stoppageMarkers);
+      // Validate route data before processing
+      const validation = validateRouteData(historyData);
+      if (!validation.isValid) {
+        console.error('Route data validation failed:', validation.errors);
+        alert(`Route visualization failed: ${validation.errors.join(', ')}`);
+        return;
+      }
 
-    // Create new polyline for route
-    const polyline = createHistoryPolyline(historyData.locations, map);
-    setHistoryPolyline(polyline);
+      if (validation.warnings.length > 0) {
+        console.warn('Route data warnings:', validation.warnings);
+      }
 
-    // Create markers for stoppages
-    const markers = createStoppageMarkers(historyData.stoppages, map);
-    setStoppageMarkers(markers);
+      // Analyze route for insights
+      const routeAnalysis = analyzeRoute(historyData.locations, historyData.stoppages);
+      if (routeAnalysis) {
+        console.log('Route Analysis:', {
+          distance: `${routeAnalysis.totalDistance.toFixed(2)} km`,
+          duration: `${routeAnalysis.totalDuration.toFixed(0)} minutes`,
+          avgSpeed: `${routeAnalysis.averageSpeed.toFixed(1)} km/h`,
+          efficiency: `${routeAnalysis.efficiency.toFixed(1)}%`
+        });
+      }
 
-    // Fit map to show all history data
-    fitMapToHistory(historyData.locations, historyData.stoppages, map);
+      // Clear existing history display
+      clearHistoryFromMap(historyPolyline, stoppageMarkers);
 
-    // Hide live vehicle markers when showing history
-    vehicleMarkersRef.current.forEach(({ marker }) => {
-      marker.setVisible(false);
-    });
+      // Create new professional route using Directions API
+      try {
+        console.log('Creating professional route with Directions API...');
+        const routeData = await createHistoryPolyline(historyData.locations, map);
+        setHistoryPolyline(routeData);
+        console.log('Professional route created successfully');
+      } catch (error) {
+        console.error('Failed to create professional route:', error);
+        // This shouldn't happen as we have fallback logic, but just in case
+        setHistoryPolyline(null);
+      }
 
-    // Notify parent that history is displayed
-    if (onHistoryDisplayed) {
-      onHistoryDisplayed(true);
-    }
+      // Create markers for stoppages
+      const markers = createStoppageMarkers(historyData.stoppages, map);
+      setStoppageMarkers(markers);
+
+      // Hide live vehicle markers when showing history
+      console.log('Hiding live vehicle markers, count:', vehicleMarkersRef.current.size);
+      vehicleMarkersRef.current.forEach(({ marker }, vehicleNumber) => {
+        console.log(`Hiding marker for vehicle: ${vehicleNumber}`);
+        marker.setVisible(false);
+      });
+
+      // Fit map to show all history data
+      fitMapToHistory(historyData.locations, historyData.stoppages, map);
+
+      // Add a temporary visual indicator
+      console.log('Adding map type indicator for history view');
+      map.setMapTypeId('terrain'); // Change map type to indicate history mode
+
+      // Show replay control when history is loaded
+      setShowReplayControl(true);
+
+      // Notify parent that history is displayed
+      if (onHistoryDisplayed) {
+        onHistoryDisplayed(true);
+      }
+
+      console.log('Professional route visualization complete with analysis');
+    }, 150);
 
     return () => {
-      // Cleanup function
-      clearHistoryFromMap(polyline, markers);
-      // Show live markers again
-      vehicleMarkersRef.current.forEach(({ marker }) => {
-        marker.setVisible(true);
-      });
-      if (onHistoryDisplayed) {
-        onHistoryDisplayed(false);
-      }
+      clearTimeout(timer);
     };
   }, [historyData, mapRef]);
+
+  // Route replay handlers
+  const handleReplayStart = () => {
+    setShowReplayControl(true);
+    setIsReplayActive(true);
+  };
+
+  const handleReplayStop = () => {
+    setIsReplayActive(false);
+  };
+
+  const handleReplayClose = () => {
+    setShowReplayControl(false);
+    setIsReplayActive(false);
+  };
+
+  const handleReplayComplete = () => {
+    setIsReplayActive(false);
+    setShowReplayControl(false);
+  };
 
   // Clear history when historyData becomes null
   useEffect(() => {
@@ -362,6 +488,14 @@ export default function MapView({
       clearHistoryFromMap(historyPolyline, stoppageMarkers);
       setHistoryPolyline(null);
       setStoppageMarkers([]);
+      setShowReplayControl(false);
+      setIsReplayActive(false);
+      
+      // Restore map type
+      if (mapRef?.current) {
+        mapRef.current.setMapTypeId('roadmap');
+        console.log('Restored map type to roadmap');
+      }
       
       // Show live markers again
       vehicleMarkersRef.current.forEach(({ marker }) => {
@@ -374,5 +508,23 @@ export default function MapView({
     }
   }, [historyData, historyPolyline, stoppageMarkers, onHistoryDisplayed]);
 
-  return <div id="map-container" style={{ height: "100%", width: "100%" }}></div>;
+  return (
+    <div style={{ position: 'relative', height: '100%', width: '100%' }}>
+      <div id="map-container" style={{ height: "100%", width: "100%" }}></div>
+      
+      {/* Route Replay Control */}
+      {historyData && (
+        <RouteReplayControl
+          historyData={historyData}
+          map={mapRef?.current}
+          onReplayComplete={handleReplayComplete}
+          onReplayStop={handleReplayStop}
+          onClose={handleReplayClose}
+          visible={showReplayControl}
+          autoStartReplay={autoStartReplay}
+          onReplayStarted={onReplayStarted}
+        />
+      )}
+    </div>
+  );
 }

@@ -1,4 +1,3 @@
-// GeofenceEventsReport.jsx
 import React, { useEffect, useState } from 'react';
 import {
   Card,
@@ -81,48 +80,11 @@ const GeofenceEventsReport = ({ tab = "vehicle-no" }) => {
     });
   };
 
-  // Fetch events as soon as possible on mount and when tab or page changes
+  // Consolidated fetch logic
   useEffect(() => {
-    setPage(1);
-    setLoading(true);
-    setError('');
     const fetchEvents = async () => {
-      try {
-        const token = localStorage.getItem("authToken");
-        const apiUrl = "https://api.veyza.in/veyza-api/v0/geofence-events";
-        const res = await fetch(`${apiUrl}?page=1&limit=20`, {
-          headers: {
-            "Content-Type": "application/json",
-            "Authorization": token ? `Bearer ${token}` : ""
-          }
-        });
-        const contentType = res.headers.get("content-type");
-        if (!res.ok) {
-          const text = await res.text();
-          throw new Error(`API error: ${res.status} ${res.statusText} - ${text}`);
-        }
-        if (!contentType || !contentType.includes("application/json")) {
-          const text = await res.text();
-          throw new Error("API did not return JSON. Response: " + text.slice(0, 200));
-        }
-        const data = await res.json();
-        setEvents(data.data || []);
-        setTotalPages(data.pagination?.pages || 1);
-      } catch (err) {
-        setError('Failed to fetch events: ' + (err.message || err));
-        console.error('Fetch error:', err);
-      }
-      setLoading(false);
-    };
-    fetchEvents();
-  }, [tab]);
-
-  // Fetch events when page changes (but not on tab change, since above handles that)
-  useEffect(() => {
-    if (page === 1) return; // Already fetched in tab effect
-    setLoading(true);
-    setError('');
-    const fetchEvents = async () => {
+      setLoading(true);
+      setError('');
       try {
         const token = localStorage.getItem("authToken");
         const apiUrl = "https://api.veyza.in/veyza-api/v0/geofence-events";
@@ -150,8 +112,14 @@ const GeofenceEventsReport = ({ tab = "vehicle-no" }) => {
       }
       setLoading(false);
     };
+
     fetchEvents();
-  }, [page]);
+  }, [tab, page]); // Depend on both tab and page
+
+  // Reset page to 1 when tab changes
+  useEffect(() => {
+    setPage(1);
+  }, [tab]);
 
   return (
     <Card className="w-full shadow-sm">
@@ -178,7 +146,25 @@ const GeofenceEventsReport = ({ tab = "vehicle-no" }) => {
               </tr>
             </thead>
             <tbody>
-              {events.length === 0 ? (
+              {loading ? (
+                <tr>
+                  <td
+                    colSpan={tabColumns[tab].length}
+                    className="px-4 py-4 text-center text-gray-500"
+                  >
+                    Loading events...
+                  </td>
+                </tr>
+              ) : error ? (
+                <tr>
+                  <td
+                    colSpan={tabColumns[tab].length}
+                    className="px-4 py-4 text-center text-red-500"
+                  >
+                    {error}
+                  </td>
+                </tr>
+              ) : events.length === 0 ? (
                 <tr>
                   <td
                     colSpan={tabColumns[tab].length}
@@ -209,7 +195,7 @@ const GeofenceEventsReport = ({ tab = "vehicle-no" }) => {
             size="sm"
             variant="outlined"
             onClick={() => setPage(p => Math.max(1, p - 1))}
-            disabled={page === 1}
+            disabled={page === 1 || loading}
           >
             Prev
           </Button>
@@ -220,7 +206,7 @@ const GeofenceEventsReport = ({ tab = "vehicle-no" }) => {
             size="sm"
             variant="outlined"
             onClick={() => setPage(p => Math.min(totalPages, p + 1))}
-            disabled={page === totalPages}
+            disabled={page === totalPages || loading}
           >
             Next
           </Button>
