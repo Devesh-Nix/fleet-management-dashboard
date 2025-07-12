@@ -20,7 +20,7 @@ import {
   IconButton,
 } from "@material-tailwind/react";
 import { XMarkIcon } from "@heroicons/react/24/outline";
-import { vehicleAPI } from "../services/api";
+import { vehicleAPI, subscriptionPaymentAPI } from "../services/api";
 import { generateReceipt } from "../utils/receiptGenerator";
 
 // Constants
@@ -52,18 +52,23 @@ export default function Subscription() {
   const [accountData, setAccountData] = useState(null);
   const [orderDetails, setOrderDetails] = useState({
     selectedVehicles: [],
-    plan: 'Monthly/Basic',
+    plan: 'Basic',
     pricePerVehicle: 500,
     gstRate: 0.18,
     totalAmount: 0,
     totalWithGst: 0
   });
   const [paymentData, setPaymentData] = useState({
-    paymentMethod: '',
+    paymentMethod: 'UPI',
     transactionId: '',
     notes: '',
     transactionImage: null
   });
+
+  // New state for payment history and subscription data
+  const [paymentHistory, setPaymentHistory] = useState([]);
+  const [vehicleSubscriptions, setVehicleSubscriptions] = useState([]);
+  const [loadingPayments, setLoadingPayments] = useState(false);
 
   // Generate QR code URL for UPI payment
   const upiAmount = orderDetails.totalWithGst ? Number(orderDetails.totalWithGst).toFixed(2) : "";
@@ -77,21 +82,22 @@ export default function Subscription() {
     displayedVehicles.every((v) => selectedVehicles.includes(v._id));
   const isIndeterminate = selectedVehicles.length > 0 && !isAllSelected;
 
+  // Fetch vehicles function (moved outside useEffect for reusability)
+  const fetchVehicles = async () => {
+    try {
+      setLoading(true);
+      const data = await vehicleAPI.getLiveLocation();
+      setVehicles(Array.isArray(data) ? data : data.data || []);
+      setError("");
+    } catch (err) {
+      setError(err.message || "Failed to fetch vehicles");
+    } finally {
+      setLoading(false);
+    }
+  };
+
   // Fetch vehicles on component mount
   useEffect(() => {
-    const fetchVehicles = async () => {
-      try {
-        setLoading(true);
-        const data = await vehicleAPI.getLiveLocation();
-        setVehicles(Array.isArray(data) ? data : data.data || []);
-        setError("");
-      } catch (err) {
-        setError(err.message || "Failed to fetch vehicles");
-      } finally {
-        setLoading(false);
-      }
-    };
-
     fetchVehicles();
   }, []);
 
@@ -117,7 +123,9 @@ export default function Subscription() {
 
         if (response.ok) {
           const account = await response.json();
+          console.log('✅ Account data fetched successfully:', account);
           setAccountData({
+            _id: accountId,
             accountName: account.account_name || "Unknown Company",
             contactEmail: account.primary_contact_email || "N/A",
             contactPhone: account.primary_contact_phone || "N/A",
@@ -126,8 +134,9 @@ export default function Subscription() {
           });
         } else {
           // Fallback to mock data if API fails
-          console.warn("Failed to fetch account data, using fallback");
+          console.warn("Failed to fetch account data, using fallback. Status:", response.status);
           setAccountData({
+            _id: "demo_account_id",
             accountName: "Demo Company Ltd",
             contactEmail: "admin@democompany.com", 
             contactPhone: "+91 9876543210",
@@ -139,6 +148,7 @@ export default function Subscription() {
         console.error("Failed to fetch account data:", err);
         // Fallback to mock data
         setAccountData({
+          _id: "demo_account_id",
           accountName: "Demo Company Ltd",
           contactEmail: "admin@democompany.com", 
           contactPhone: "+91 9876543210",
@@ -150,6 +160,79 @@ export default function Subscription() {
 
     fetchAccountData();
   }, []);
+
+  // Fetch payment history and vehicle subscriptions
+  const fetchPaymentData = async () => {
+    if (!accountData?._id) return;
+    
+    try {
+      setLoadingPayments(true);
+      
+      // Fetch payment history
+      try {
+        const paymentHistoryResponse = await subscriptionPaymentAPI.getPaymentHistory(accountData._id);
+        setPaymentHistory(paymentHistoryResponse.data?.payments || []);
+      } catch (paymentError) {
+        console.warn("Payment history API not available yet:", paymentError.message);
+        setPaymentHistory([]); // Set empty array if API not available
+      }
+      
+      // Fetch vehicle subscriptions
+      try {
+        const subscriptionsResponse = await subscriptionPaymentAPI.getVehicleSubscriptions(accountData._id);
+        setVehicleSubscriptions(subscriptionsResponse.data?.vehicleSubscriptions || []);
+      } catch (subscriptionError) {
+        console.warn("Vehicle subscriptions API not available yet:", subscriptionError.message);
+        setVehicleSubscriptions([]); // Set empty array if API not available
+      }
+      
+    } catch (error) {
+      console.error("Error fetching payment data:", error);
+      // Set empty arrays as fallback
+      setPaymentHistory([]);
+      setVehicleSubscriptions([]);
+    } finally {
+      setLoadingPayments(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchPaymentData();
+  }, [accountData]);
+
+  // Merge vehicles with subscription data for display
+  const getMergedVehicleData = useCallback(() => {
+    if (!vehicles.length) return [];
+    
+    return vehicles.map(vehicle => {
+      // Find subscription data for this vehicle
+      const subscription = vehicleSubscriptions.find(sub => 
+        sub.vehicle_id === vehicle._id || sub.vehicle_number === vehicle.vehicleNumber
+      );
+      
+      if (subscription) {
+        // Vehicle has active subscription
+        return {
+          ...vehicle,
+          ...subscription,
+          hasSubscription: true,
+          subscription_status: subscription.is_active ? 'Active' : 'Expired'
+        };
+      } else {
+        // Vehicle without subscription
+        return {
+          ...vehicle,
+          hasSubscription: false,
+          subscription_status: 'Not Subscribed',
+          plan_type: 'None',
+          subscription_start_date: null,
+          subscription_end_date: null,
+          days_remaining: 0,
+          is_active: false
+        };
+      }
+    });
+  }, [vehicles, vehicleSubscriptions]);
 
   // Event handlers
   const handleSelectAll = useCallback((e) => {
@@ -183,7 +266,7 @@ export default function Subscription() {
 
     setOrderDetails({
       selectedVehicles: selectedVehicleDetails,
-      plan: 'Monthly/Basic',
+      plan: 'Basic',
       pricePerVehicle: 500,
       gstRate: 0.18,
       totalAmount: baseAmount,
@@ -194,52 +277,145 @@ export default function Subscription() {
     setShowOrderModal(true);
   };
 
-  const handleCompletePayment = () => {
+  const handleCompletePayment = async () => {
     // Validate transaction ID
     if (!paymentData.transactionId.trim()) {
       alert('Please enter a transaction ID or reference number');
       return;
     }
+    if (!accountData?._id || selectedVehicles.length === 0) {
+      alert('Please select vehicles and ensure account is loaded.');
+      return;
+    }
 
     try {
-      console.log("Completing payment and generating receipt...");
       setShowOrderModal(false);
       setShowVehicleDropdown(false);
-      
-      // Set payment data for receipt generation
-      const paymentInfo = {
-        paymentMethod: 'UPI/Bank Transfer',
-        transactionId: paymentData.transactionId,
+
+      // Prepare vehicles data for API
+      const vehiclesPayload = selectedVehicles.map((vehicleId) => {
+        const vehicle = vehicles.find((v) => v._id === vehicleId);
+        return {
+          vehicle_id: vehicle._id,
+          vehicle_number: vehicle.vehicleNumber,
+          price_per_vehicle: orderDetails.pricePerVehicle
+        };
+      });
+
+      // Prepare payment payload
+      const paymentPayload = {
+        account_id: accountData._id,
+        vehicles: vehiclesPayload,
+        payment_method: paymentData.paymentMethod || 'UPI',
+        transaction_id: paymentData.transactionId,
         notes: paymentData.notes,
-        transactionImage: paymentData.transactionImage
+        amount: {
+          baseAmount: orderDetails.totalAmount,
+          gstAmount: orderDetails.gstAmount,
+          totalAmount: orderDetails.totalWithGst
+        },
+        subscription_plan: {
+          plan_name: orderDetails.plan,
+          billing_cycle: 'Monthly',
+          duration_months: 1
+        }
+        // Note: created_by will be set automatically by the backend from JWT token
+      };
+
+      console.log('🔥 Attempting payment creation with payload:', paymentPayload);
+
+      try {
+        // Call backend API to create payment
+        const response = await subscriptionPaymentAPI.createPayment(paymentPayload);
+        if (response.success) {
+          setCompletedTransactionId(paymentData.transactionId);
+          setShowSuccessModal(true);
+          setSelectedVehicles([]);
+          resetPaymentData();
+          
+          // Refresh data after successful payment
+          await Promise.all([
+            fetchPaymentData(),
+            fetchVehicles()
+          ]);
+          
+          console.log('✅ Payment created successfully:', response);
+          return;
+        } else {
+          throw new Error(response.message || 'Payment creation failed');
+        }
+      } catch (apiError) {
+        console.warn('❌ Subscription payment API failed:', apiError.message);
+        
+        // Check if it's a 404 (API not deployed)
+        if (apiError.message.includes('404') || apiError.message.includes('Not Found')) {
+          alert(`⚠️ Payment System Notice:\n\nThe subscription payment API endpoints are not yet deployed to production.\n\nTransaction ID: ${paymentData.transactionId}\nAmount: ₹${orderDetails.totalWithGst}\nVehicles: ${vehiclesPayload.length}\n\nPlease notify the development team to deploy the backend updates.`);
+          
+          // Store payment details locally for now
+          const tempPayment = {
+            ...paymentPayload,
+            tempId: Date.now(),
+            status: 'pending_deployment',
+            created_at: new Date().toISOString()
+          };
+          
+          // Store in localStorage for recovery
+          const existingPayments = JSON.parse(localStorage.getItem('pendingPayments') || '[]');
+          existingPayments.push(tempPayment);
+          localStorage.setItem('pendingPayments', JSON.stringify(existingPayments));
+          
+          setCompletedTransactionId(paymentData.transactionId);
+          setShowSuccessModal(true);
+          setSelectedVehicles([]);
+          resetPaymentData();
+          return;
+        } else {
+          throw apiError;
+        }
+      }
+    } catch (error) {
+      console.error('Error creating payment:', error);
+      
+      // Show different message based on error type
+      if (error.message.includes('404') || error.message.includes('Not Found')) {
+        alert('Payment system is currently under maintenance. Please try again later or contact support.');
+      } else {
+        alert('Failed to process payment. Please try again.');
+      }
+      
+      setShowSuccessModal(false);
+    }
+  };
+
+  const handleDownloadInvoice = async (payment) => {
+    try {
+      console.log('Downloading invoice for payment:', payment.payment_id);
+      
+      // Generate invoice using the receipt generator
+      const invoiceData = {
+        invoiceNumber: payment.invoice?.invoice_number || payment.payment_id,
+        invoiceDate: payment.invoice?.invoice_date || payment.payment_date,
+        paymentId: payment.payment_id,
+        transactionId: payment.transaction_id,
+        amount: payment.amount,
+        vehicles: payment.vehicles,
+        subscriptionPlan: payment.subscription_plan,
+        paymentMethod: payment.payment_method,
+        status: payment.status,
+        approvedBy: payment.approved_by,
+        notes: payment.notes
       };
       
-      // Generate and download receipt
-      // const receiptInfo = generateReceipt(orderDetails, accountData, paymentInfo);
-      // console.log("Receipt generated:", receiptInfo);
-      
-      // Store transaction ID for success modal
-      setCompletedTransactionId(paymentData.transactionId);
-      
-      // Reset form data
-      setSelectedVehicles([]);
-      resetPaymentData();
-      
-      // Show success modal with receipt info
-      setShowSuccessModal(true);
-      
-      // Auto-close success modal after 3 seconds
-      setTimeout(() => {
-        setShowSuccessModal(false);
-      }, 3000);
+      // Use the receipt generator to create and download invoice
+      await generateReceipt(invoiceData, accountData, {
+        transactionId: payment.transaction_id,
+        paymentMethod: payment.payment_method,
+        notes: payment.notes
+      });
       
     } catch (error) {
-      console.error("Error generating receipt:", error);
-      // Still show success but without receipt
-      setShowSuccessModal(true);
-      setTimeout(() => {
-        setShowSuccessModal(false);
-      }, 2000);
+      console.error('Error downloading invoice:', error);
+      alert('Failed to download invoice. Please try again.');
     }
   };
 
@@ -391,7 +567,10 @@ export default function Subscription() {
       );
     }
 
-    if (vehicles.length === 0) {
+    // Use merged vehicle data to show all vehicles with their subscription status
+    const displayData = getMergedVehicleData().slice(0, 5);
+
+    if (displayData.length === 0) {
       return (
         <tbody>
           <tr>
@@ -407,49 +586,85 @@ export default function Subscription() {
 
     return (
       <tbody>
-        {displayedVehicles.map((vehicle, index) => {
+        {displayData.map((item, index) => {
+          // All items now have consistent structure from getMergedVehicleData
+          const vehicleNumber = item.vehicleNumber || item.vehicle_number;
+          const vehicleId = item._id || item.vehicle_id;
+          
+          // Calculate days left for subscriptions
+          let daysLeft = "N/A";
+          let statusColor = "text-blue-gray-500";
+          
+          if (item.hasSubscription && item.subscription_end_date) {
+            if (item.days_remaining !== undefined) {
+              daysLeft = item.days_remaining > 0 ? item.days_remaining : "Expired";
+              if (item.days_remaining <= DAYS_LEFT_THRESHOLDS.CRITICAL) {
+                statusColor = "text-red-600";
+              } else if (item.days_remaining <= DAYS_LEFT_THRESHOLDS.WARNING) {
+                statusColor = "text-yellow-600";
+              } else {
+                statusColor = "text-green-600";
+              }
+            }
+          }
+
           return (
             <tr 
-              key={vehicle._id} 
+              key={vehicleId} 
               className={`${index % 2 === 1 ? "bg-blue-gray-50/50" : ""} hover:bg-blue-gray-50 transition-colors`}
             >
               <td className="p-2 text-center border-b border-blue-gray-100">
-                <input
-                  type="checkbox"
-                  checked={selectedVehicles.includes(vehicle._id)}
-                  onChange={() => handleSelectVehicle(vehicle._id)}
-                  aria-label={`Select vehicle ${vehicle.vehicleNumber}`}
-                  className="rounded"
-                />
+                {!item.hasSubscription && (
+                  <input
+                    type="checkbox"
+                    checked={selectedVehicles.includes(vehicleId)}
+                    onChange={() => handleSelectVehicle(vehicleId)}
+                    aria-label={`Select vehicle ${vehicleNumber}`}
+                    className="rounded"
+                  />
+                )}
+                {item.hasSubscription && (
+                  <div className={`w-3 h-3 rounded-full ${item.is_active ? 'bg-green-500' : 'bg-red-500'}`} 
+                       title={item.is_active ? 'Active' : 'Inactive'} />
+                )}
               </td>
               
               <td className="p-2 border-b border-blue-gray-100">
                 <Typography variant="small" className="font-medium text-blue-gray-900">
-                  {vehicle.vehicleNumber || "-"}
+                  {vehicleNumber || "-"}
+                </Typography>
+                <Typography variant="small" className="text-blue-gray-500 text-xs">
+                  {item.make} {item.model}
+                </Typography>
+              </td>
+              
+              <td className="p-2 border-b border-blue-gray-100">
+                <div className="flex items-center space-x-2">
+                  <div className={`w-2 h-2 rounded-full ${
+                    item.hasSubscription && item.is_active ? 'bg-green-500' : 
+                    item.hasSubscription && !item.is_active ? 'bg-red-500' : 'bg-gray-400'
+                  }`} />
+                  <Typography variant="small" className="text-blue-gray-500">
+                    {item.plan_type || "Not Subscribed"}
+                  </Typography>
+                </div>
+              </td>
+              
+              <td className="p-2 border-b border-blue-gray-100">
+                <Typography variant="small" className="text-blue-gray-500">
+                  {item.subscription_start_date ? new Date(item.subscription_start_date).toLocaleDateString() : "N/A"}
                 </Typography>
               </td>
               
               <td className="p-2 border-b border-blue-gray-100">
                 <Typography variant="small" className="text-blue-gray-500">
-                  N/A
-                </Typography>
-              </td>
-              
-              <td className="p-2 border-b border-blue-gray-100">
-                <Typography variant="small" className="text-blue-gray-500">
-                  N/A
-                </Typography>
-              </td>
-              
-              <td className="p-2 border-b border-blue-gray-100">
-                <Typography variant="small" className="text-blue-gray-500">
-                  N/A
+                  {item.subscription_end_date ? new Date(item.subscription_end_date).toLocaleDateString() : "N/A"}
                 </Typography>
               </td>
               
               <td className="p-2 text-center border-b border-blue-gray-100">
-                <Typography variant="small" className="text-blue-gray-500">
-                  N/A
+                <Typography variant="small" className={`font-medium ${statusColor}`}>
+                  {daysLeft}
                 </Typography>
               </td>
             </tr>
@@ -464,6 +679,27 @@ export default function Subscription() {
       <Typography variant="h4" className="mb-6 text-blue-gray-900">
         Finance
       </Typography>
+      
+      {/* System Status Notice */}
+      {paymentHistory.length === 0 && !loadingPayments && (
+        <div className="mb-6 bg-gradient-to-r from-blue-50 to-indigo-50 border border-blue-200 rounded-lg p-4">
+          <div className="flex items-center space-x-3">
+            <div className="flex-shrink-0">
+              <svg className="h-5 w-5 text-blue-400" fill="currentColor" viewBox="0 0 20 20">
+                <path fillRule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clipRule="evenodd" />
+              </svg>
+            </div>
+            <div>
+              <Typography variant="small" className="text-blue-800 font-medium">
+                Payment System Information
+              </Typography>
+              <Typography variant="small" className="text-blue-700 mt-1">
+                You can select vehicles and proceed with subscription orders.
+              </Typography>
+            </div>
+          </div>
+        </div>
+      )}
       
       <Card className="rounded-xl shadow-lg border border-blue-gray-100">
         <CardBody className="p-6">
@@ -563,13 +799,153 @@ export default function Subscription() {
                         </div>
                       </div>
                     ) : (
-                      <div>
-                        <Typography variant="h6" className="text-blue-gray-900">
-                          Payment History
-                        </Typography>
-                        <Typography variant="small" className="mt-2 text-blue-gray-600">
-                          Payment management features coming soon...
-                        </Typography>
+                      <div className="space-y-6">
+                        <div className="flex items-center justify-between">
+                          <Typography variant="h6" className="text-blue-gray-900">
+                            Payment History
+                          </Typography>
+                          <Button
+                            size="sm"
+                            className="bg-blue-500 text-white"
+                            onClick={() => window.location.reload()}
+                          >
+                            Refresh
+                          </Button>
+                        </div>
+                        
+                        {loadingPayments ? (
+                          <div className="text-center py-8">
+                            <Typography variant="small" className="text-blue-gray-600">
+                              Loading payment history...
+                            </Typography>
+                          </div>
+                        ) : paymentHistory.length === 0 ? (
+                          <div className="text-center py-8">
+                            <div className="bg-blue-50 border border-blue-200 rounded-lg p-6">
+                              <svg className="mx-auto h-12 w-12 text-blue-400 mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                              </svg>
+                              <Typography variant="h6" className="text-blue-gray-900 mb-2">
+                                No Payment History Available
+                              </Typography>
+                              <Typography variant="small" className="text-blue-gray-600">
+                                Payment history will appear here once you make your first subscription payment.
+                              </Typography>
+                            </div>
+                          </div>
+                        ) : (
+                          <div className="overflow-x-auto">
+                            <table className="w-full min-w-max table-auto text-left border border-blue-gray-100 rounded-lg">
+                              <thead>
+                                <tr className="bg-blue-gray-50">
+                                  <th className="border-b border-blue-gray-100 bg-blue-gray-50 p-3">
+                                    <Typography variant="small" color="blue-gray" className="font-bold opacity-70">
+                                      Payment ID
+                                    </Typography>
+                                  </th>
+                                  <th className="border-b border-blue-gray-100 bg-blue-gray-50 p-3">
+                                    <Typography variant="small" color="blue-gray" className="font-bold opacity-70">
+                                      Date
+                                    </Typography>
+                                  </th>
+                                  <th className="border-b border-blue-gray-100 bg-blue-gray-50 p-3">
+                                    <Typography variant="small" color="blue-gray" className="font-bold opacity-70">
+                                      Vehicles
+                                    </Typography>
+                                  </th>
+                                  <th className="border-b border-blue-gray-100 bg-blue-gray-50 p-3">
+                                    <Typography variant="small" color="blue-gray" className="font-bold opacity-70">
+                                      Amount
+                                    </Typography>
+                                  </th>
+                                  <th className="border-b border-blue-gray-100 bg-blue-gray-50 p-3">
+                                    <Typography variant="small" color="blue-gray" className="font-bold opacity-70">
+                                      Transaction ID
+                                    </Typography>
+                                  </th>
+                                  <th className="border-b border-blue-gray-100 bg-blue-gray-50 p-3">
+                                    <Typography variant="small" color="blue-gray" className="font-bold opacity-70">
+                                      Status
+                                    </Typography>
+                                  </th>
+                                  <th className="border-b border-blue-gray-100 bg-blue-gray-50 p-3">
+                                    <Typography variant="small" color="blue-gray" className="font-bold opacity-70">
+                                      Method
+                                    </Typography>
+                                  </th>
+                                  <th className="border-b border-blue-gray-100 bg-blue-gray-50 p-3">
+                                    <Typography variant="small" color="blue-gray" className="font-bold opacity-70">
+                                      Actions
+                                    </Typography>
+                                  </th>
+                                </tr>
+                              </thead>
+                              <tbody>
+                                {paymentHistory.map((payment, index) => (
+                                  <tr key={payment._id} className={index % 2 === 0 ? "bg-blue-gray-50/50" : ""}>
+                                    <td className="p-3 border-b border-blue-gray-50">
+                                      <Typography variant="small" color="blue-gray" className="font-normal">
+                                        {payment.payment_id}
+                                      </Typography>
+                                    </td>
+                                    <td className="p-3 border-b border-blue-gray-50">
+                                      <Typography variant="small" color="blue-gray" className="font-normal">
+                                        {new Date(payment.payment_date).toLocaleDateString()}
+                                      </Typography>
+                                    </td>
+                                    <td className="p-3 border-b border-blue-gray-50">
+                                      <Typography variant="small" color="blue-gray" className="font-normal">
+                                        {payment.vehicles.length} vehicle{payment.vehicles.length > 1 ? 's' : ''}
+                                      </Typography>
+                                    </td>
+                                    <td className="p-3 border-b border-blue-gray-50">
+                                      <Typography variant="small" color="blue-gray" className="font-normal">
+                                        ₹{payment.amount.totalAmount.toLocaleString('en-IN')}
+                                      </Typography>
+                                    </td>
+                                    <td className="p-3 border-b border-blue-gray-50">
+                                      <Typography variant="small" color="blue-gray" className="font-normal">
+                                        {payment.transaction_id}
+                                      </Typography>
+                                    </td>
+                                    <td className="p-3 border-b border-blue-gray-50">
+                                      <div className={`inline-flex px-2 py-1 rounded-full text-xs font-medium ${
+                                        payment.status === 'approved' ? 'bg-green-100 text-green-800' :
+                                        payment.status === 'pending' ? 'bg-yellow-100 text-yellow-800' :
+                                        payment.status === 'rejected' ? 'bg-red-100 text-red-800' : 'bg-gray-100 text-gray-800'
+                                      }`}>
+                                        {payment.status.charAt(0).toUpperCase() + payment.status.slice(1)}
+                                      </div>
+                                    </td>
+                                    <td className="p-3 border-b border-blue-gray-50">
+                                      <Typography variant="small" color="blue-gray" className="font-normal">
+                                        {payment.payment_method}
+                                      </Typography>
+                                    </td>
+                                    <td className="p-3 border-b border-blue-gray-50">
+                                      <div className="flex items-center space-x-2">
+                                        {payment.status === 'approved' && payment.invoice && (
+                                          <button
+                                            onClick={() => handleDownloadInvoice(payment)}
+                                            className="text-blue-600 hover:text-blue-800 transition-colors p-1 rounded"
+                                            title="Download Invoice"
+                                          >
+                                            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                                            </svg>
+                                          </button>
+                                        )}
+                                        <Typography variant="small" color="blue-gray" className="font-normal text-xs">
+                                          {payment.status === 'approved' && payment.invoice ? 'Invoice Available' : 'No Invoice'}
+                                        </Typography>
+                                      </div>
+                                    </td>
+                                  </tr>
+                                ))}
+                              </tbody>
+                            </table>
+                          </div>
+                        )}
                       </div>
                     )}
                   </CardBody>
@@ -616,8 +992,9 @@ export default function Subscription() {
         <DialogBody className="p-0 max-h-[70vh] overflow-y-auto">
           <div className="p-6 space-y-6">
             {/* Account Information with Subscription Plan */}
-            {accountData && (
+            {accountData ? (
               <div className="bg-gradient-to-r from-blue-50 to-indigo-50 p-6 rounded-lg border border-blue-200">
+                {console.log('🔍 Account data in modal:', accountData)}
                 <Typography variant="h6" className="text-blue-gray-900 mb-4 flex items-center">
                   <svg className="w-5 h-5 mr-2 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
@@ -628,11 +1005,11 @@ export default function Subscription() {
                   <div className="space-y-3">
                     <div className="flex items-start">
                       <span className="text-sm font-medium text-blue-gray-700 w-20">Company:</span>
-                      <span className="text-sm text-blue-gray-900 font-semibold">{accountData.accountName}</span>
+                      <span className="text-sm text-blue-gray-900 font-semibold">{accountData.accountName || "Loading..."}</span>
                     </div>
                     <div className="flex items-start">
                       <span className="text-sm font-medium text-blue-gray-700 w-20">Email:</span>
-                      <span className="text-sm text-blue-gray-900">{accountData.contactEmail}</span>
+                      <span className="text-sm text-blue-gray-900">{accountData.contactEmail || "Loading..."}</span>
                     </div>
                     <div className="flex items-start">
                       <span className="text-sm font-medium text-blue-gray-700 w-20">Plan:</span>
@@ -642,11 +1019,11 @@ export default function Subscription() {
                   <div className="space-y-3">
                     <div className="flex items-start">
                       <span className="text-sm font-medium text-blue-gray-700 w-20">Phone:</span>
-                      <span className="text-sm text-blue-gray-900">{accountData.contactPhone}</span>
+                      <span className="text-sm text-blue-gray-900">{accountData.contactPhone || "Loading..."}</span>
                     </div>
                     <div className="flex items-start">
                       <span className="text-sm font-medium text-blue-gray-700 w-20">Type:</span>
-                      <span className="text-sm text-blue-gray-900">{accountData.accountType}</span>
+                      <span className="text-sm text-blue-gray-900">{accountData.accountType || "Loading..."}</span>
                     </div>
                     <div className="flex items-start">
                       <span className="text-sm font-medium text-blue-gray-700 w-20">Duration:</span>
@@ -656,9 +1033,21 @@ export default function Subscription() {
                   <div className="md:col-span-2">
                     <div className="flex items-start">
                       <span className="text-sm font-medium text-blue-gray-700 w-20">Address:</span>
-                      <span className="text-sm text-blue-gray-900">{accountData.address}</span>
+                      <span className="text-sm text-blue-gray-900">{accountData.address || "Loading..."}</span>
                     </div>
                   </div>
+                </div>
+              </div>
+            ) : (
+              <div className="bg-gradient-to-r from-blue-50 to-indigo-50 p-6 rounded-lg border border-blue-200">
+                <Typography variant="h6" className="text-blue-gray-900 mb-4 flex items-center">
+                  <svg className="w-5 h-5 mr-2 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
+                  </svg>
+                  Account Details
+                </Typography>
+                <div className="text-center py-4">
+                  <span className="text-sm text-blue-gray-500">Loading account information...</span>
                 </div>
               </div>
             )}

@@ -3,10 +3,14 @@ const API_BASE_URL = 'https://api.veyza.in/veyza-api/v0';
 
 // Generic API request function
 const apiRequest = async (endpoint, options = {}) => {
+  // Get auth token from localStorage
+  const token = localStorage.getItem('authToken');
+  
   const config = {
     method: 'GET',
     headers: {
       'Content-Type': 'application/json',
+      ...(token && { 'Authorization': `Bearer ${token}` }),
       ...options.headers,
     },
     ...options,
@@ -214,4 +218,67 @@ export const attendanceAPI = {
   getDriverAttendance: async (mobile) => {
     return apiRequest(`/driver/${mobile}/attendance`);
   },
+};
+
+// Subscription Payments API
+export const subscriptionPaymentAPI = {
+  // Create a new subscription payment
+  createPayment: async (paymentData) => {
+    return apiRequest('/subscription-payments/create', {
+      method: 'POST',
+      body: JSON.stringify(paymentData)
+    });
+  },
+
+  // Get payment history for an account
+  getPaymentHistory: async (accountId, params = {}) => {
+    const query = new URLSearchParams(params).toString();
+    return apiRequest(`/subscription-payments/history/${accountId}${query ? '?' + query : ''}`);
+  },
+
+  // Get all payments (admin view)
+  getAllPayments: async (params = {}) => {
+    const query = new URLSearchParams(params).toString();
+    return apiRequest(`/subscription-payments/all${query ? '?' + query : ''}`);
+  },
+
+  // Update payment status (approve/reject)
+  updatePaymentStatus: async (paymentId, statusData) => {
+    return apiRequest(`/subscription-payments/status/${paymentId}`, {
+      method: 'PUT',
+      body: JSON.stringify(statusData)
+    });
+  },
+
+  // Get vehicle subscriptions for an account
+  getVehicleSubscriptions: async (accountId) => {
+    return apiRequest(`/subscription-payments/subscriptions/${accountId}`);
+  },
+
+  // Get payment details by ID
+  getPaymentById: async (paymentId) => {
+    return apiRequest(`/subscription-payments/payment/${paymentId}`);
+  },
+
+  // Get payment analytics
+  getPaymentAnalytics: async (params = {}) => {
+    const query = new URLSearchParams(params).toString();
+    return apiRequest(`/subscription-payments/analytics${query ? '?' + query : ''}`);
+  },
+
+  // Upload transaction image
+  uploadTransactionImage: async (paymentId, imageData) => {
+    return apiRequest(`/subscription-payments/upload/${paymentId}`, {
+      method: 'POST',
+      body: JSON.stringify(imageData)
+    });
+  },
+
+  // Update payment with image details
+  updatePaymentImage: async (paymentId, imageDetails) => {
+    return apiRequest(`/subscription-payments/image/${paymentId}`, {
+      method: 'PUT',
+      body: JSON.stringify(imageDetails)
+    });
+  }
 };
