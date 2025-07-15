@@ -8,8 +8,15 @@ import {
     Typography,
     Input,
     Spinner,
+    Dialog,
+    DialogHeader,
+    DialogBody,
+    DialogFooter,
+    CardHeader,
+    IconButton,
 } from "@material-tailwind/react";
 import { GoogleMap, Polygon, DirectionsRenderer, Marker } from "@react-google-maps/api";
+import { InformationCircleIcon, ChevronLeftIcon, ChevronRightIcon } from "@heroicons/react/24/outline";
 
 // ----- CONSTANTS -----
 const CONTAINER_STYLE = {
@@ -213,6 +220,256 @@ const useMapMarkers = () => {
     return markerIcons;
 };
 
+// ----- FUEL INFO MODAL COMPONENT -----
+const FuelInfoModal = ({ open, onClose, vehicleConfig, onConfigChange }) => {
+    const [localConfig, setLocalConfig] = useState({
+        category: vehicleConfig.category || 'Truck',
+        subtype: vehicleConfig.subtype || '',
+        mileage: vehicleConfig.mileage || '',
+        fuelType: vehicleConfig.fuelType || 'Diesel',
+        fuelPrice: vehicleConfig.fuelPrice || '90'
+    });
+
+    useEffect(() => {
+        if (open) {
+            setLocalConfig({
+                category: vehicleConfig.category || 'Truck',
+                subtype: vehicleConfig.subtype || '',
+                mileage: vehicleConfig.mileage || '',
+                fuelType: vehicleConfig.fuelType || 'Diesel',
+                fuelPrice: vehicleConfig.fuelPrice || '90'
+            });
+        }
+    }, [open, vehicleConfig]);
+
+    const handleLocalChange = (field, value) => {
+        setLocalConfig(prev => {
+            if (field === 'category') {
+                const options = VEHICLE_OPTIONS[value] || [];
+                const firstOption = options[0];
+                return {
+                    ...prev,
+                    [field]: value,
+                    subtype: firstOption?.value || '',
+                    mileage: firstOption ? String(firstOption.mileage) : prev.mileage
+                };
+            }
+            if (field === 'subtype') {
+                const selected = VEHICLE_OPTIONS[prev.category]?.find(opt => opt.value === value);
+                return {
+                    ...prev,
+                    [field]: value,
+                    mileage: selected ? String(selected.mileage) : prev.mileage
+                };
+            }
+            if (field === 'fuelType') {
+                return {
+                    ...prev,
+                    [field]: value,
+                    fuelPrice: String(FUEL_PRICES[value])
+                };
+            }
+            return { ...prev, [field]: value };
+        });
+    };
+
+    const handleApply = () => {
+        onConfigChange('category', localConfig.category);
+        onConfigChange('subtype', localConfig.subtype);
+        onConfigChange('mileage', localConfig.mileage);
+        onConfigChange('fuelType', localConfig.fuelType);
+        onConfigChange('fuelPrice', localConfig.fuelPrice);
+        onClose();
+    };
+
+    const currentVehicleOptions = VEHICLE_OPTIONS[localConfig.category] || [];
+
+    return (
+        <Dialog open={open} handler={onClose} size="lg" className="bg-white shadow-2xl">
+            <DialogHeader className="flex items-center gap-3 pb-2 border-b border-gray-200">
+                <div className="flex items-center justify-center w-10 h-10 bg-blue-50 rounded-full">
+                    <InformationCircleIcon className="h-6 w-6 text-blue-600" />
+                </div>
+                <div>
+                    <Typography variant="h5" color="blue-gray" className="font-semibold">
+                        Vehicle & Fuel Configuration
+                    </Typography>
+                    <Typography variant="small" color="gray" className="font-normal">
+                        Customize settings for accurate route calculations
+                    </Typography>
+                </div>
+            </DialogHeader>
+            
+            <DialogBody className="p-6 space-y-6 max-h-[70vh] overflow-y-auto">
+                {/* Vehicle Information Section */}
+                <div className="bg-gradient-to-br from-emerald-50 to-green-50 border border-emerald-200 p-6 rounded-xl shadow-sm">
+                    <div className="flex items-center gap-2 mb-4">
+                        <div className="w-8 h-8 bg-emerald-100 rounded-lg flex items-center justify-center">
+                            <svg className="w-5 h-5 text-emerald-600" fill="currentColor" viewBox="0 0 20 20">
+                                <path d="M8 16.5a1.5 1.5 0 11-3 0 1.5 1.5 0 013 0zM15 16.5a1.5 1.5 0 11-3 0 1.5 1.5 0 013 0z"/>
+                                <path d="M3 4a1 1 0 00-1 1v10a1 1 0 001 1h1.05a2.5 2.5 0 014.9 0H10a1 1 0 001-1V5a1 1 0 00-1-1H3zM14 7a1 1 0 00-1 1v6.05A2.5 2.5 0 0115.95 16H17a1 1 0 001-1V8a1 1 0 00-1-1h-3z"/>
+                            </svg>
+                        </div>
+                        <Typography variant="h6" color="emerald" className="font-semibold">
+                            Vehicle Information
+                        </Typography>
+                    </div>
+                    
+                    <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 mb-4">
+                        <div className="space-y-2">
+                            <Typography variant="small" color="blue-gray" className="font-medium text-gray-700">
+                                Vehicle Category
+                            </Typography>
+                            <Select
+                                value={localConfig.category}
+                                onChange={(value) => handleLocalChange('category', value)}
+                                className="!border-emerald-300 focus:!border-emerald-500"
+                                labelProps={{
+                                    className: "!text-emerald-600"
+                                }}
+                            >
+                                {Object.keys(VEHICLE_OPTIONS).map(cat => (
+                                    <Option key={cat} value={cat} className="flex items-center gap-2">
+                                        <span className="font-medium">{cat}</span>
+                                    </Option>
+                                ))}
+                            </Select>
+                        </div>
+                        <div className="space-y-2">
+                            <Typography variant="small" color="blue-gray" className="font-medium text-gray-700">
+                                Vehicle Type
+                            </Typography>
+                            <Select
+                                value={localConfig.subtype}
+                                onChange={(value) => handleLocalChange('subtype', value)}
+                                className="!border-emerald-300 focus:!border-emerald-500"
+                                disabled={!localConfig.category}
+                                labelProps={{
+                                    className: "!text-emerald-600"
+                                }}
+                            >
+                                {currentVehicleOptions.map(opt => (
+                                    <Option key={opt.value} value={opt.value} className="text-sm">
+                                        {opt.label}
+                                    </Option>
+                                ))}
+                            </Select>
+                        </div>
+                    </div>
+
+                    <div className="space-y-2">
+                        <Typography variant="small" color="blue-gray" className="font-medium text-gray-700">
+                            Mileage (km/L)
+                        </Typography>
+                        <div className="relative">
+                            <Input
+                                type="number"
+                                value={localConfig.mileage}
+                                onChange={(e) => handleLocalChange('mileage', e.target.value)}
+                                placeholder="6.0"
+                                className="!border-emerald-300 focus:!border-emerald-500 pr-16"
+                                min="0"
+                                step="0.1"
+                                labelProps={{
+                                    className: "!text-emerald-600"
+                                }}
+                            />
+                            <div className="absolute right-3 top-1/2 transform -translate-y-1/2">
+                                <Typography variant="small" className="text-emerald-600 font-medium">
+                                    km/L
+                                </Typography>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                {/* Fuel Information Section */}
+                <div className="bg-gradient-to-br from-blue-50 to-indigo-50 border border-blue-200 p-6 rounded-xl shadow-sm">
+                    <div className="flex items-center gap-2 mb-4">
+                        <div className="w-8 h-8 bg-blue-100 rounded-lg flex items-center justify-center">
+                            <svg className="w-5 h-5 text-blue-600" fill="currentColor" viewBox="0 0 20 20">
+                                <path fillRule="evenodd" d="M6 2a2 2 0 00-2 2v12a2 2 0 002 2h8a2 2 0 002-2V4a2 2 0 00-2-2H6zm1 2a1 1 0 000 2h6a1 1 0 100-2H7zm6 7a1 1 0 011 1v3a1 1 0 11-2 0v-3a1 1 0 011-1zm-3 3a1 1 0 100 2h.01a1 1 0 100-2H10zm-4 1a1 1 0 011-1h.01a1 1 0 110 2H7a1 1 0 01-1-1zm1-4a1 1 0 100 2h.01a1 1 0 100-2H7zm2 1a1 1 0 011-1h.01a1 1 0 110 2H10a1 1 0 01-1-1zm4-4a1 1 0 100 2h.01a1 1 0 100-2H13zM9 9a1 1 0 011-1h.01a1 1 0 110 2H10a1 1 0 01-1-1zM7 8a1 1 0 000 2h.01a1 1 0 000-2H7z" clipRule="evenodd"/>
+                            </svg>
+                        </div>
+                        <Typography variant="h6" color="blue" className="font-semibold">
+                            Fuel Information
+                        </Typography>
+                    </div>
+                    
+                    <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                        <div className="space-y-2">
+                            <Typography variant="small" color="blue-gray" className="font-medium text-gray-700">
+                                Fuel Type
+                            </Typography>
+                            <Select
+                                value={localConfig.fuelType}
+                                onChange={(value) => handleLocalChange('fuelType', value)}
+                                className="!border-blue-300 focus:!border-blue-500"
+                                labelProps={{
+                                    className: "!text-blue-600"
+                                }}
+                            >
+                                {Object.keys(FUEL_PRICES).map(fuel => (
+                                    <Option key={fuel} value={fuel} className="flex items-center gap-2">
+                                        <span className="font-medium">{fuel}</span>
+                                        <span className="text-xs text-gray-500">
+                                            ({FUEL_UNITS[fuel]})
+                                        </span>
+                                    </Option>
+                                ))}
+                            </Select>
+                        </div>
+                        <div className="space-y-2">
+                            <Typography variant="small" color="blue-gray" className="font-medium text-gray-700">
+                                Fuel Price
+                            </Typography>
+                            <div className="relative">
+                                <Input
+                                    type="number"
+                                    value={localConfig.fuelPrice}
+                                    onChange={(e) => handleLocalChange('fuelPrice', e.target.value)}
+                                    placeholder="90.00"
+                                    className="!border-blue-300 focus:!border-blue-500 pr-20"
+                                    min="0"
+                                    step="0.01"
+                                    labelProps={{
+                                        className: "!text-blue-600"
+                                    }}
+                                />
+                                <div className="absolute right-3 top-1/2 transform -translate-y-1/2">
+                                    <Typography variant="small" className="text-blue-600 font-medium">
+                                        {FUEL_UNITS[localConfig.fuelType] || "₹/L"}
+                                    </Typography>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                {/* Info Banner */}
+            </DialogBody>
+            
+            <DialogFooter className="flex justify-end gap-3 pt-4 border-t border-gray-200">
+                <Button 
+                    variant="text" 
+                    color="gray" 
+                    onClick={onClose}
+                    className="px-6 py-2 font-medium"
+                >
+                    Cancel
+                </Button>
+                <Button 
+                    color="blue" 
+                    onClick={handleApply}
+                    className="px-6 py-2 font-medium bg-blue-600 hover:bg-blue-700 shadow-lg"
+                >
+                    Apply Configuration
+                </Button>
+            </DialogFooter>
+        </Dialog>
+    );
+};
+
 // ----- MAIN COMPONENT -----
 export default function RouteOptimization() {
     const token = localStorage.getItem("authToken");
@@ -249,6 +506,49 @@ export default function RouteOptimization() {
     // UI state
     const [isCalculating, setIsCalculating] = useState(false);
     const [error, setError] = useState("");
+    const [fuelInfoModalOpen, setFuelInfoModalOpen] = useState(false);
+
+    // Routes table state
+    const [routes, setRoutes] = useState([]);
+    const [isLoadingRoutes, setIsLoadingRoutes] = useState(false);
+    const [routesError, setRoutesError] = useState("");
+    const [currentPage, setCurrentPage] = useState(1);
+    const [routesPerPage] = useState(10);
+
+    // Fetch routes data
+    const fetchRoutes = useCallback(async () => {
+        setIsLoadingRoutes(true);
+        setRoutesError("");
+        try {
+            const response = await fetch("https://api.veyza.in/veyza-api/v0/routes", {
+                method: "GET",
+                headers: {
+                    "Content-Type": "application/json",
+                    "Authorization": token ? `Bearer ${token}` : "",
+                },
+            });
+
+            if (response.ok) {
+                const routesData = await response.json();
+                setRoutes(routesData);
+            } else {
+                const errorText = await response.text();
+                setRoutesError(`Failed to fetch routes: ${errorText}`);
+            }
+        } catch (error) {
+            console.error("Error fetching routes:", error);
+            setRoutesError(`Error fetching routes: ${error.message}`);
+        } finally {
+            setIsLoadingRoutes(false);
+        }
+    }, [token]);
+
+    // Fetch routes on component mount
+    useEffect(() => {
+        if (token) {
+            fetchRoutes();
+        }
+    }, [token, fetchRoutes]);
 
     // Selected geofences (memoized)
     const selectedGeofences = useMemo(() => {
@@ -454,6 +754,8 @@ export default function RouteOptimization() {
                     if (saveResponse.ok) {
                         const savedRoute = await saveResponse.json();
                         console.log("Route optimization saved successfully:", savedRoute);
+                        // Refresh the routes table
+                        fetchRoutes();
                         // Optional: Show success message to user
                         // You could add a toast notification here
                     } else {
@@ -477,86 +779,62 @@ export default function RouteOptimization() {
         [vehicleConfig.category]
     );
 
+    // Pagination logic
+    const indexOfLastRoute = currentPage * routesPerPage;
+    const indexOfFirstRoute = indexOfLastRoute - routesPerPage;
+    const currentRoutes = routes.slice(indexOfFirstRoute, indexOfLastRoute);
+    const totalPages = Math.ceil(routes.length / routesPerPage);
+
+    const handlePageChange = (page) => {
+        setCurrentPage(page);
+    };
+
+    // Format date helper
+    const formatDate = (dateString) => {
+        if (!dateString) return '-';
+        return new Date(dateString).toLocaleDateString('en-IN', {
+            year: 'numeric',
+            month: 'short',
+            day: 'numeric',
+            hour: '2-digit',
+            minute: '2-digit'
+        });
+    };
+
+    // Format distance helper
+    const formatDistanceKm = (distance) => {
+        if (!distance) return '-';
+        return `${distance.toFixed(2)} km`;
+    };
+
+    // Format duration helper
+    const formatDurationMinutes = (duration) => {
+        if (!duration) return '-';
+        const hours = Math.floor(duration / 3600);
+        const minutes = Math.floor((duration % 3600) / 60);
+        return hours > 0 ? `${hours}h ${minutes}m` : `${minutes}m`;
+    };
+
+    // Format fuel cost helper
+    const formatFuelCost = (cost) => {
+        if (!cost) return '-';
+        return `₹${cost.toFixed(2)}`;
+    };
+
     // Display error
     const displayError = error || geofenceError;
 
     return (
-        <div className="p-4 font-inter min-h-screen flex flex-col bg-gray-50">
-            <Typography variant="h4" className="mb-4 text-gray-800">
-                Route Calculator
-            </Typography>
-            
-            <div className="flex flex-col md:flex-row gap-4 flex-grow">
-                {/* Control Panel */}
-                <Card className="w-full md:w-1/3 rounded-lg shadow-lg">
-                    <CardBody className="flex flex-col gap-6 p-6">
-                        {/* Vehicle & Fuel Section */}
-                        <div>
-                            <Typography variant="h6" color="blue-gray" className="mb-4 -mt-2">
-                                Vehicle & Fuel
-                            </Typography>
-                            <div className="flex flex-col gap-4">
-                                <Select
-                                    variant="outlined"
-                                    label="Vehicle Category"
-                                    value={vehicleConfig.category}
-                                    onChange={handleVehicleCategoryChange}
-                                >
-                                    {Object.keys(VEHICLE_OPTIONS).map(cat => (
-                                        <Option key={cat} value={cat}>{cat}</Option>
-                                    ))}
-                                </Select>
-                                
-                                <Select
-                                    variant="outlined"
-                                    label="Vehicle Type"
-                                    value={vehicleConfig.subtype}
-                                    onChange={handleVehicleSubtypeChange}
-                                    disabled={!vehicleConfig.category}
-                                >
-                                    {currentVehicleOptions.map(opt => (
-                                        <Option key={opt.value} value={opt.value} className="flex items-center gap-2">
-                                            <img src={VEHICLE_ICONS[opt.value]} alt="" className="w-6 h-6" />
-                                            {opt.label}
-                                        </Option>
-                                    ))}
-                                </Select>
-                                
-                                <div className="flex flex-col gap-4">
-                                    <Input
-                                        variant="outlined"
-                                        label="Mileage (km/l)"
-                                        type="number"
-                                        value={vehicleConfig.mileage}
-                                        onChange={(e) => handleConfigChange('mileage', e.target.value)}
-                                        min="0"
-                                    />
-                                    
-                                    <Select
-                                        variant="outlined"
-                                        label="Fuel Type"
-                                        value={vehicleConfig.fuelType}
-                                        onChange={handleFuelTypeChange}
-                                    >
-                                        {Object.keys(FUEL_PRICES).map(fuel => (
-                                            <Option key={fuel} value={fuel}>{fuel}</Option>
-                                        ))}
-                                    </Select>
-                                </div>
-                                
-                                <Input
-                                    variant="outlined"
-                                    label={`Fuel Price (${FUEL_PRICES[vehicleConfig.fuelType]}${FUEL_UNITS[vehicleConfig.fuelType]})`}
-                                    type="number"
-                                    value={vehicleConfig.fuelPrice}
-                                    onChange={(e) => handleConfigChange('fuelPrice', e.target.value)}
-                                    min="0"
-                                />
-                            </div>
-                        </div>
-
-                        <hr className="border-blue-gray-50" />
-
+        <div className="p-4 font-inter min-h-screen bg-gray-50">
+            <div className="max-w-7xl mx-auto">
+                <Typography variant="h4" className="mb-6 text-gray-800 font-semibold">
+                    Route Calculator
+                </Typography>
+                
+                <div className="flex flex-col lg:flex-row gap-6 mb-8">
+                    {/* Control Panel */}
+                    <Card className="w-full lg:w-1/3 rounded-xl shadow-lg border-0">
+                        <CardBody className="flex flex-col gap-6 p-6">
                         {/* Route Points Section */}
                         <div>
                             <Typography variant="h6" color="blue-gray" className="mb-4">
@@ -627,6 +905,21 @@ export default function RouteOptimization() {
                                         <Option key={gf._id} value={gf._id}>{gf.name}</Option>
                                     ))}
                                 </Select>
+                                
+                                {/* Optional Fuel Info Button */}
+                                <div className="mt-6">
+                                    <Button
+                                        size="md"
+                                        variant="gradient"
+                                        color="blue"
+                                        className="flex items-center justify-center gap-2 px-4 py-3 shadow-lg hover:shadow-xl transition-all duration-300"
+                                        onClick={() => setFuelInfoModalOpen(true)}
+                                        fullWidth
+                                    >
+                                        <InformationCircleIcon className="h-5 w-5" />
+                                        <span className="font-medium">Configure Vehicle & Fuel</span>
+                                    </Button>
+                                </div>
                             </div>
                         </div>
 
@@ -667,7 +960,7 @@ export default function RouteOptimization() {
                 </Card>
 
                 {/* Map Section */}
-                <div className="w-full md:w-2/3 rounded-lg shadow-lg overflow-hidden relative">
+                <div className="w-full lg:w-2/3 rounded-xl shadow-lg overflow-hidden">
                     <GoogleMap
                         mapContainerStyle={CONTAINER_STYLE}
                         center={DEFAULT_CENTER}
@@ -680,15 +973,7 @@ export default function RouteOptimization() {
                         }}
                     >
                         {/* Map Overlay */}
-                        {!results.directionsResponse && !isCalculating && (
-                            <div className="absolute top-0 left-0 w-full h-full flex items-center justify-center bg-gray-500 bg-opacity-20 pointer-events-none">
-                                <div className="p-4 bg-white rounded-lg shadow-xl">
-                                    <Typography color="blue-gray">
-                                        Select route points and click "Calculate"
-                                    </Typography>
-                                </div>
-                            </div>
-                        )}
+                        
 
                         {/* Geofence Polygons */}
                         {selectedGeofences.source && (
@@ -785,6 +1070,258 @@ export default function RouteOptimization() {
                         )}
                     </GoogleMap>
                 </div>
+            </div>
+
+            {/* Routes Table Section */}
+            <div className="mt-12">
+                <Card className="rounded-xl shadow-lg border-0">
+                    <CardHeader className="bg-gradient-to-r from-blue-50 to-indigo-50 p-6 border-b border-gray-100">
+                        <div className="flex items-center justify-between">
+                            <div>
+                                <Typography variant="h5" color="blue-gray" className="font-semibold mb-1">
+                                    Route Optimization History
+                                </Typography>
+                                <Typography variant="small" color="gray" className="font-normal">
+                                    View and manage your saved route calculations
+                                </Typography>
+                            </div>
+                            <Button
+                                size="sm"
+                                variant="gradient"
+                                color="blue"
+                                onClick={fetchRoutes}
+                                disabled={isLoadingRoutes}
+                                className="flex items-center gap-2 shadow-lg"
+                            >
+                                {isLoadingRoutes ? (
+                                    <Spinner className="h-4 w-4" />
+                                ) : (
+                                    <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                                    </svg>
+                                )}
+                                Refresh
+                            </Button>
+                        </div>
+                    </CardHeader>
+                    <CardBody className="p-0">
+                        {routesError && (
+                            <div className="p-6 text-center text-red-600 bg-red-50 border-b border-red-100 rounded-t-xl">
+                                <div className="flex items-center justify-center gap-2 mb-2">
+                                    <svg className="h-5 w-5" fill="currentColor" viewBox="0 0 20 20">
+                                        <path fillRule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clipRule="evenodd"/>
+                                    </svg>
+                                    <Typography variant="h6" color="red">Error Loading Routes</Typography>
+                                </div>
+                                <Typography variant="small" color="red" className="opacity-80">
+                                    {routesError}
+                                </Typography>
+                            </div>
+                        )}
+                        
+                        {isLoadingRoutes ? (
+                            <div className="flex flex-col items-center justify-center p-12 bg-gray-50">
+                                <Spinner className="h-8 w-8 mb-4" color="blue" />
+                                <Typography className="text-gray-600 font-medium">Loading routes...</Typography>
+                                <Typography variant="small" className="text-gray-500 mt-1">Please wait while we fetch your route data</Typography>
+                            </div>
+                        ) : routes.length === 0 ? (
+                            <div className="text-center p-12 bg-gray-50">
+                                <div className="mb-4">
+                                    <svg className="h-16 w-16 text-gray-300 mx-auto mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-1.447-.894L15 4m0 13V4m-6 3l6-3"/>
+                                    </svg>
+                                </div>
+                                <Typography variant="h6" color="gray" className="mb-2">No Routes Found</Typography>
+                                <Typography variant="small" className="text-gray-500 max-w-md mx-auto">
+                                    Create your first route optimization using the calculator above. Your saved routes will appear here for easy access and management.
+                                </Typography>
+                            </div>
+                        ) : (
+                            <>
+                                {/* Table */}
+                                <div className="overflow-x-auto">
+                                    <table className="w-full border-collapse">
+                                        <thead className="bg-gradient-to-r from-gray-50 to-gray-100 border-b-2 border-gray-200">
+                                            <tr>
+                                                <th className="px-6 py-4 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider">
+                                                    Route Name
+                                                </th>
+                                                <th className="px-6 py-4 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider">
+                                                    Vehicle Details
+                                                </th>
+                                                <th className="px-6 py-4 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider">
+                                                    Source
+                                                </th>
+                                                <th className="px-6 py-4 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider">
+                                                    Destination
+                                                </th>
+                                                <th className="px-6 py-4 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider">
+                                                    Checkpoints
+                                                </th>
+                                                <th className="px-6 py-4 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider">
+                                                    Distance
+                                                </th>
+                                                <th className="px-6 py-4 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider">
+                                                    Duration
+                                                </th>
+                                                <th className="px-6 py-4 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider">
+                                                    Fuel Cost
+                                                </th>
+                                                <th className="px-6 py-4 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider">
+                                                    Created At
+                                                </th>
+                                            </tr>
+                                        </thead>
+                                        <tbody className="bg-white divide-y divide-gray-200">
+                                            {currentRoutes.map((route, index) => (
+                                                <tr key={route._id} className="hover:bg-blue-50 transition-colors duration-200 border-b border-gray-100">
+                                                    <td className="px-6 py-4 whitespace-nowrap">
+                                                        <div className="text-sm font-semibold text-gray-900">{route.name || '-'}</div>
+                                                        <div className="text-xs text-gray-500 mt-1">ID: {route._id.slice(-8)}</div>
+                                                    </td>
+                                                    <td className="px-6 py-4 whitespace-nowrap">
+                                                        <div className="space-y-1">
+                                                            <div className="text-sm font-medium text-gray-900">{route.vehicleCategory || '-'}</div>
+                                                            <div className="text-xs text-gray-600 bg-gray-100 px-2 py-1 rounded-full inline-block">{route.vehicleType || '-'}</div>
+                                                            <div className="text-xs text-blue-700 bg-blue-100 px-2 py-1 rounded-full inline-block ml-1">{route.fuelType || '-'}</div>
+                                                        </div>
+                                                    </td>
+                                                    <td className="px-6 py-4 whitespace-nowrap">
+                                                        <div className="text-sm font-medium text-gray-900">
+                                                            {route.source?.name || '-'}
+                                                        </div>
+                                                    </td>
+                                                    <td className="px-6 py-4 whitespace-nowrap">
+                                                        <div className="text-sm font-medium text-gray-900">
+                                                            {route.destination?.name || '-'}
+                                                        </div>
+                                                    </td>
+                                                    <td className="px-6 py-4">
+                                                        <div className="space-y-1">
+                                                            {route.checkpoint1?.name && (
+                                                                <div className="text-xs bg-emerald-100 text-emerald-800 px-2 py-1 rounded-full inline-block mr-1 mb-1">
+                                                                    C1: {route.checkpoint1.name}
+                                                                </div>
+                                                            )}
+                                                            {route.checkpoint2?.name && (
+                                                                <div className="text-xs bg-orange-100 text-orange-800 px-2 py-1 rounded-full inline-block mr-1 mb-1">
+                                                                    C2: {route.checkpoint2.name}
+                                                                </div>
+                                                            )}
+                                                            {route.checkpoint3?.name && (
+                                                                <div className="text-xs bg-purple-100 text-purple-800 px-2 py-1 rounded-full inline-block mb-1">
+                                                                    C3: {route.checkpoint3.name}
+                                                                </div>
+                                                            )}
+                                                            {!route.checkpoint1?.name && !route.checkpoint2?.name && !route.checkpoint3?.name && (
+                                                                <span className="text-sm text-gray-500 italic">No checkpoints</span>
+                                                            )}
+                                                        </div>
+                                                    </td>
+                                                    <td className="px-6 py-4 whitespace-nowrap">
+                                                        <div className="text-sm font-medium text-gray-900">
+                                                            {formatDistanceKm(route.distance)}
+                                                        </div>
+                                                    </td>
+                                                    <td className="px-6 py-4 whitespace-nowrap">
+                                                        <div className="text-sm font-medium text-gray-900">
+                                                            {formatDurationMinutes(route.duration)}
+                                                        </div>
+                                                    </td>
+                                                    <td className="px-6 py-4 whitespace-nowrap">
+                                                        <div className="text-sm font-semibold text-green-700">
+                                                            {formatFuelCost(route.fuelCost)}
+                                                        </div>
+                                                    </td>
+                                                    <td className="px-6 py-4 whitespace-nowrap">
+                                                        <div className="text-sm text-gray-600">
+                                                            {formatDate(route.createdAt)}
+                                                        </div>
+                                                    </td>
+                                                </tr>
+                                            ))}
+                                        </tbody>
+                                    </table>
+                                </div>
+
+                                {/* Pagination */}
+                                {totalPages > 1 && (
+                                    <div className="flex items-center justify-between px-6 py-4 bg-gradient-to-r from-gray-50 to-gray-100 border-t border-gray-200">
+                                        <div className="flex items-center text-sm text-gray-700">
+                                            <span className="font-medium">
+                                                Showing {indexOfFirstRoute + 1} to {Math.min(indexOfLastRoute, routes.length)} of {routes.length} routes
+                                            </span>
+                                        </div>
+                                        <div className="flex items-center gap-3">
+                                            <Button
+                                                variant="outlined"
+                                                size="sm"
+                                                onClick={() => handlePageChange(currentPage - 1)}
+                                                disabled={currentPage === 1}
+                                                className="flex items-center gap-2 border-gray-300 text-gray-600 hover:bg-gray-100"
+                                            >
+                                                <ChevronLeftIcon className="h-4 w-4" />
+                                                Previous
+                                            </Button>
+                                            
+                                            <div className="flex items-center gap-1">
+                                                {Array.from({ length: Math.min(totalPages, 5) }, (_, i) => {
+                                                    let page;
+                                                    if (totalPages <= 5) {
+                                                        page = i + 1;
+                                                    } else if (currentPage <= 3) {
+                                                        page = i + 1;
+                                                    } else if (currentPage >= totalPages - 2) {
+                                                        page = totalPages - 4 + i;
+                                                    } else {
+                                                        page = currentPage - 2 + i;
+                                                    }
+                                                    
+                                                    return (
+                                                        <Button
+                                                            key={page}
+                                                            variant={currentPage === page ? "filled" : "outlined"}
+                                                            size="sm"
+                                                            onClick={() => handlePageChange(page)}
+                                                            className={`w-10 h-10 ${
+                                                                currentPage === page 
+                                                                    ? "bg-blue-600 text-white border-blue-600" 
+                                                                    : "border-gray-300 text-gray-600 hover:bg-gray-100"
+                                                            }`}
+                                                        >
+                                                            {page}
+                                                        </Button>
+                                                    );
+                                                })}
+                                            </div>
+                                            
+                                            <Button
+                                                variant="outlined"
+                                                size="sm"
+                                                onClick={() => handlePageChange(currentPage + 1)}
+                                                disabled={currentPage === totalPages}
+                                                className="flex items-center gap-2 border-gray-300 text-gray-600 hover:bg-gray-100"
+                                            >
+                                                Next
+                                                <ChevronRightIcon className="h-4 w-4" />
+                                            </Button>
+                                        </div>
+                                    </div>
+                                )}
+                            </>
+                        )}
+                    </CardBody>
+                </Card>
+            </div>
+
+            {/* Fuel Info Modal */}
+            <FuelInfoModal
+                open={fuelInfoModalOpen}
+                onClose={() => setFuelInfoModalOpen(false)}
+                vehicleConfig={vehicleConfig}
+                onConfigChange={handleConfigChange}
+            />
             </div>
         </div>
     );
