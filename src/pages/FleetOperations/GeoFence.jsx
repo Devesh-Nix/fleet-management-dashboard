@@ -24,6 +24,11 @@ const containerStyle = {
   height: "100%",
 };
 
+const serverUrl = import.meta.env.VITE_SERVER_URL;
+const localBaseUrl = import.meta.env.VITE_LOCAL_BASE_URL;
+const token = localStorage.getItem("authToken");
+const accountID = localStorage.getItem("accountId");
+
 const defaultCenter = { lat: 20.5937, lng: 78.9629 };
 
 // Creates a circle polygon for the map
@@ -329,8 +334,12 @@ export default function GeofenceTrackingSystem() {
   useEffect(() => {
     async function fetchVehicles() {
       try {
-        const response = await fetch("https://api.veyza.in/veyza-api/v0/get-live-location", {
-          headers: { "Content-Type": "application/json" },
+        const response = await fetch(`${serverUrl}accounts/${accountID}/fetch-live-locations`, {
+          headers: {
+            "Content-Type": "application/json",
+            "Authorization": `Bearer ${token}`,
+          },
+          credentials: "include",
         });
 
         if (!response.ok) {
