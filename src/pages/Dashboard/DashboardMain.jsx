@@ -34,7 +34,8 @@ export default function DashboardMain() {
   const mapRef = useRef(null);
   const vehicleMarkersRef = useRef(new Map());
   const driverMarkersRef = useRef(new Map());
-  
+
+  const localURL = import.meta.env.SERVER_LOCAL
   // Vehicle history state
   const [historyModalOpen, setHistoryModalOpen] = useState(false);
   const [selectedVehicleForHistory, setSelectedVehicleForHistory] = useState(null);
@@ -44,16 +45,21 @@ export default function DashboardMain() {
   // Fetch vehicle data with driver assignments
   useEffect(() => {
     async function fetchVehicles() {
+      const token = localStorage.getItem("authToken");
+      const accountID = localStorage.getItem("accountId")
       try {
         // First get live location data
-        const liveLocationResponse = await fetch("https://api.veyza.in/veyza-api/v0/get-live-location", {
-          headers: { "Content-Type": "application/json" },
+        const liveLocationResponse = await fetch(`http://localhost:4000/veyza-api/v0/accounts/${accountID}/live-locations`, {
+          headers: {
+            "Content-Type": "application/json",
+            "Authorization": `Bearer ${token}`,
+          },
+          credentials: "include",
         });
         if (!liveLocationResponse.ok) throw new Error("Failed to fetch vehicle data");
         const liveLocationData = await liveLocationResponse.json();
         
         // Get vehicle driver assignments
-        const token = localStorage.getItem("authToken");
         let driverAssignments = {};
           if (token) {
           try {
@@ -110,7 +116,8 @@ export default function DashboardMain() {
         }
         
         // Combine live location data with driver assignments
-        const vehiclesWithDrivers = liveLocationData.slice(0, 5).map(vehicle => ({
+        const vehiclesArray = Array.isArray(liveLocationData.locations) ? liveLocationData.locations : [];
+        const vehiclesWithDrivers = vehiclesArray.slice(0, 5).map(vehicle => ({
           ...vehicle,
           assignedDriver: driverAssignments[vehicle.vehicleNumber] || null
         }));

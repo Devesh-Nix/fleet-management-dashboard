@@ -51,17 +51,19 @@
         if (!response.ok) {
           throw new Error("Invalid credentials");
         }
-
         // Parse JSON response to get token and userId
         const data = await response.json();
-        const { token } = data;
-
+        console.log(data);
+        const { token, user } = data;
         // if (!token) {
         //   throw new Error("No token found in response");
         // }
 
-        // Store token in localStorage for subsequent requests
+        // Store token and accountId in localStorage for subsequent requests
         localStorage.setItem("authToken", token);
+        if (user && user.account_id) {
+          localStorage.setItem("accountId", user.account_id);
+        }
 
         // Navigate to the dashboard
         navigate("/dashboard");
