@@ -35,7 +35,10 @@ export default function DashboardMain() {
   const vehicleMarkersRef = useRef(new Map());
   const driverMarkersRef = useRef(new Map());
 
-  const localURL = import.meta.env.SERVER_LOCAL
+  const serverUrl = import.meta.env.VITE_SERVER_URL;
+  const localBaseUrl = import.meta.env.VITE_LOCAL_BASE_URL;
+  const token = localStorage.getItem("authToken");
+  const accountID = localStorage.getItem("accountId");
   // Vehicle history state
   const [historyModalOpen, setHistoryModalOpen] = useState(false);
   const [selectedVehicleForHistory, setSelectedVehicleForHistory] = useState(null);
@@ -45,11 +48,18 @@ export default function DashboardMain() {
   // Fetch vehicle data with driver assignments
   useEffect(() => {
     async function fetchVehicles() {
-      const token = localStorage.getItem("authToken");
-      const accountID = localStorage.getItem("accountId")
       try {
-        // First get live location data
-        const liveLocationResponse = await fetch(`https://api.veyza.in/veyza-api/v0/accounts/${accountID}/live-locations`, {
+        // 1. First, trigger the fetch-live-locations endpoint to update live locations in the DB
+        await fetch(`${localBaseUrl}accounts/${accountID}/fetch-live-locations`, {
+          headers: {
+            "Content-Type": "application/json",
+            "Authorization": `Bearer ${token}`,
+          },
+          credentials: "include",
+        });
+// comments for push
+        // 2. Now, get the updated live location data
+        const liveLocationResponse = await fetch(`${serverUrl}accounts/${accountID}/live-locations`, {
           headers: {
             "Content-Type": "application/json",
             "Authorization": `Bearer ${token}`,
@@ -61,7 +71,7 @@ export default function DashboardMain() {
         
         // Get vehicle driver assignments
         let driverAssignments = {};
-          if (token) {
+        if (token) {
           try {
             const assignmentsResponse = await fetch("https://api.veyza.in/veyza-api/v0/vehicle-driver-assignments", {
               headers: {
@@ -136,7 +146,13 @@ export default function DashboardMain() {
   useEffect(() => {
     async function fetchDrivers() {
       try {
-        const response = await fetch("https://api.veyza.in/veyza-api/v0/driver/all-locations");
+        const response = await fetch("http://localhost:4000/veyza-api/v0/driver/all-locations",{
+          headers: {
+            "Content-Type": "application/json",
+            "Authorization": `Bearer ${token}`,
+          },
+          credentials: "include",
+        });
         const data = await response.json();
         if (data?.status) {
           setDrivers(data.data);
