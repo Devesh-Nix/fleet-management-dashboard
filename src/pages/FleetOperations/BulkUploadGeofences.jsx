@@ -136,7 +136,7 @@ export default function BulkUploadGeofences() {
     for (const geofence of geofences) {
       try {
         const response = await fetch(
-          `${import.meta.env.VITE_SERVER_URL}/v0/create-geofence`,
+          `${import.meta.env.VITE_SERVER_URL}/create-geofence`,
           {
             method: "POST",
             headers: {
