@@ -49,10 +49,11 @@ export default function Administration() {
           throw new Error("Failed to fetch vehicle data");
         }
         const data = await response.json();
-        setVehicles(data);
+        setVehicles(Array.isArray(data) ? data : []);
         setLoading(false);
       } catch (err) {
         setError(err.message);
+        setVehicles([]);
         setLoading(false);
       }
     }
@@ -60,9 +61,11 @@ export default function Administration() {
   }, []);
 
   // Filter vehicles by searchTerm
-  const filteredVehicles = vehicles.filter((veh) =>
-    veh.vehicleNumber.toLowerCase().includes(searchTerm.toLowerCase())
-  );
+  const filteredVehicles = Array.isArray(vehicles)
+    ? vehicles.filter((veh) =>
+        veh.vehicleNumber && veh.vehicleNumber.toLowerCase().includes(searchTerm.toLowerCase())
+      )
+    : [];
 
   // Example data for vehicle documen
 

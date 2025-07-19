@@ -36,6 +36,10 @@ const DAYS_LEFT_THRESHOLDS = {
 };
 
 export default function Subscription() {
+
+  const token = localStorage.getItem("authToken");
+  const accountID = localStorage.getItem("accountId");
+  const accountData = JSON.parse(localStorage.getItem("accountData"));
   // State management
   const [activeTab, setActiveTab] = useState("manage-subscription");
   const [vehicles, setVehicles] = useState([]);
@@ -49,7 +53,7 @@ export default function Subscription() {
   const [showVehicleDropdown, setShowVehicleDropdown] = useState(false);
   const [showSuccessModal, setShowSuccessModal] = useState(false);
   const [completedTransactionId, setCompletedTransactionId] = useState('');
-  const [accountData, setAccountData] = useState(null);
+  // const [accountData, setAccountData] = useState(null);
   const [orderDetails, setOrderDetails] = useState({
     selectedVehicles: [],
     plan: 'Basic',
@@ -86,7 +90,8 @@ export default function Subscription() {
   const fetchVehicles = async () => {
     try {
       setLoading(true);
-      const data = await vehicleAPI.getLiveLocation();
+      const data = await vehicleAPI.getAllVehicles();
+      console.log(data);
       setVehicles(Array.isArray(data) ? data : data.data || []);
       setError("");
     } catch (err) {
@@ -102,90 +107,92 @@ export default function Subscription() {
   }, []);
 
   // Fetch account data on component mount
-  useEffect(() => {
-    const fetchAccountData = async () => {
-      try {
-        const token = localStorage.getItem("authToken");
-        if (!token) return;
+  // useEffect(() => {
+  //   const fetchAccountData = async () => {
+  //     try {
+  //       const token = localStorage.getItem("authToken");
+  //       if (!token) return;
 
-        // Decode JWT token to get user info
-        const payload = JSON.parse(atob(token.split('.')[1]));
-        const userId = payload.userId;
-        const accountId = payload.accountId;
+  //       // Decode JWT token to get user info
+  //       const payload = JSON.parse(atob(token.split('.')[1]));
+  //       const userId = payload.userId;
+  //       const accountId = payload.accountId;
 
-        // Fetch account details from backend
-        const response = await fetch(`https://api.veyza.in/veyza-api/v0/account/account-details/${accountId}`, {
-          headers: {
-            'Authorization': `Bearer ${token}`,
-            'Content-Type': 'application/json'
-          }
-        });
+  //       // Fetch account details from backend
+  //       const response = await fetch(`https://api.veyza.in/veyza-api/v0/account/account-details/${accountId}`, {
+  //         headers: {
+  //           'Authorization': `Bearer ${token}`,
+  //           'Content-Type': 'application/json'
+  //         }
+  //       });
 
-        if (response.ok) {
-          const account = await response.json();
-          console.log('✅ Account data fetched successfully:', account);
-          setAccountData({
-            _id: accountId,
-            accountName: account.account_name || "Unknown Company",
-            contactEmail: account.primary_contact_email || "N/A",
-            contactPhone: account.primary_contact_phone || "N/A",
-            address: `${account.address || "Address not provided"}`,
-            accountType: account.account_type || "Standard"
-          });
-        } else {
-          // Fallback to mock data if API fails
-          console.warn("Failed to fetch account data, using fallback. Status:", response.status);
-          setAccountData({
-            _id: "demo_account_id",
-            accountName: "Demo Company Ltd",
-            contactEmail: "admin@democompany.com", 
-            contactPhone: "+91 9876543210",
-            address: "123 Business Park, Mumbai, India",
-            accountType: "Standard"
-          });
-        }
-      } catch (err) {
-        console.error("Failed to fetch account data:", err);
-        // Fallback to mock data
-        setAccountData({
-          _id: "demo_account_id",
-          accountName: "Demo Company Ltd",
-          contactEmail: "admin@democompany.com", 
-          contactPhone: "+91 9876543210",
-          address: "123 Business Park, Mumbai, India",
-          accountType: "Standard"
-        });
-      }
-    };
+  //       if (response.ok) {
+  //         const account = await response.json();
+  //         console.log('✅ Account data fetched successfully:', account);
+  //         setAccountData({
+  //           _id: accountId,
+  //           accountName: account.account_name || "Unknown Company",
+  //           contactEmail: account.primary_contact_email || "N/A",
+  //           contactPhone: account.primary_contact_phone || "N/A",
+  //           address: `${account.address || "Address not provided"}`,
+  //           accountType: account.account_type || "Standard"
+  //         });
+  //       } else {
+  //         // Fallback to mock data if API fails
+  //         console.warn("Failed to fetch account data, using fallback. Status:", response.status);
+  //         setAccountData({
+  //           _id: "demo_account_id",
+  //           accountName: "Demo Company Ltd",
+  //           contactEmail: "admin@democompany.com", 
+  //           contactPhone: "+91 9876543210",
+  //           address: "123 Business Park, Mumbai, India",
+  //           accountType: "Standard"
+  //         });
+  //       }
+  //     } catch (err) {
+  //       console.error("Failed to fetch account data:", err);
+  //       // Fallback to mock data
+  //       setAccountData({
+  //         _id: "demo_account_id",
+  //         accountName: "Demo Company Ltd",
+  //         contactEmail: "admin@democompany.com", 
+  //         contactPhone: "+91 9876543210",
+  //         address: "123 Business Park, Mumbai, India",
+  //         accountType: "Standard"
+  //       });
+  //     }
+  //   };
 
-    fetchAccountData();
-  }, []);
+  //   fetchAccountData();
+  // }, []);
 
   // Fetch payment history and vehicle subscriptions
   const fetchPaymentData = async () => {
-    if (!accountData?._id) return;
-    
+    console.log('fetchPaymentData called, accountID:', accountID);
+    if (!accountID) {
+      console.warn('No accountID found, skipping fetchPaymentData');
+      return;
+    }
     try {
-      setLoadingPayments(true);
-      
+      // setLoadingPayments(true);
       // Fetch payment history
       try {
-        const paymentHistoryResponse = await subscriptionPaymentAPI.getPaymentHistory(accountData._id);
+        const paymentHistoryResponse = await subscriptionPaymentAPI.getPaymentHistory(accountID);
+        console.log('paymentHistoryResponse:', paymentHistoryResponse);
         setPaymentHistory(paymentHistoryResponse.data?.payments || []);
       } catch (paymentError) {
         console.warn("Payment history API not available yet:", paymentError.message);
         setPaymentHistory([]); // Set empty array if API not available
       }
-      
       // Fetch vehicle subscriptions
       try {
-        const subscriptionsResponse = await subscriptionPaymentAPI.getVehicleSubscriptions(accountData._id);
+        const subscriptionsResponse = await subscriptionPaymentAPI.getVehicleSubscriptions(accountID);
+        console.log('subscriptionsResponse:', subscriptionsResponse);
         setVehicleSubscriptions(subscriptionsResponse.data?.vehicleSubscriptions || []);
       } catch (subscriptionError) {
         console.warn("Vehicle subscriptions API not available yet:", subscriptionError.message);
         setVehicleSubscriptions([]); // Set empty array if API not available
       }
-      
     } catch (error) {
       console.error("Error fetching payment data:", error);
       // Set empty arrays as fallback
@@ -304,7 +311,7 @@ export default function Subscription() {
 
       // Prepare payment payload
       const paymentPayload = {
-        account_id: accountData._id,
+        account_id: accountID,
         vehicles: vehiclesPayload,
         payment_method: paymentData.paymentMethod || 'UPI',
         transaction_id: paymentData.transactionId,
@@ -321,6 +328,8 @@ export default function Subscription() {
         }
         // Note: created_by will be set automatically by the backend from JWT token
       };
+
+      console.log("payload",paymentPayload);
 
       console.log('🔥 Attempting payment creation with payload:', paymentPayload);
 
@@ -1005,25 +1014,25 @@ export default function Subscription() {
                   <div className="space-y-3">
                     <div className="flex items-start">
                       <span className="text-sm font-medium text-blue-gray-700 w-20">Company:</span>
-                      <span className="text-sm text-blue-gray-900 font-semibold">{accountData.accountName || "Loading..."}</span>
+                      <span className="text-sm text-blue-gray-900 font-semibold">{accountData.account_name || "Loading..."}</span>
                     </div>
                     <div className="flex items-start">
                       <span className="text-sm font-medium text-blue-gray-700 w-20">Email:</span>
-                      <span className="text-sm text-blue-gray-900">{accountData.contactEmail || "Loading..."}</span>
+                      <span className="text-sm text-blue-gray-900">{accountData.primary_contact_email || "Loading..."}</span>
                     </div>
                     <div className="flex items-start">
                       <span className="text-sm font-medium text-blue-gray-700 w-20">Plan:</span>
-                      <span className="text-sm text-blue-gray-900 font-semibold">{orderDetails.plan}</span>
+                      <span className="text-sm text-blue-gray-900 font-semibold">{accountData.subscription_plan || "Loading..."}</span>
                     </div>
                   </div>
                   <div className="space-y-3">
                     <div className="flex items-start">
                       <span className="text-sm font-medium text-blue-gray-700 w-20">Phone:</span>
-                      <span className="text-sm text-blue-gray-900">{accountData.contactPhone || "Loading..."}</span>
+                      <span className="text-sm text-blue-gray-900">{accountData.primary_contact_phone || "Loading..."}</span>
                     </div>
                     <div className="flex items-start">
                       <span className="text-sm font-medium text-blue-gray-700 w-20">Type:</span>
-                      <span className="text-sm text-blue-gray-900">{accountData.accountType || "Loading..."}</span>
+                      <span className="text-sm text-blue-gray-900">{accountData.account_type || "Loading..."}</span>
                     </div>
                     <div className="flex items-start">
                       <span className="text-sm font-medium text-blue-gray-700 w-20">Duration:</span>
@@ -1033,7 +1042,7 @@ export default function Subscription() {
                   <div className="md:col-span-2">
                     <div className="flex items-start">
                       <span className="text-sm font-medium text-blue-gray-700 w-20">Address:</span>
-                      <span className="text-sm text-blue-gray-900">{accountData.address || "Loading..."}</span>
+                      <span className="text-sm text-blue-gray-900">{accountData.address || accountData.industry || "Loading..."}</span>
                     </div>
                   </div>
                 </div>

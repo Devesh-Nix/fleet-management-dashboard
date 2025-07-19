@@ -5,6 +5,7 @@ const API_BASE_URL = 'https://api.veyza.in/veyza-api/v0';
 const apiRequest = async (endpoint, options = {}) => {
   // Get auth token from localStorage
   const token = localStorage.getItem('authToken');
+  // const accountID = localStorage.getItem('accountId');
   
   const config = {
     method: 'GET',
@@ -103,7 +104,12 @@ export const expenseAPI = {
     return apiRequest('/expense/create', {
       method: 'POST',
       body: formData, // FormData object for file upload
-      headers: {}, // Remove Content-Type for FormData to let browser set it
+      headers: {
+        ...(localStorage.getItem('authToken') && {
+          'Authorization': `Bearer ${localStorage.getItem('authToken')}`
+        })
+      }, // Remove Content-Type for FormData to let browser set it
+      credentials: 'include',
     });
   },
 
@@ -120,7 +126,14 @@ export const expenseAPI = {
     const queryString = queryParams.toString();
     const endpoint = `/expense/list${queryString ? `?${queryString}` : ''}`;
     
-    return apiRequest(endpoint);
+    return apiRequest(endpoint, {
+      headers: {
+        ...(localStorage.getItem('authToken') && {
+          'Authorization': `Bearer ${localStorage.getItem('authToken')}`
+        })
+      },
+      credentials: 'include',
+    });
   },
 
   // Get expense statistics
@@ -187,7 +200,12 @@ export const vehicleAPI = {
   },
   
   getAllVehicles: async () => {
-    return apiRequest('/vehicles');
+    const token = localStorage.getItem('authToken');
+    return apiRequest('/vehicles', {
+      headers: {
+        'Authorization': `Bearer ${token}`
+      }
+    });
   },
 };
 
@@ -233,7 +251,7 @@ export const subscriptionPaymentAPI = {
   // Get payment history for an account
   getPaymentHistory: async (accountId, params = {}) => {
     const query = new URLSearchParams(params).toString();
-    return apiRequest(`/subscription-payments/history/${accountId}${query ? '?' + query : ''}`);
+    return apiRequest(`/subscription-payments/history/${accountId}`);
   },
 
   // Get all payments (admin view)
