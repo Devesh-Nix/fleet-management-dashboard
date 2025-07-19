@@ -57,7 +57,7 @@ export default function DashboardMain() {
           },
           credentials: "include",
         });
-
+// comments for push
         // 2. Now, get the updated live location data
         const liveLocationResponse = await fetch(`${serverUrl}accounts/${accountID}/live-locations`, {
           headers: {
