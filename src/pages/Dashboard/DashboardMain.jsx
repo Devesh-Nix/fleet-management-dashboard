@@ -50,7 +50,7 @@ export default function DashboardMain() {
     async function fetchVehicles() {
       try {
         // 1. First, trigger the fetch-live-locations endpoint to update live locations in the DB
-        await fetch(`${localBaseUrl}accounts/${accountID}/fetch-live-locations`, {
+        await fetch(`${localBaseUrl}/accounts/${accountID}/fetch-live-locations`, {
           headers: {
             "Content-Type": "application/json",
             "Authorization": `Bearer ${token}`,
@@ -59,7 +59,7 @@ export default function DashboardMain() {
         });
 // comments for push
         // 2. Now, get the updated live location data
-        const liveLocationResponse = await fetch(`${serverUrl}accounts/${accountID}/live-locations`, {
+        const liveLocationResponse = await fetch(`${serverUrl}/accounts/${accountID}/live-locations`, {
           headers: {
             "Content-Type": "application/json",
             "Authorization": `Bearer ${token}`,
