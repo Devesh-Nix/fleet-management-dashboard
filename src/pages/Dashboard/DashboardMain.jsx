@@ -49,7 +49,7 @@ export default function DashboardMain() {
       const accountID = localStorage.getItem("accountId")
       try {
         // First get live location data
-        const liveLocationResponse = await fetch(`http://localhost:4000/veyza-api/v0/accounts/${accountID}/live-locations`, {
+        const liveLocationResponse = await fetch(`https://api.veyza.in/veyza-api/v0/accounts/${accountID}/live-locations`, {
           headers: {
             "Content-Type": "application/json",
             "Authorization": `Bearer ${token}`,
