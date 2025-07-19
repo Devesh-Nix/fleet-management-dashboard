@@ -29,21 +29,31 @@ export default function Administration() {
   const [error, setError] = useState("");
   const [searchTerm, setSearchTerm] = useState("");
 
+  const serverUrl = import.meta.env.VITE_SERVER_URL;
+  const localBaseUrl = import.meta.env.VITE_LOCAL_BASE_URL;
+  const token = localStorage.getItem("authToken");
+  const accountID = localStorage.getItem("accountId");
+
   // Fetch vehicle data from the live-location API
   useEffect(() => {
     async function fetchVehicles() {
       try {
-        const response = await fetch("https://api.veyza.in/veyza-api/v0/get-live-location", {
-          headers: { "Content-Type": "application/json" },
+        const response = await fetch(`${serverUrl}accounts/${accountID}/fetch-live-locations`, {
+          headers: {
+            "Content-Type": "application/json",
+            "Authorization": `Bearer ${token}`,
+          },
+          credentials: "include",
         });
         if (!response.ok) {
           throw new Error("Failed to fetch vehicle data");
         }
         const data = await response.json();
-        setVehicles(data);
+        setVehicles(Array.isArray(data) ? data : []);
         setLoading(false);
       } catch (err) {
         setError(err.message);
+        setVehicles([]);
         setLoading(false);
       }
     }
@@ -51,9 +61,11 @@ export default function Administration() {
   }, []);
 
   // Filter vehicles by searchTerm
-  const filteredVehicles = vehicles.filter((veh) =>
-    veh.vehicleNumber.toLowerCase().includes(searchTerm.toLowerCase())
-  );
+  const filteredVehicles = Array.isArray(vehicles)
+    ? vehicles.filter((veh) =>
+        veh.vehicleNumber && veh.vehicleNumber.toLowerCase().includes(searchTerm.toLowerCase())
+      )
+    : [];
 
   // Example data for vehicle documen
 

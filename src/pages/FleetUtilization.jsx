@@ -13,6 +13,11 @@ import {
 
 // ---------------- Helper Functions ----------------
 
+const serverUrl = import.meta.env.VITE_SERVER_URL;
+const localBaseUrl = import.meta.env.VITE_LOCAL_BASE_URL;
+const token = localStorage.getItem("authToken");
+const accountID = localStorage.getItem("accountId");
+
 function groupStopsByDuration(stops = []) {
   const bucket1 = stops.filter((s) => (s.totalTime || 0) / 60 < 20).length;
   const bucket2 = stops.filter(
@@ -129,8 +134,12 @@ export default function FleetPerformanceTabs() {
   useEffect(() => {
     const fetchData = async () => {
       try {
-        const res = await fetch("https://api.veyza.in/veyza-api/v0/dailyStatus", {
-          headers: { "Content-Type": "application/json" },
+        const res = await fetch(`https://api.veyza.in/veyza-api/v0/dailyStatus/${accountID}`, {
+          headers: { 
+            "Content-Type": "application/json" ,
+            "Authorization": token ? `Bearer ${token}` : "",
+        },
+        credentials: "include",
         });
         if (!res.ok) throw new Error("Failed to fetch data");
         const json = await res.json();

@@ -174,7 +174,7 @@ export default function AddDriverModal({ open, handleClose, onDriverAdded, curre
       console.log("Sending payload to API:", payload);
       console.log("Using token:", token ? "Token present" : "No token");
 
-      const response = await fetch("https://api.veyza.in/veyza-api/v0/create-driver", {
+      const response = await fetch("http://api.veyza.in/veyza-api/v0/create-driver", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",

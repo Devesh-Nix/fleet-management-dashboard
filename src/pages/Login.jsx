@@ -51,10 +51,10 @@
         if (!response.ok) {
           throw new Error("Invalid credentials");
         }
-        // Parse JSON response to get token and userId
+        // Parse JSON response to get token, user, and account
         const data = await response.json();
         console.log(data);
-        const { token, user } = data;
+        const { token, user, account } = data;
         // if (!token) {
         //   throw new Error("No token found in response");
         // }
@@ -63,6 +63,10 @@
         localStorage.setItem("authToken", token);
         if (user && user.account_id) {
           localStorage.setItem("accountId", user.account_id);
+        }
+        // Store account data as well
+        if (account) {
+          localStorage.setItem("accountData", JSON.stringify(account));
         }
 
         // Navigate to the dashboard
