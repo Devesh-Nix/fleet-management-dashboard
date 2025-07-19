@@ -253,7 +253,7 @@ export const subscriptionPaymentAPI = {
     const query = new URLSearchParams(params).toString();
     return apiRequest(`/subscription-payments/history/${accountId}`);
   },
-
+//comment
   // Get all payments (admin view)
   getAllPayments: async (params = {}) => {
     const query = new URLSearchParams(params).toString();
