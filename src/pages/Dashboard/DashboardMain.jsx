@@ -146,7 +146,7 @@ export default function DashboardMain() {
   useEffect(() => {
     async function fetchDrivers() {
       try {
-        const response = await fetch("http://localhost:4000/veyza-api/v0/driver/all-locations",{
+        const response = await fetch("https://api.veyza.in/veyza-api/v0/driver/all-locations",{
           headers: {
             "Content-Type": "application/json",
             "Authorization": `Bearer ${token}`,
