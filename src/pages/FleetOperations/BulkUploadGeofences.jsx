@@ -255,65 +255,72 @@ export default function BulkUploadGeofences() {
   // Create geofences via API using bulk endpoint
   const createGeofences = async (geofences) => {
     const token = localStorage.getItem("authToken");
-    
-    console.log('Sending geofences to API:', {
-      count: geofences.length,
-      sample: geofences.slice(0, 2)
-    });
+    const chunkSize = 100; // Process 100 at a time
+    let totalSuccessful = 0;
+    let totalFailed = 0;
+    const allResults = [];
 
-    try {
-      const response = await fetch(
-        `${import.meta.env.VITE_SERVER_URL}bulk-create-geofences`,
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${token}`,
-          },
-          credentials: "include",
-          body: JSON.stringify({ geofences }),
-        }
-      );
+    console.log(`Processing ${geofences.length} geofences in chunks of ${chunkSize}`);
 
-      const result = await response.json();
-      console.log('API Response:', result);
+    // Process in chunks
+    for (let i = 0; i < geofences.length; i += chunkSize) {
+      const chunk = geofences.slice(i, i + chunkSize);
+      console.log(`Processing chunk ${Math.floor(i/chunkSize) + 1}/${Math.ceil(geofences.length/chunkSize)}: ${chunk.length} geofences`);
 
-      if (response.ok || response.status === 207) {
-        // Success or partial success
-        const { successful, failed, summary } = result.results;
-        
-        if (summary.failed === 0) {
-          alert(`✅ All ${summary.success} geofences created successfully!`);
-        } else {
-          let message = `Upload completed with some issues:\n\n`;
-          message += `✅ ${summary.success} geofences created successfully\n`;
-          message += `❌ ${summary.failed} geofences failed\n\n`;
-          
-          if (failed.length > 0) {
-            message += `Failed entries:\n`;
-            failed.forEach(failure => {
-              message += `• Row ${failure.row}: "${failure.name}" - ${failure.error}\n`;
-            });
-            
-            // Add troubleshooting tips
-            message += `\nTroubleshooting tips:\n`;
-            message += `• Check for duplicate names\n`;
-            message += `• Ensure latitude is between -90 and 90\n`;
-            message += `• Ensure longitude is between -180 and 180\n`;
-            message += `• Ensure radius is a positive number\n`;
-            message += `• Check that all required fields are filled\n`;
+      try {
+        const response = await fetch(
+          `${import.meta.env.VITE_SERVER_URL}bulk-create-geofences`,
+          {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              Authorization: `Bearer ${token}`,
+            },
+            credentials: "include",
+            body: JSON.stringify({ geofences: chunk }),
           }
-          
-          alert(message);
+        );
+
+        const result = await response.json();
+        
+        if (response.ok || response.status === 207) {
+          totalSuccessful += result.results.summary.success;
+          totalFailed += result.results.summary.failed;
+          allResults.push(...result.results.failed);
+        } else {
+          console.error(`Chunk ${Math.floor(i/chunkSize) + 1} failed:`, result);
+          totalFailed += chunk.length;
         }
-      } else {
-        // Complete failure
-        console.error('API Error Response:', result);
-        throw new Error(result.message || `HTTP ${response.status}: Failed to create geofences`);
+
+        // Small delay between chunks to prevent server overload
+        await new Promise(resolve => setTimeout(resolve, 500));
+
+      } catch (error) {
+        console.error(`Error processing chunk ${Math.floor(i/chunkSize) + 1}:`, error);
+        totalFailed += chunk.length;
       }
-    } catch (error) {
-      console.error('Error in bulk upload:', error);
-      throw error;
+    }
+
+    // Show final results
+    if (totalFailed === 0) {
+      alert(`✅ All ${totalSuccessful} geofences created successfully!`);
+    } else {
+      let message = `Bulk upload completed:\n\n`;
+      message += `✅ ${totalSuccessful} geofences created successfully\n`;
+      message += `❌ ${totalFailed} geofences failed\n\n`;
+      
+      if (allResults.length > 0) {
+        message += `Failed entries:\n`;
+        allResults.slice(0, 10).forEach(failure => {
+          message += `• Row ${failure.row}: "${failure.name}" - ${failure.error}\n`;
+        });
+        
+        if (allResults.length > 10) {
+          message += `... and ${allResults.length - 10} more\n`;
+        }
+      }
+      
+      alert(message);
     }
   };
 
