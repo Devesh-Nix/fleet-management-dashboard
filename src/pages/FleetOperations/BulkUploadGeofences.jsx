@@ -33,17 +33,27 @@ export default function BulkUploadGeofences() {
     try {
       // Read the Excel file
       const fileData = await readExcelFile(selectedFile);
+      console.log('Raw file data:', fileData.slice(0, 3)); // Log first 3 rows
 
       // Extract geofence data from file
       const geofenceData = extractGeofenceData(fileData);
+      console.log('Processed geofence data:', geofenceData.slice(0, 3)); // Log first 3 processed rows
+
+      // Validate data before sending
+      if (geofenceData.length === 0) {
+        throw new Error("No valid geofence data found in file");
+      }
 
       // Create geofences
       await createGeofences(geofenceData);
 
-      alert(`Successfully created ${geofenceData.length} geofences!`);
-
     } catch (error) {
       console.error("Error processing file:", error);
+      console.error("File details:", {
+        name: selectedFile.name,
+        size: selectedFile.size,
+        type: selectedFile.type
+      });
       alert(`Error: ${error.message}`);
     } finally {
       setIsProcessing(false);
@@ -58,14 +68,34 @@ export default function BulkUploadGeofences() {
       reader.onload = (e) => {
         try {
           const data = e.target.result;
-          const workbook = XLSX.read(data, { type: 'binary' });
+          const workbook = XLSX.read(data, { 
+            type: 'binary',
+            cellDates: false,
+            cellNF: false,
+            cellText: false
+          });
+          
           const sheetName = workbook.SheetNames[0];
           const worksheet = workbook.Sheets[sheetName];
-          const jsonData = XLSX.utils.sheet_to_json(worksheet);
+          
+          // Convert to JSON with better handling of different data types
+          const jsonData = XLSX.utils.sheet_to_json(worksheet, {
+            raw: false, // This ensures numbers are treated as strings to avoid precision issues
+            defval: '', // Default value for empty cells
+            blankrows: false // Skip blank rows
+          });
+
+          console.log('Excel read complete:', {
+            sheetName,
+            totalRows: jsonData.length,
+            headers: Object.keys(jsonData[0] || {}),
+            sampleRow: jsonData[0] || null
+          });
 
           resolve(jsonData);
         } catch (error) {
-          reject(new Error("Failed to read Excel file"));
+          console.error('Excel parsing error:', error);
+          reject(new Error("Failed to read Excel file: " + error.message));
         }
       };
 
@@ -90,8 +120,13 @@ export default function BulkUploadGeofences() {
         const header = headers.find(h =>
           h.toLowerCase().includes(name.toLowerCase())
         );
-        if (header && row[header]) {
-          return row[header].toString().trim();
+        if (header && row[header] !== undefined && row[header] !== null) {
+          // Handle different data types from Excel
+          let value = row[header];
+          if (typeof value === 'string') {
+            value = value.trim();
+          }
+          return value === '' ? null : String(value);
         }
       }
       return null;
@@ -99,70 +134,186 @@ export default function BulkUploadGeofences() {
 
     // Process each row into geofence format
     const geofences = fileData.map((row, index) => {
-      const name = getHeaderValue(row, ['name', 'title', 'geofence']);
-      const lat = getHeaderValue(row, ['lat', 'latitude']);
-      const lng = getHeaderValue(row, ['lng', 'lon', 'longitude']);
-      const radius = getHeaderValue(row, ['radius', 'distance']);
-      const unit = getHeaderValue(row, ['unit', 'distance_unit']) || 'm';
+      try {
+        const name = getHeaderValue(row, ['name', 'title', 'geofence', 'geofence_name']);
+        const lat = getHeaderValue(row, ['lat', 'latitude', 'lat_decimal', 'latitude_decimal']);
+        const lng = getHeaderValue(row, ['lng', 'lon', 'longitude', 'long', 'longitude_decimal']);
+        const radius = getHeaderValue(row, ['radius', 'distance', 'radius_meters', 'range']);
+        const unit = getHeaderValue(row, ['unit', 'distance_unit', 'radius_unit']) || 'm';
 
-      // Validate required fields
-      if (!name || !lat || !lng || !radius) {
-        throw new Error(`Missing required data in row ${index + 1}. Need: name, latitude, longitude, radius`);
+        // Skip empty rows
+        if (!name && !lat && !lng && !radius) {
+          return null;
+        }
+
+        // Validate required fields with better error messages
+        if (!name) {
+          throw new Error(`Missing geofence name in row ${index + 1}`);
+        }
+        if (!lat) {
+          throw new Error(`Missing latitude in row ${index + 1}`);
+        }
+        if (!lng) {
+          throw new Error(`Missing longitude in row ${index + 1}`);
+        }
+        if (!radius) {
+          throw new Error(`Missing radius in row ${index + 1}`);
+        }
+
+        // Clean and validate name
+        const cleanName = String(name).trim();
+        if (cleanName === '') {
+          throw new Error(`Empty geofence name in row ${index + 1}`);
+        }
+
+        // Convert and validate numeric values with better error handling
+        let latNum, lngNum, radiusNum;
+        
+        // Handle latitude - be very flexible with input types
+        try {
+          latNum = Number(lat);
+          if (isNaN(latNum)) {
+            throw new Error(`Invalid latitude format`);
+          }
+        } catch (e) {
+          throw new Error(`Invalid latitude in row ${index + 1}. Must be a number, got: "${lat}"`);
+        }
+
+        // Handle longitude - be very flexible with input types  
+        try {
+          lngNum = Number(lng);
+          if (isNaN(lngNum)) {
+            throw new Error(`Invalid longitude format`);
+          }
+        } catch (e) {
+          throw new Error(`Invalid longitude in row ${index + 1}. Must be a number, got: "${lng}"`);
+        }
+
+        // Handle radius - be very flexible with input types
+        try {
+          radiusNum = Number(radius);
+          if (isNaN(radiusNum)) {
+            throw new Error(`Invalid radius format`);
+          }
+        } catch (e) {
+          throw new Error(`Invalid radius in row ${index + 1}. Must be a number, got: "${radius}"`);
+        }
+
+        // Validate latitude
+        if (isNaN(latNum)) {
+          throw new Error(`Invalid latitude in row ${index + 1}. Must be a number, got: "${lat}"`);
+        }
+        if (latNum < -90 || latNum > 90) {
+          throw new Error(`Invalid latitude in row ${index + 1}. Must be between -90 and 90, got: ${latNum}`);
+        }
+
+        // Validate longitude
+        if (isNaN(lngNum)) {
+          throw new Error(`Invalid longitude in row ${index + 1}. Must be a number, got: "${lng}"`);
+        }
+        if (lngNum < -180 || lngNum > 180) {
+          throw new Error(`Invalid longitude in row ${index + 1}. Must be between -180 and 180, got: ${lngNum}`);
+        }
+
+        // Validate radius
+        if (isNaN(radiusNum)) {
+          throw new Error(`Invalid radius in row ${index + 1}. Must be a number, got: "${radius}"`);
+        }
+        if (radiusNum <= 0) {
+          throw new Error(`Invalid radius in row ${index + 1}. Must be greater than 0, got: ${radiusNum}`);
+        }
+
+        // Validate distance unit
+        const validUnits = ['m', 'km', 'mi', 'ft'];
+        const cleanUnit = String(unit).toLowerCase().trim();
+        if (!validUnits.includes(cleanUnit)) {
+          throw new Error(`Invalid distance unit in row ${index + 1}. Must be one of: ${validUnits.join(', ')}, got: "${unit}"`);
+        }
+
+        return {
+          name: cleanName,
+          lat: latNum,
+          long: lngNum,
+          radius: radiusNum,
+          distance_unit: cleanUnit
+        };
+
+      } catch (error) {
+        // Re-throw with row context
+        throw new Error(`Row ${index + 1}: ${error.message}`);
       }
+    }).filter(item => item !== null); // Remove null entries (empty rows)
 
-      // Validate numeric values
-      if (isNaN(Number(lat)) || isNaN(Number(lng)) || isNaN(Number(radius))) {
-        throw new Error(`Invalid numeric values in row ${index + 1}`);
-      }
+    if (geofences.length === 0) {
+      throw new Error("No valid geofence data found in file");
+    }
 
-      return {
-        name: name,
-        lat: lat,
-        long: lng,
-        radius: radius,
-        distance_unit: unit
-      };
-    });
-
+    console.log(`Processed ${geofences.length} geofences from ${fileData.length} rows`);
     return geofences;
   };
 
-  // Create geofences via API
+  // Create geofences via API using bulk endpoint
   const createGeofences = async (geofences) => {
     const token = localStorage.getItem("authToken");
-    let successCount = 0;
-    let failCount = 0;
+    
+    console.log('Sending geofences to API:', {
+      count: geofences.length,
+      sample: geofences.slice(0, 2)
+    });
 
-    for (const geofence of geofences) {
-      try {
-        const response = await fetch(
-          `${import.meta.env.VITE_SERVER_URL}create-geofence`,
-          {
-            method: "POST",
-            headers: {
-              "Content-Type": "application/json",
-              Authorization: `Bearer ${token}`,
-            },
-            credentials: "include",
-            body: JSON.stringify(geofence),
-          }
-        );
-
-        if (response.ok) {
-          successCount++;
-          console.log(`Created geofence: ${geofence.name}`);
-        } else {
-          failCount++;
-          console.error(`Failed to create geofence: ${geofence.name}`);
+    try {
+      const response = await fetch(
+        `${import.meta.env.VITE_SERVER_URL}bulk-create-geofences`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${token}`,
+          },
+          credentials: "include",
+          body: JSON.stringify({ geofences }),
         }
-      } catch (error) {
-        failCount++;
-        console.error(`Error creating geofence ${geofence.name}:`, error);
-      }
-    }
+      );
 
-    if (failCount > 0) {
-      throw new Error(`Created ${successCount} geofences, ${failCount} failed`);
+      const result = await response.json();
+      console.log('API Response:', result);
+
+      if (response.ok || response.status === 207) {
+        // Success or partial success
+        const { successful, failed, summary } = result.results;
+        
+        if (summary.failed === 0) {
+          alert(`✅ All ${summary.success} geofences created successfully!`);
+        } else {
+          let message = `Upload completed with some issues:\n\n`;
+          message += `✅ ${summary.success} geofences created successfully\n`;
+          message += `❌ ${summary.failed} geofences failed\n\n`;
+          
+          if (failed.length > 0) {
+            message += `Failed entries:\n`;
+            failed.forEach(failure => {
+              message += `• Row ${failure.row}: "${failure.name}" - ${failure.error}\n`;
+            });
+            
+            // Add troubleshooting tips
+            message += `\nTroubleshooting tips:\n`;
+            message += `• Check for duplicate names\n`;
+            message += `• Ensure latitude is between -90 and 90\n`;
+            message += `• Ensure longitude is between -180 and 180\n`;
+            message += `• Ensure radius is a positive number\n`;
+            message += `• Check that all required fields are filled\n`;
+          }
+          
+          alert(message);
+        }
+      } else {
+        // Complete failure
+        console.error('API Error Response:', result);
+        throw new Error(result.message || `HTTP ${response.status}: Failed to create geofences`);
+      }
+    } catch (error) {
+      console.error('Error in bulk upload:', error);
+      throw error;
     }
   };
 
