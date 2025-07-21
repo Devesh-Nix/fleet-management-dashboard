@@ -10,7 +10,7 @@ const SMARTTRAIL_AUTH_HEADERS = { // Renamed for clarity to avoid conflict
   'Content-Type': 'application/json',
   'Host': 'smarttrail.telenity.com',
 };
-
+ 
 let cachedSmartTrailBearerToken = null;
 let cachedSmartTrailBearerTokenTimestamp = null;
 
