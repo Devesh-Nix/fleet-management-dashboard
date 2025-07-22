@@ -332,3 +332,18 @@ export const getDurationDifference = (start, end) => {
   if (diffMins > 0) return `${diffMins} min${diffMins > 1 ? 's' : ''}`;
   return 'Just now';
 };
+
+export const formatStatsForDisplay = (stats) => {
+  return {
+    total: stats.total || 0,
+    pending: stats.pending || 0,
+    approved: stats.approved || 0,
+    rejected: stats.rejected || 0,
+    partially_approved: stats.partially_approved || 0,
+    totalOriginalAmount: stats.totalOriginalAmount || 0,
+    totalApprovedAmount: stats.totalApprovedAmount || 0,
+    totalPendingAmount: stats.totalPendingAmount || 0,
+    totalRejectedAmount: stats.totalRejectedAmount || 0,
+    totalSavings: stats.totalSavings || 0,
+  };
+};

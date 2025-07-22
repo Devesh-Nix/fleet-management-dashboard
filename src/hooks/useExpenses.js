@@ -66,6 +66,7 @@ export const useExpenses = (initialFilters = {}) => {
       console.log('useExpenses: Stats response:', response);
       
       if (response.success) {
+        console.log('useExpenses: Setting stats:', response.data);
         setStats(response.data);
       } else {
         console.error('useExpenses: Stats API returned non-success response:', response);
@@ -75,6 +76,11 @@ export const useExpenses = (initialFilters = {}) => {
           approved: 0,
           rejected: 0,
           partially_approved: 0,
+          totalOriginalAmount: 0,
+          totalApprovedAmount: 0,
+          totalPendingAmount: 0,
+          totalRejectedAmount: 0,
+          totalSavings: 0,
         });
       }
     } catch (err) {
@@ -86,6 +92,11 @@ export const useExpenses = (initialFilters = {}) => {
         approved: 0,
         rejected: 0,
         partially_approved: 0,
+        totalOriginalAmount: 0,
+        totalApprovedAmount: 0,
+        totalPendingAmount: 0,
+        totalRejectedAmount: 0,
+        totalSavings: 0,
       });
     }
   }, [filters]);
