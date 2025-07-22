@@ -1,10 +1,36 @@
-import React, { useState, useEffect } from "react";
-import { Card, CardBody, Typography, Button, Input } from "@material-tailwind/react";
+import React, { useState, useEffect, useCallback, useRef } from "react";
+import { Card, CardBody, Typography, Button, Input, Chip, IconButton, Tooltip } from "@material-tailwind/react";
 import CreateTripModal from "./CreateTrip";
 
+// Define API Base URL for consistency
+const API_BASE_URL = "https://api.veyza.in/veyza-api/v0";
+
 export default function Trips() {
+  // === STATE MANAGEMENT ===
+  const [trips, setTrips] = useState({
+    scheduled: [],
+    ongoing: [],
+    completed: []
+  });
+  
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [lastUpdated, setLastUpdated] = useState(null);
+  const [autoRefresh, setAutoRefresh] = useState(true);
+  const [refreshInterval, setRefreshInterval] = useState(30000); // 30 seconds
+  
+  // Modal and UI states
+  const [openModal, setOpenModal] = useState(false);
+  const [selectedTab, setSelectedTab] = useState("scheduled");
+  const [searchTerm, setSearchTerm] = useState("");
+  
+  // Auto-refresh timer ref
+  const intervalRef = useRef(null);
+  
+  // Get auth token
+  const token = localStorage.getItem("authToken");
+
   // === CATEGORIZED COLUMNS ===
-  // Columns are organized with "Scheduling & Status" as the second category.
   const columns = [
     // --- Category: Trip & Party Details ---
     "Vehicle No",         // 0
@@ -44,36 +70,329 @@ export default function Trips() {
     "POD Document"              // 26
   ];
 
-  // === REORGANIZED DATA ===
-  // Data arrays have been reordered to match the new column structure.
-  const scheduledData = [
-    // Trip Details | Scheduling & Status | Load Details | Financials | Documents
-    ["GJ16Z5115", "Swift Logistics", "Rajesh Kumar", "+91 98765 43210", "Mumbai", "Pune", "148 km", "Apr 25, 2025 10:00 AM", "-", "-", "Apr 25, 2025 12:30 PM", "-", "-", "2h 30m", "-", "-", "Full Load", "15.5", "500", "50000", "10000", "-", "-", "Pending", "-", "Pending", "-"],
-    ["MH12CD7890", "Express Transport", "Amit Sharma", "+91 87654 32109", "Delhi", "Jaipur", "280 km", "Apr 25, 2025 02:00 PM", "-", "-", "Apr 25, 2025 04:00 PM", "-", "-", "4h 30m", "-", "-", "Partial Load", "8.2", "300", "75000", "15000", "-", "-", "Pending", "-", "Pending", "-"],
-    ["KA05AB1234", "Rapid Movers", "Suresh Reddy", "+91 76543 21098", "Bangalore", "Chennai", "346 km", "Apr 25, 2025 05:30 PM", "-", "-", "Apr 25, 2025 08:00 PM", "-", "-", "5h 45m", "-", "-", "Full Load", "20.0", "750", "90000", "20000", "-", "-", "Pending", "-", "Pending", "-"]
-  ];
+  // === API FUNCTIONS ===
 
-  const ongoingData = [
-    ["MH12AB3456", "Highway Express", "Vikram Singh", "+91 65432 10987", "Ahmedabad", "Udaipur", "265 km", "Apr 25, 2025 11:00 AM", "Apr 25, 2025 11:00 AM", "On Time", "Apr 25, 2025 03:30 PM", "-", "-", "4h 30m", "1h 45m (Elapsed)", "-", "Full Load", "12.8", "400", "60000", "12000", "-", "-", "Uploaded", "-", "Pending", "-"],
-    ["KA09EF1234", "City Connect", "Pradeep Nair", "+91 54321 09876", "Hyderabad", "Vijayawada", "275 km", "Apr 25, 2025 09:30 AM", "Apr 25, 2025 09:45 AM", "15 min Delay", "Apr 25, 2025 02:15 PM", "-", "-", "4h 30m", "3h 20m (Elapsed)", "Traffic Jam", "Partial Load", "9.5", "250", "65000", "13000", "-", "-", "Uploaded", "-", "Pending", "-"],
-    ["TN08GH5678", "South Express", "Ravi Patel", "+91 43210 98765", "Coimbatore", "Madurai", "214 km", "Apr 25, 2025 01:00 PM", "Apr 25, 2025 01:00 PM", "On Time", "Apr 25, 2025 05:45 PM", "-", "-", "3h 45m", "2h 15m (Elapsed)", "-", "Full Load", "11.2", "350", "45000", "8000", "-", "-", "Uploaded", "-", "Pending", "-"]
-  ];
+  // Helper function to generate mock driver contact
+  const generateDriverContact = () => {
+    const prefixes = ["+91 98765", "+91 87654", "+91 76543", "+91 65432", "+91 54321"];
+    const randomPrefix = prefixes[Math.floor(Math.random() * prefixes.length)];
+    const randomSuffix = Math.floor(10000 + Math.random() * 90000);
+    return `${randomPrefix} ${randomSuffix}`;
+  };
 
-  const delayData = [
-    ["TN07GH5678", "Reliable Transport", "Karthik Murugan", "+91 32109 87654", "Chennai", "Trichy", "322 km", "Apr 25, 2025 09:00 AM", "Apr 25, 2025 10:30 AM", "1h 30m Delay", "Apr 25, 2025 01:00 PM", "-", "-", "5h 30m", "2h 45m (Elapsed)", "Vehicle Breakdown", "Full Load", "16.5", "600", "70000", "14000", "-", "-", "Uploaded", "-", "Pending", "-"],
-    ["AP16MN7890", "Safe Journey", "Gopal Krishna", "+91 21098 76543", "Vishakhapatnam", "Vijayawada", "350 km", "Apr 25, 2025 06:00 AM", "Apr 25, 2025 08:00 AM", "2h Delay", "Apr 25, 2025 11:30 AM", "-", "-", "5h 30m", "5h 15m (Elapsed)", "Driver Late", "Partial Load", "10.2", "280", "55000", "11000", "-", "-", "Uploaded", "-", "Pending", "-"]
-  ];
+  // Format trip data for display in table
+  const formatTripForDisplay = (trip) => {
+    const formatDateTime = (dateString) => {
+      if (!dateString) return "-";
+      const date = new Date(dateString);
+      return date.toLocaleString('en-IN', { 
+        day: '2-digit', 
+        month: 'short', 
+        year: 'numeric',
+        hour: '2-digit', 
+        minute: '2-digit',
+        hour12: true 
+      });
+    };
 
-  const successfulData = [
-    ["AP12IJ9012", "Premium Logistics", "Mohan Das", "+91 10987 65432", "Guntur", "Hyderabad", "268 km", "Apr 24, 2025 03:00 PM", "Apr 24, 2025 03:00 PM", "On Time", "Apr 24, 2025 08:00 PM", "Apr 24, 2025 08:15 PM", "15 min Delay", "5h", "5h 15m", "Traffic", "Full Load", "18.0", "650", "80000", "16000", "-", "-", "Uploaded", "-", "Received", "-"],
-    ["RJ14KL3456", "Desert Express", "Deepak Agarwal", "+91 09876 54321", "Jodhpur", "Jaisalmer", "285 km", "Apr 24, 2025 05:00 PM", "Apr 24, 2025 04:45 PM", "15 min Early", "Apr 24, 2025 10:30 PM", "Apr 24, 2025 10:00 PM", "30 min Early", "5h 30m", "5h 15m", "-", "Partial Load", "12.5", "420", "62000", "12500", "-", "-", "Uploaded", "-", "Received", "-"],
-    ["UP32PQ1234", "North Star Transport", "Ramesh Gupta", "+91 98765 01234", "Lucknow", "Kanpur", "78 km", "Apr 24, 2025 10:00 AM", "Apr 24, 2025 10:00 AM", "On Time", "Apr 24, 2025 12:00 PM", "Apr 24, 2025 12:05 PM", "5 min Delay", "2h", "2h 5m", "Minor Traffic", "Full Load", "6.8", "180", "25000", "5000", "-", "-", "Uploaded", "-", "Received", "-"]
-  ];
+    const formatDuration = (minutes) => {
+      if (!minutes) return "-";
+      const hours = Math.floor(minutes / 60);
+      const mins = minutes % 60;
+      return `${hours}h ${mins}m`;
+    };
 
-  const cancelledData = [
-    ["HR16MN7890", "Quick Move", "Harish Yadav", "+91 87654 01234", "Gurgaon", "Chandigarh", "268 km", "Apr 25, 2025 11:00 AM", "-", "-", "Apr 25, 2025 01:00 PM", "-", "-", "4h", "-", "Customer Request", "Full Load", "14.0", "500", "58000", "12000", "-", "-", "Not Required", "-", "Not Required", "-"],
-    ["PB03ST5678", "Punjab Roadways", "Jasbir Singh", "+91 76543 01234", "Amritsar", "Ludhiana", "145 km", "Apr 25, 2025 03:30 PM", "-", "-", "Apr 25, 2025 06:00 PM", "-", "-", "2h 30m", "-", "Weather Conditions", "Partial Load", "8.5", "220", "32000", "6500", "-", "-", "Not Required", "-", "Not Required", "-"]
-  ];
+    const calculateStatus = (scheduled, actual) => {
+      if (!actual || !scheduled) return "-";
+      const scheduledTime = new Date(scheduled);
+      const actualTime = new Date(actual);
+      const diffMinutes = (actualTime - scheduledTime) / (1000 * 60);
+      
+      if (diffMinutes > 15) {
+        return `${Math.floor(diffMinutes / 60)}h ${Math.floor(diffMinutes % 60)}m Delay`;
+      } else if (diffMinutes < -15) {
+        return `${Math.floor(Math.abs(diffMinutes) / 60)}h ${Math.floor(Math.abs(diffMinutes) % 60)}m Early`;
+      } else {
+        return "On Time";
+      }
+    };
+
+    // Extract route information - Use direct references with fallback to route
+    const source = trip.source?.name || trip.route?.source?.name || "Unknown";
+    const destination = trip.destination?.name || trip.route?.destination?.name || "Unknown";
+    
+    // Calculate invoice value
+    const freight = trip.freight_amount || 0;
+    const advance = trip.advance_amount || 0;
+    const penalty = 0; // This would come from penalty calculations
+    const invoiceValue = freight - advance - penalty;
+
+    return [
+      // Trip & Party Details
+      trip.vehicle?.number || "N/A",
+      trip.vendor?.name || "N/A", 
+      trip.driver?.name || "N/A",
+      generateDriverContact(), // Mock function for driver contact
+      source,
+      destination,
+      `${trip.expected_distance || 0} km`,
+
+      // Scheduling & Status  
+      formatDateTime(trip.departure_datetime),
+      formatDateTime(trip.actualStartTime),
+      calculateStatus(trip.departure_datetime, trip.actualStartTime),
+      formatDateTime(new Date(new Date(trip.departure_datetime).getTime() + (trip.estimatedTripDuration * 60000))),
+      formatDateTime(trip.actualEndTime),
+      calculateStatus(
+        new Date(new Date(trip.departure_datetime).getTime() + (trip.estimatedTripDuration * 60000)), 
+        trip.actualEndTime
+      ),
+      formatDuration(trip.estimatedTripDuration),
+      formatDuration(trip.tripDuration),
+      trip.delayReason || "-",
+
+      // Load Details
+      trip.load_type || "N/A",
+      trip.load_in_tons?.toString() || "0",
+      trip.quantity?.toString() || "0",
+
+      // Financials
+      freight.toFixed(2),
+      advance.toFixed(2),
+      penalty.toFixed(2),
+      invoiceValue.toFixed(2),
+
+      // Documents & Verification
+      "Pending", // Trip Start Doc - would come from documents array
+      "-", // Invoice/E-way Bill
+      trip.status === "Completed" ? "Received" : "Pending", // POD Status
+      "-"  // POD Document
+    ];
+  };
+
+  // Fetch trips from backend with enhanced error handling and retry logic
+  const fetchTrips = useCallback(async (showLoader = true, retryCount = 0) => {
+    if (!token) {
+      setError("No authentication token found. Please log in.");
+      setLoading(false);
+      return;
+    }
+
+    if (showLoader) setLoading(true);
+    setError("");
+
+    try {
+      const response = await fetch(`${API_BASE_URL}/trips?limit=200&sort=departure`, {
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": `Bearer ${token}`,
+        },
+        credentials: "include",
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.message || "Failed to fetch trips");
+      }
+
+      const data = await response.json();
+      console.log("📊 Fetched trips data:", data);
+
+      // Organize trips by status with enhanced categorization
+      const organizedTrips = {
+        scheduled: [],
+        ongoing: [],
+        completed: []
+      };
+
+      if (data.trips && Array.isArray(data.trips)) {
+        data.trips.forEach(trip => {
+          const formattedTrip = formatTripForDisplay(trip);
+          
+          switch (trip.status) {
+            case "scheduled":
+              organizedTrips.scheduled.push(formattedTrip);
+              break;
+            case "Not Started":
+            case "In Progress":
+              organizedTrips.ongoing.push(formattedTrip);
+              break;
+            case "Completed":
+              organizedTrips.completed.push(formattedTrip);
+              break;
+            default:
+              // Handle any unknown statuses
+              organizedTrips.scheduled.push(formattedTrip);
+          }
+        });
+      }
+
+      // Update state
+      setTrips(organizedTrips);
+      setLastUpdated(new Date());
+      
+      // Log status counts for monitoring
+      console.log(`📈 Trip Status: Scheduled(${organizedTrips.scheduled.length}), Ongoing(${organizedTrips.ongoing.length}), Completed(${organizedTrips.completed.length})`);
+      
+    } catch (err) {
+      console.error("❌ Error fetching trips:", err);
+      
+      // Retry logic for network errors
+      if (retryCount < 2 && err.message.includes('Failed to fetch')) {
+        console.log(`🔄 Retrying fetch... (${retryCount + 1}/3)`);
+        setTimeout(() => fetchTrips(showLoader, retryCount + 1), 2000);
+        return;
+      }
+      
+      setError(`Failed to fetch trips: ${err.message}`);
+    } finally {
+      if (showLoader) setLoading(false);
+    }
+  }, [token]);
+
+  // === ENHANCED STATUS UPDATE SYSTEM ===
+  
+  // Status update state
+  const [statusUpdateInProgress, setStatusUpdateInProgress] = useState(false);
+  const [statusUpdateStats, setStatusUpdateStats] = useState({
+    lastUpdate: null,
+    updatedCount: 0,
+    totalSyncs: 0
+  });
+
+  // Trigger manual status update with enhanced feedback
+  const triggerStatusUpdate = useCallback(async (showNotification = false) => {
+    if (!token) return;
+
+    setStatusUpdateInProgress(true);
+    
+    try {
+      console.log("🔄 Triggering status update...");
+      const response = await fetch(`${API_BASE_URL}/trips/update-status`, {
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": `Bearer ${token}`,
+        },
+        credentials: "include",
+      });
+
+      if (response.ok) {
+        const result = await response.json();
+        console.log(`✅ Status update completed. Updated ${result.updated} trips.`);
+        
+        // Update status stats
+        setStatusUpdateStats(prev => ({
+          lastUpdate: new Date(),
+          updatedCount: result.updated,
+          totalSyncs: prev.totalSyncs + 1
+        }));
+        
+        // Refresh trips data after status update
+        await fetchTrips(false);
+        
+        // Show notification if requested
+        if (showNotification && result.updated > 0) {
+          // You can add toast notification here
+          console.log(`📱 ${result.updated} trip(s) status updated automatically`);
+        }
+      } else {
+        console.error("❌ Status update failed:", response.statusText);
+      }
+    } catch (err) {
+      console.error("❌ Error triggering status update:", err);
+    } finally {
+      setStatusUpdateInProgress(false);
+    }
+  }, [token, fetchTrips]);
+
+  // Enhanced auto-refresh with intelligent intervals
+  useEffect(() => {
+    if (!autoRefresh) return;
+
+    // Initial fetch
+    fetchTrips();
+    
+    // Set up main refresh interval (30 seconds)
+    const mainInterval = setInterval(() => {
+      fetchTrips(false); // Silent refresh
+    }, refreshInterval);
+
+    // Set up status sync interval (every 2 minutes)
+    const statusSyncInterval = setInterval(() => {
+      triggerStatusUpdate(true); // With notification
+    }, 120000);
+
+    // Set up smart refresh for active trips (every 15 seconds for ongoing trips)
+    const smartInterval = setInterval(async () => {
+      if (selectedTab === "ongoing") {
+        // More frequent updates for ongoing trips
+        await fetchTrips(false);
+      }
+    }, 15000);
+
+    return () => {
+      clearInterval(mainInterval);
+      clearInterval(statusSyncInterval);
+      clearInterval(smartInterval);
+    };
+  }, [autoRefresh, refreshInterval, selectedTab, fetchTrips, triggerStatusUpdate]);
+
+  // Real-time status monitoring for critical trip statuses
+  const monitorCriticalTrips = useCallback(async () => {
+    if (!token) return;
+
+    try {
+      // Check for trips that might need immediate status updates
+      const response = await fetch(`${API_BASE_URL}/trips/by-status/In Progress`, {
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": `Bearer ${token}`,
+        },
+        credentials: "include",
+      });
+
+      if (response.ok) {
+        const data = await response.json();
+        const inProgressTrips = data.trips || [];
+        
+        // If there are active trips, trigger more frequent status checks
+        if (inProgressTrips.length > 0) {
+          console.log(`🚛 Monitoring ${inProgressTrips.length} active trip(s)`);
+          // Trigger status update for active trips
+          setTimeout(() => triggerStatusUpdate(false), 5000);
+        }
+      }
+    } catch (err) {
+      console.error("Error monitoring critical trips:", err);
+    }
+  }, [token, triggerStatusUpdate]);
+
+  // Monitor critical trips every 60 seconds
+  useEffect(() => {
+    if (!autoRefresh) return;
+
+    const criticalMonitorInterval = setInterval(monitorCriticalTrips, 60000);
+    return () => clearInterval(criticalMonitorInterval);
+  }, [autoRefresh, monitorCriticalTrips]);
+
+  // Enhanced trip status change detection
+  useEffect(() => {
+    // Check for status changes in trips
+    const previousTrips = JSON.stringify(trips);
+    
+    return () => {
+      const currentTrips = JSON.stringify(trips);
+      if (previousTrips !== currentTrips) {
+        console.log("🔄 Trip data changed, updating displays...");
+        setLastUpdated(new Date());
+      }
+    };
+  }, [trips]);
+
+  // Status monitoring state
+  const [lastUpdate, setLastUpdate] = useState(null);
+  const [statusInterval, setStatusInterval] = useState(30);
+  const [statusCheckCount, setStatusCheckCount] = useState(0);
 
   const [activeTab, setActiveTab] = useState("scheduled");
   const [invoiceAttachments, setInvoiceAttachments] = useState({});
@@ -82,12 +401,27 @@ export default function Trips() {
 
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [tripsData, setTripsData] = useState({
-    scheduled: scheduledData,
-    ongoing: ongoingData,
-    delay: delayData,
-    successful: successfulData,
-    cancelled: cancelledData
+    scheduled: [],
+    ongoing: [],
+    delay: [],
+    successful: [],
+    cancelled: []
   });
+
+  // Update trips data when new trip data is fetched
+  useEffect(() => {
+    if (Object.keys(trips).length > 0) {
+      const formattedTrips = {
+        scheduled: trips.scheduled || [],
+        ongoing: trips.ongoing || [],
+        delay: [],
+        successful: trips.completed || [],
+        cancelled: []
+      };
+
+      setTripsData(formattedTrips);
+    }
+  }, [trips]);
 
   // useEffect to initialize editable values from initial data
   // This is important to ensure existing data is reflected in the input fields
@@ -135,112 +469,26 @@ export default function Trips() {
     return freightNum - advanceNum - penaltyNum; // Assuming penalty reduces invoice value
   };
 
-  // Handle trip creation - Updated to match the new categorized column order
-  const handleTripCreated = (newTrip) => {
+  // Handle trip creation - Updated to integrate with real API
+  const handleTripCreated = async (newTrip) => {
     console.log("New trip created:", newTrip);
-
-    const formatETA = (hours, minutes) => {
-      if (!hours && !minutes) return "-";
-      const h = parseInt(hours) || 0;
-      const m = parseInt(minutes) || 0;
-      if (h === 0 && m === 0) return "-";
-      return `${h}h ${m}m`;
-    };
-
-    const formatDateTime = (dateTimeString) => {
-      if (!dateTimeString) return "-";
-      const date = new Date(dateTimeString);
-      return date.toLocaleDateString('en-US', {
-        month: 'short', day: 'numeric', year: 'numeric'
-      }) + ' ' + date.toLocaleTimeString('en-US', {
-        hour: 'numeric', minute: '2-digit', hour12: true
-      });
-    };
-
-    const generateDriverContact = () => {
-      const prefixes = ["+91 98765", "+91 87654", "+91 76543", "+91 65432", "+91 54321"];
-      const randomPrefix = prefixes[Math.floor(Math.random() * prefixes.length)];
-      const randomSuffix = Math.floor(10000 + Math.random() * 90000);
-      return `${randomPrefix} ${randomSuffix}`;
-    };
-
-    const departureDate = new Date(newTrip.departure_datetime);
-    const etaDate = new Date(departureDate.getTime() +
-      ((parseInt(newTrip.expected_eta_hours) || 0) * 60 + (parseInt(newTrip.expected_eta_minutes) || 0)) * 60 * 1000);
-
-    // Calculate initial invoice value for new trip
-    const initialFreight = parseFloat(newTrip.freight_amount) || 0;
-    const initialAdvance = parseFloat(newTrip.advance_amount) || 0;
-    const initialPenalty = 0; // New trips usually start with no penalty
-    const initialInvoiceValue = calculateInvoiceValue(initialFreight, initialAdvance, initialPenalty);
-
-    // Create the formatted trip array matching the NEW categorized table structure
-    const formattedTrip = [
-      // Trip & Party Details
-      newTrip.vehicle?.number || "N/A",
-      newTrip.vendor?.name || "N/A",
-      newTrip.driver?.name || "N/A",
-      generateDriverContact(),
-      newTrip.source?.name || "Unknown Source",
-      newTrip.destination?.name || "Unknown Destination",
-      `${newTrip.expected_distance || 0} km`,
-
-      // Scheduling & Status
-      formatDateTime(departureDate),
-      "-", // Actual Departure
-      "-", // Departure Status
-      formatDateTime(etaDate),
-      "-", // Actual Arrival
-      "-", // Arrival Status
-      formatETA(newTrip.expected_eta_hours, newTrip.expected_eta_minutes), // Duration
-      "-", // Actual Duration
-      "-", // Delay Reason
-
-      // Load Details
-      newTrip.load_type || "N/A",
-      newTrip.load_in_tons?.toString() || "0",
-      newTrip.quantity?.toString() || "0",
-
-      // Financials
-      initialFreight.toFixed(2),  // Set initial freight
-      initialAdvance.toFixed(2),  // Set initial advance
-      initialPenalty.toFixed(2),  // Set initial penalty
-      initialInvoiceValue.toFixed(2), // Calculated Invoice Value
-
-      // Documents & Verification
-      "Pending", // Trip Start Doc
-      "-", // Invoice/E-way Bill
-      "Pending", // POD Status
-      "-"  // POD Document
-    ];
-
-    setTripsData(prev => {
-      const updatedTrips = {
-        ...prev,
-        scheduled: [formattedTrip, ...prev.scheduled]
-      };
-
-      // Also update editableValues for the newly added trip
-      const newRowIdx = 0; // Since it's prepended
-      setEditableValues(prevEditable => ({
-        ...prevEditable,
-        scheduled: {
-          ...prevEditable.scheduled,
-          [newRowIdx]: {
-            freightAmount: initialFreight.toFixed(2),
-            advanceAmount: initialAdvance.toFixed(2),
-            penalty: initialPenalty.toFixed(2),
-            invoiceValue: initialInvoiceValue.toFixed(2)
-          }
-        }
-      }));
-
-      return updatedTrips;
-    });
-
-    console.log("Trip added to scheduled list:", formattedTrip);
+    
+    // Refresh trips data to include the new trip
+    await fetchTrips();
+    
+    // Trigger status update to ensure proper categorization
+    setTimeout(() => {
+      triggerStatusUpdate();
+    }, 1000);
+    
+    // Close modal
+    setIsModalOpen(false);
+    
+    // Show success message (you can add a toast notification here)
+    console.log("Trip created successfully and data refreshed");
   };
 
+  // Custom Tab Component for better styling
   const CustomTab = ({ value, children, color, isActive }) => (
     <button
       onClick={() => setActiveTab(value)}
@@ -420,18 +668,80 @@ export default function Trips() {
   return (
     <div className="p-4">
       <div className="flex justify-between items-center mb-4">
-        <Typography variant="h4">Trips</Typography>
-        <Button color="blue" onClick={handleOpenModal}>Create Trip</Button>
-      </div>
-      <Card className="rounded-xl shadow-sm relative pt-4 pr-4">
-        {/* Replaced Button with a simple div */}
-        <div
-          className="absolute top-5 right-4 z-10 px-4 py-4 rounded-lg bg-light-blue-500 text-white text-sm font-medium cursor-pointer shadow-md"
-          // You can add an onClick handler here if you want it to be clickable
-        >
-          Download CSV
+        <div className="flex items-center gap-4">
+          <Typography variant="h4">Trips</Typography>
+          {loading && (
+            <div className="flex items-center gap-2 text-blue-600">
+              <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-blue-600"></div>
+              <span className="text-sm">Loading...</span>
+            </div>
+          )}
         </div>
-        <CardBody className="pt-0 pr-0">
+        <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2">
+            <button
+              onClick={() => setAutoRefresh(!autoRefresh)}
+              className={`px-3 py-2 rounded-lg text-sm font-medium transition-colors ${
+                autoRefresh 
+                  ? 'bg-green-100 text-green-700 border border-green-300' 
+                  : 'bg-gray-100 text-gray-600 border border-gray-300'
+              }`}
+            >
+              <div className="flex items-center gap-2">
+                <div className={`w-2 h-2 rounded-full ${autoRefresh ? 'bg-green-500' : 'bg-gray-400'}`}></div>
+                Auto-refresh {autoRefresh ? 'ON' : 'OFF'}
+              </div>
+            </button>
+            <button
+              onClick={() => {
+                fetchTrips();
+                triggerStatusUpdate();
+              }}
+              className="px-3 py-2 rounded-lg text-sm font-medium bg-blue-100 text-blue-700 border border-blue-300 hover:bg-blue-200 transition-colors"
+            >
+              Refresh Now
+            </button>
+          </div>
+          <Button color="blue" onClick={handleOpenModal}>Create Trip</Button>
+        </div>
+      </div>
+      
+      {/* Status Monitoring Component */}
+      <div className="mb-4 p-4 bg-gradient-to-r from-blue-50 to-indigo-50 rounded-lg border border-blue-200">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-6">
+            <div className="flex items-center gap-2">
+              <div className={`w-3 h-3 rounded-full ${autoRefresh ? 'bg-green-500 animate-pulse' : 'bg-gray-400'}`}></div>
+              <span className="text-sm font-medium text-gray-700">
+                Status Monitor: {autoRefresh ? 'Active' : 'Inactive'}
+              </span>
+            </div>
+            <div className="text-sm text-gray-600">
+              Last updated: {lastUpdate ? lastUpdate.toLocaleTimeString() : 'Never'}
+            </div>
+            <div className="text-sm text-gray-600">
+              Next check: {statusInterval ? `${statusInterval}s` : 'Manual'}
+            </div>
+          </div>
+          <div className="flex items-center gap-3">
+            <div className="text-xs text-gray-500">
+              Status checks: {statusCheckCount}
+            </div>
+            <button
+              onClick={() => {
+                triggerStatusUpdate();
+                fetchTrips();
+              }}
+              className="px-3 py-1 text-xs bg-blue-500 text-white rounded-md hover:bg-blue-600 transition-colors"
+            >
+              Force Update
+            </button>
+          </div>
+        </div>
+      </div>
+      
+      <Card className="rounded-xl shadow-sm">
+        <CardBody className="pt-4 pr-4">
           <div className="flex gap-2 mb-6 p-2 bg-gray-50 rounded-lg">
             <CustomTab value="scheduled" color="#3B82F6" isActive={activeTab === "scheduled"}>Scheduled ({getDataForTab("scheduled").length})</CustomTab>
             <CustomTab value="ongoing" color="#10B981" isActive={activeTab === "ongoing"}>Ongoing ({getDataForTab("ongoing").length})</CustomTab>
