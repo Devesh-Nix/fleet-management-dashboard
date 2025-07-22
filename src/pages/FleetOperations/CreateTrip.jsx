@@ -10,13 +10,12 @@ import {
     Select,
     Option,
     Spinner,
+    Card,
+    CardBody,
 } from "@material-tailwind/react";
 
 // Define API Base URL for consistency
 const API_BASE_URL = "https://api.veyza.in/veyza-api/v0";
-
-// IMPORTANT: Replace with your actual Google Maps API Key
-const Maps_API_KEY = "YOUR_Maps_API_KEY"; // Ensure this is correctly loaded in index.html
 
 export default function CreateTripModal({ open, handleClose, onTripCreated }) {
     const token = localStorage.getItem("authToken");
@@ -74,6 +73,14 @@ export default function CreateTripModal({ open, handleClose, onTripCreated }) {
         assignments: "",
         geofences: "",
     });
+
+    // Add state for saved routes
+    const [savedRoutes, setSavedRoutes] = useState([]);
+    const [isLoadingSavedRoutes, setIsLoadingSavedRoutes] = useState(false);
+    const [selectedSavedRoute, setSelectedSavedRoute] = useState("");
+
+    // Add state for selected route display
+    const [selectedRouteDisplay, setSelectedRouteDisplay] = useState("");
 
     /**
      * Generic utility function to fetch data from the API.
@@ -159,6 +166,41 @@ export default function CreateTripModal({ open, handleClose, onTripCreated }) {
         }, 'geofences', 'geofences');
     }, [fetchData]);
 
+    // Fetch saved routes from RouteOptimization
+    const fetchSavedRoutes = useCallback(async () => {
+        if (!token) return;
+        
+        setIsLoadingSavedRoutes(true);
+        try {
+            const response = await fetch(`${API_BASE_URL}/routes`, {
+                headers: authHeaders,
+            });
+
+            if (response.ok) {
+                const routesData = await response.json();
+                // Handle both array and object responses
+                const routes = Array.isArray(routesData) ? routesData : (routesData.routes || []);
+                setSavedRoutes(routes);
+                console.log("Fetched saved routes:", routes);
+            } else {
+                console.error("Failed to fetch saved routes:", response.status, response.statusText);
+                setSavedRoutes([]);
+            }
+        } catch (error) {
+            console.error("Error fetching saved routes:", error);
+            setSavedRoutes([]);
+        } finally {
+            setIsLoadingSavedRoutes(false);
+        }
+    }, [token, authHeaders]);
+
+    // Fetch saved routes when modal opens
+    useEffect(() => {
+        if (open && token) {
+            fetchSavedRoutes();
+        }
+    }, [open, token, fetchSavedRoutes]);
+
     // Combined handler for all form field changes (Input and Select)
     const handleChange = useCallback((eOrValue, name) => {
         if (typeof eOrValue === 'object' && eOrValue !== null && eOrValue.target) {
@@ -169,140 +211,91 @@ export default function CreateTripModal({ open, handleClose, onTripCreated }) {
         }
     }, []);
 
-    // Function to calculate route and ETA using Google Maps Directions API
+    // Function to calculate route and ETA using saved route data
     const calculateRouteAndETA = useCallback(async () => {
-        const sourceGeofence = geofences.find(gf => gf._id === newTrip.sourceGeofenceId);
-        const destinationGeofence = geofences.find(gf => gf._id === newTrip.destinationGeofenceId);
-
-        if (!sourceGeofence || !destinationGeofence) {
-            setRouteCalculationError("Please select both source and destination geofences to calculate route.");
-            setCalculatedRouteInfo(null);
-            setNewTrip(prev => ({ ...prev, expected_distance: "", calculatedEtaHours: "", calculatedEtaMinutes: "" }));
-            return;
-        }
-
         setCalculatingRoute(true);
         setRouteCalculationError("");
-        setCalculatedRouteInfo(null);
-        setNewTrip(prev => ({ ...prev, expected_distance: "", calculatedEtaHours: "", calculatedEtaMinutes: "" }));
-
-        if (!window.google || !window.google.maps || !window.google.maps.DirectionsService) {
-            setRouteCalculationError("Google Maps API not loaded. Please check your script tag in index.html.");
-            setCalculatingRoute(false);
-            return;
-        }
-
+        
         try {
-            const directionsService = new window.google.maps.DirectionsService();
-            const request = {
-                origin: { lat: sourceGeofence.lat, lng: sourceGeofence.lng },
-                destination: { lat: destinationGeofence.lat, lng: destinationGeofence.lng },
-                travelMode: window.google.maps.TravelMode.DRIVING,
-                drivingOptions: {
-                    departureTime: new Date(Date.now()),
-                    trafficModel: 'bestguess',
-                },
-            };
+            // Only calculate if we have a saved route selected
+            if (!selectedSavedRoute) {
+                setCalculatedRouteInfo(null);
+                setNewTrip(prev => ({ 
+                    ...prev, 
+                    sourceGeofenceId: "",
+                    destinationGeofenceId: "",
+                    expected_distance: "", 
+                    calculatedEtaHours: "", 
+                    calculatedEtaMinutes: "" 
+                }));
+                return;
+            }
 
-            const response = await new Promise((resolve, reject) => {
-                directionsService.route(request, (result, status) => {
-                    if (status === window.google.maps.DirectionsStatus.OK) {
-                        resolve(result);
-                    } else {
-                        reject(new Error(`Directions request failed: ${status}`));
-                    }
-                });
+            const selectedRoute = savedRoutes.find(route => route._id === selectedSavedRoute);
+            if (!selectedRoute) {
+                setRouteCalculationError("Selected route not found.");
+                return;
+            }
+
+            // Validate route data
+            if (!selectedRoute.source?._id || !selectedRoute.destination?._id) {
+                setRouteCalculationError("Route missing source or destination information.");
+                return;
+            }
+
+            const distance = selectedRoute.distance || 0;
+            const duration = selectedRoute.duration || selectedRoute.estimatedDuration || 0;
+            const hours = Math.floor(duration / 3600);
+            const minutes = Math.floor((duration % 3600) / 60);
+
+            // Use the saved route data directly
+            setCalculatedRouteInfo({
+                distance: `${distance.toFixed(2)} km`,
+                calculatedEta: `${hours} hours ${minutes} minutes`,
+                fromSavedRoute: true,
+                routeName: selectedRoute.name || `${selectedRoute.source.name} → ${selectedRoute.destination.name}`,
             });
 
-            if (response.routes && response.routes.length > 0) {
-                const route = response.routes[0];
-                const leg = route.legs[0];
-
-                const distanceInMeters = leg.distance.value;
-                const distanceInKm = distanceInMeters / 1000;
-                const TRUCK_SPEED_KM_PER_HOUR = 50;
-
-                const etaInHours = distanceInKm / TRUCK_SPEED_KM_PER_HOUR;
-                const hours = Math.floor(etaInHours);
-                const minutes = Math.round((etaInHours - hours) * 60);
-
-                console.log(`Route calculation: Distance=${distanceInKm.toFixed(2)}km, Speed=${TRUCK_SPEED_KM_PER_HOUR}km/h, ETA=${hours}h ${minutes}m`);
-
-                setCalculatedRouteInfo({
-                    distance: leg.distance.text,
-                    googleDuration: leg.duration.text,
-                    calculatedEta: `${hours} hours ${minutes} minutes`,
-                    truckSpeed: TRUCK_SPEED_KM_PER_HOUR,
-                });
-
-                setNewTrip(prev => ({
-                    ...prev,
-                    expected_distance: distanceInKm.toFixed(2),
-                    calculatedEtaHours: hours,
-                    calculatedEtaMinutes: minutes,
-                }));
-
-            } else {
-                setRouteCalculationError("No route found between selected geofences. Try different locations.");
-            }
+            setNewTrip(prev => ({
+                ...prev,
+                sourceGeofenceId: selectedRoute.source._id,
+                destinationGeofenceId: selectedRoute.destination._id,
+                expected_distance: distance.toFixed(2),
+                calculatedEtaHours: hours.toString(),
+                calculatedEtaMinutes: minutes.toString(),
+            }));
 
         } catch (error) {
             console.error("Error calculating route:", error);
-            setRouteCalculationError("Error calculating route: " + error.message);
-            setCalculatedRouteInfo(null);
+            setRouteCalculationError("Failed to calculate route: " + error.message);
         } finally {
             setCalculatingRoute(false);
         }
-    }, [geofences, newTrip.sourceGeofenceId, newTrip.destinationGeofenceId]);
+    }, [selectedSavedRoute, savedRoutes]);
 
-    // Trigger route calculation when source or destination changes
+    // Trigger route calculation when saved route selection changes
     useEffect(() => {
-        if (newTrip.sourceGeofenceId && newTrip.destinationGeofenceId) {
-            calculateRouteAndETA();
-        } else {
+        calculateRouteAndETA();
+    }, [selectedSavedRoute, calculateRouteAndETA]);
+
+    // Handle saved route selection
+    const handleSavedRouteSelection = useCallback((routeId) => {
+        console.log("Selected route ID:", routeId);
+        setSelectedSavedRoute(routeId || "");
+        
+        if (!routeId) {
+            // Clear route data when no route is selected
+            setSelectedRouteDisplay("");
             setCalculatedRouteInfo(null);
             setRouteCalculationError("");
-            setNewTrip(prev => ({
-                ...prev,
-                expected_distance: "",
-                calculatedEtaHours: "",
-                calculatedEtaMinutes: ""
-            }));
+        } else {
+            // Set display value for selected route
+            const selectedRoute = savedRoutes.find(route => route._id === routeId);
+            if (selectedRoute) {
+                setSelectedRouteDisplay(formatRouteDisplayName(selectedRoute));
+            }
         }
-    }, [newTrip.sourceGeofenceId, newTrip.destinationGeofenceId, calculateRouteAndETA]);
-
-    // Reset form fields and all related states
-    const resetForm = useCallback(() => {
-        setNewTrip({
-            vehicleId: "",
-            vehicleNumber: "",
-            driverId: "",
-            driverName: "",
-            sourceGeofenceId: "",
-            destinationGeofenceId: "",
-            expected_distance: "",
-            calculatedEtaHours: "",
-            calculatedEtaMinutes: "",
-            freightAmount: "",
-            advanceAmount: "",
-            loadType: "",
-            loadInTons: "",
-            quantity: "",
-            departureDateTime: "",
-            vendorId: "",
-            vendorName: "",
-        });
-        setCalculatedRouteInfo(null);
-        setCalculatingRoute(false);
-        setRouteCalculationError("");
-    }, []);
-
-    // Effect to reset form when modal opens if it was previously closed
-    useEffect(() => {
-        if (open) {
-            resetForm();
-        }
-    }, [open, resetForm]);
+    }, [savedRoutes]);
 
     // Helper function to generate mock driver contact
     const generateDriverContact = () => {
@@ -336,149 +329,205 @@ export default function CreateTripModal({ open, handleClose, onTripCreated }) {
         return `${h}h ${m}m`;
     };
 
-    // Submit trip
+    // Submit trip with document upload
     const handleSubmit = async (e) => {
         e.preventDefault();
+        console.log("Submitting trip with data:", newTrip);
 
-        // Enhanced validation
-        if (!newTrip.vehicleId || !newTrip.sourceGeofenceId || !newTrip.destinationGeofenceId || !newTrip.expected_distance) {
-            alert("Please fill in all required fields: Vehicle, Source, Destination, and ensure route distance is calculated.");
+        // Enhanced validation with flexible route handling
+        if (!newTrip.vehicleId) {
+            alert("Please select a vehicle.");
             return;
         }
-        if (calculatingRoute) {
-            alert("Please wait for route calculation to complete.");
+        
+        // Check if either saved route is selected OR source/destination are selected
+        if (!selectedSavedRoute && (!newTrip.sourceGeofenceId || !newTrip.destinationGeofenceId)) {
+            alert("Please either select a saved route or choose source and destination geofences.");
             return;
         }
+        
+        if (!newTrip.expected_distance || parseFloat(newTrip.expected_distance) <= 0) {
+            alert("Route distance calculation is required.");
+            return;
+        }
+        
         if (routeCalculationError) {
             alert("Cannot create trip due to route calculation error: " + routeCalculationError);
             return;
         }
 
-        // Validate new fields
-        const freight = parseFloat(newTrip.freightAmount);
-        const advance = parseFloat(newTrip.advanceAmount);
-        const tons = parseFloat(newTrip.loadInTons);
-        const quantity = parseInt(newTrip.quantity, 10);
-
-        if (isNaN(freight) || freight < 0 || isNaN(advance) || advance < 0) {
-            alert("Freight Amount and Advance Amount must be valid positive numbers.");
-            return;
-        }
-        if (!newTrip.loadType) {
-            alert("Please enter a Load Type.");
-            return;
-        }
-        if (isNaN(tons) || tons <= 0) {
-            alert("Load in Tons must be a valid positive number.");
-            return;
-        }
-        if (isNaN(quantity) || quantity <= 0) {
-            alert("Quantity must be a valid positive whole number.");
-            return;
-        }
-        if (!newTrip.vendorId) {
-            alert("Please select a Vendor.");
-            return;
-        }
         if (!newTrip.departureDateTime) {
             alert("Please select a departure date and time.");
             return;
         }
 
-        // Get geofence names for display
-        const sourceGeofence = geofences.find(g => g._id === newTrip.sourceGeofenceId);
-        const destinationGeofence = geofences.find(g => g._id === newTrip.destinationGeofenceId);
-        const selectedVendor = mockVendors.find(v => v._id === newTrip.vendorId);
+        if (!newTrip.vendorId) {
+            alert("Please select a vendor.");
+            return;
+        }
 
-        // Calculate ETA based on departure time and duration
-        const departureDate = new Date(newTrip.departureDateTime);
-        const etaDate = new Date(departureDate.getTime() + 
-            ((parseInt(newTrip.calculatedEtaHours) || 0) * 60 + (parseInt(newTrip.calculatedEtaMinutes) || 0)) * 60 * 1000);
+        // Validate numeric fields
+        const freight = parseFloat(newTrip.freightAmount);
+        const advance = parseFloat(newTrip.advanceAmount);
+        const tons = parseFloat(newTrip.loadInTons);
+        const quantity = parseInt(newTrip.quantity, 10);
 
-        // Create the trip data array in the exact format expected by the table
-        // Following the column order from the Trips component
-        const formattedTrip = [
-            newTrip.vehicleNumber || "N/A", // Vehicle No
-            newTrip.driverName || "N/A", // Driver Name  
-            generateDriverContact(), // Driver Contact
-            selectedVendor?.name || "N/A", // Vendor
-            sourceGeofence?.name || "Unknown Source", // Source
-            destinationGeofence?.name || "Unknown Destination", // Destination
-            `${newTrip.expected_distance || 0} km`, // KM
-            formatDateTime(etaDate), // ETA
-            formatDateTime(departureDate), // Schedule Departure
-            "-", // Actual Departure
-            "-", // Departure Status (Early/Delay)
-            formatETA(newTrip.calculatedEtaHours, newTrip.calculatedEtaMinutes), // Duration
-            "-", // Actual Arrival
-            "-", // Arrival Status (Early/Delay)
-            "-", // Actual Duration
-            "Pending", // Trip Start Doc
-            "Pending", // POD
-            "-", // Delay Reason
-            newTrip.loadType || "N/A", // Load Type
-            newTrip.loadInTons?.toString() || "0", // Load in Tons
-            newTrip.freightAmount?.toString() || "0", // Freight Amount
-            newTrip.advanceAmount?.toString() || "0", // Advance Amount
-            "-", // Invoice/E-way Bill
-            "-", // POD Document
-            "-", // Penalty
-            "-" // Invoice Value
-        ];
-
-        // Also create structured trip data for potential API calls or other uses
-        const tripData = {
-            id: Date.now().toString(), // Generate unique ID
-            vehicle: {
-                id: newTrip.vehicleId,
-                number: newTrip.vehicleNumber,
-            },
-            driver: {
-                id: newTrip.driverId,
-                name: newTrip.driverName,
-            },
-            source: {
-                id: newTrip.sourceGeofenceId,
-                name: sourceGeofence?.name || "Unknown Source"
-            },
-            destination: {
-                id: newTrip.destinationGeofenceId,
-                name: destinationGeofence?.name || "Unknown Destination"
-            },
-            expected_distance: Number(newTrip.expected_distance),
-            expected_eta_hours: Number(newTrip.calculatedEtaHours),
-            expected_eta_minutes: Number(newTrip.calculatedEtaMinutes),
-            freight_amount: freight,
-            advance_amount: advance,
-            load_type: newTrip.loadType,
-            load_in_tons: tons,
-            quantity: quantity,
-            departure_datetime: newTrip.departureDateTime,
-            vendor: {
-                id: newTrip.vendorId,
-                name: selectedVendor?.name || "N/A",
-            },
-            created_at: new Date().toISOString(),
-            status: "scheduled",
-            formattedTrip: formattedTrip // Include the formatted array for table display
-        };
+        if (isNaN(freight) || freight < 0) {
+            alert("Please enter a valid freight amount.");
+            return;
+        }
+        
+        if (isNaN(advance) || advance < 0) {
+            alert("Please enter a valid advance amount.");
+            return;
+        }
+        
+        if (!newTrip.loadType.trim()) {
+            alert("Please enter a load type.");
+            return;
+        }
+        
+        if (isNaN(tons) || tons <= 0) {
+            alert("Please enter a valid load weight in tons.");
+            return;
+        }
+        
+        if (isNaN(quantity) || quantity <= 0) {
+            alert("Please enter a valid quantity.");
+            return;
+        }
 
         try {
-            console.log("Trip created successfully:", tripData);
-            console.log("Formatted trip array:", formattedTrip);
+            // Get geofence names for display
+            const sourceGeofence = geofences.find(g => g._id === newTrip.sourceGeofenceId);
+            const destinationGeofence = geofences.find(g => g._id === newTrip.destinationGeofenceId);
+            const selectedVendor = mockVendors.find(v => v._id === newTrip.vendorId);
+
+            if (!sourceGeofence || !destinationGeofence) {
+                alert("Source or destination geofence not found. Please select a valid route.");
+                return;
+            }
+
+            // Calculate ETA based on departure time and duration
+            const departureDate = new Date(newTrip.departureDateTime);
+            const etaDate = new Date(departureDate.getTime() + 
+                ((parseInt(newTrip.calculatedEtaHours) || 0) * 60 + (parseInt(newTrip.calculatedEtaMinutes) || 0)) * 60 * 1000);
+
+            // Create the trip data with proper field mapping for backend
+            const tripData = {
+                // Vehicle and driver data
+                vehicleId: newTrip.vehicleId,
+                vehicleNumber: newTrip.vehicleNumber,
+                driverId: newTrip.driverId,
+                driverName: newTrip.driverName,
+                
+                // Route data - use saved route if selected, otherwise source/destination
+                ...(selectedSavedRoute ? 
+                    { route: selectedSavedRoute } : 
+                    { 
+                        sourceGeofenceId: newTrip.sourceGeofenceId,
+                        destinationGeofenceId: newTrip.destinationGeofenceId 
+                    }
+                ),
+                
+                // Trip details with correct field names
+                expected_distance: Number(newTrip.expected_distance),
+                estimatedTripDuration: (Number(newTrip.calculatedEtaHours) || 0) * 60 + (Number(newTrip.calculatedEtaMinutes) || 0),
+                
+                // Financial and load information
+                freight_amount: freight,
+                advance_amount: advance,
+                load_type: newTrip.loadType.trim(),
+                load_in_tons: tons,
+                quantity: quantity,
+                departure_datetime: newTrip.departureDateTime,
+                
+                // Vendor information
+                vendorId: newTrip.vendorId,
+                vendorName: selectedVendor?.name || "N/A",
+                
+                // Status
+                status: "scheduled"
+            };
+
+            // Submit to backend
+            const response = await fetch(`${API_BASE_URL}/trips`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': token ? `Bearer ${token}` : '',
+                },
+                credentials: 'include',
+                body: JSON.stringify(tripData),
+            });
+
+            if (!response.ok) {
+                const errorData = await response.json();
+                throw new Error(errorData.message || 'Failed to create trip');
+            }
+
+            const result = await response.json();
+            console.log("Trip created successfully:", result);
             
             // Call the parent component's callback with the trip data
-            if (onTripCreated) {
-                onTripCreated(tripData);
+            if (onTripCreated && typeof onTripCreated === 'function') {
+                onTripCreated(result.trip || result);
             }
             
             alert("Trip created successfully!");
             handleClose();
-            resetForm();
+            
         } catch (error) {
             console.error("Error creating trip:", error);
-            alert("Error: " + error.message);
+            alert("Error creating trip: " + error.message);
         }
+    };
+
+    // Reset form fields and all related states
+    const resetForm = useCallback(() => {
+        setNewTrip({
+            vehicleId: "",
+            vehicleNumber: "",
+            driverId: "",
+            driverName: "",
+            sourceGeofenceId: "",
+            destinationGeofenceId: "",
+            expected_distance: "",
+            calculatedEtaHours: "",
+            calculatedEtaMinutes: "",
+            freightAmount: "",
+            advanceAmount: "",
+            loadType: "",
+            loadInTons: "",
+            quantity: "",
+            departureDateTime: "",
+            vendorId: "",
+            vendorName: "",
+        });
+        setCalculatedRouteInfo(null);
+        setCalculatingRoute(false);
+        setRouteCalculationError("");
+        setSelectedSavedRoute("");
+        setSelectedRouteDisplay("");
+    }, []);
+
+    // Effect to reset form when modal opens if it was previously closed
+    useEffect(() => {
+        if (open) {
+            resetForm();
+        }
+    }, [open, resetForm]);
+
+    // Format route display name with better error handling
+    const formatRouteDisplayName = (route) => {
+        if (!route) return 'Unknown Route';
+        
+        const sourceName = route.source?.name || 'Unknown Source';
+        const destName = route.destination?.name || 'Unknown Destination';
+        const distance = route.distance ? `${route.distance.toFixed(1)}km` : '';
+        const vehicleType = route.vehicleCategory || route.vehicleType || '';
+        
+        return `${sourceName} → ${destName}${distance ? ` (${distance})` : ''}${vehicleType ? ` - ${vehicleType}` : ''}`;
     };
 
     return (
@@ -495,6 +544,83 @@ export default function CreateTripModal({ open, handleClose, onTripCreated }) {
             </DialogHeader>
             <form onSubmit={handleSubmit}>
                 <DialogBody divider className="grid grid-cols-1 sm:grid-cols-2 gap-6 p-6">
+                    {/* Saved Routes Section */}
+                    <div className="sm:col-span-2">
+                        <Card className="mb-4 bg-gradient-to-r from-blue-50 to-indigo-50 border border-blue-200">
+                            <CardBody className="p-4">
+                                <div className="flex items-center gap-2 mb-3">
+                                    <svg className="w-5 h-5 text-blue-600" fill="currentColor" viewBox="0 0 20 20">
+                                        <path fillRule="evenodd" d="M3 4a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1zm0 4a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1zm0 4a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1z" clipRule="evenodd"/>
+                                    </svg>
+                                    <Typography variant="h6" color="blue-gray" className="font-semibold">
+                                        Select Route from Route Optimization
+                                    </Typography>
+                                </div>
+                                
+                                <Typography variant="small" color="gray" className="mb-3">
+                                    Choose a previously calculated route to set source, destination, and distance information.
+                                </Typography>
+
+                                <Select
+                                    label={selectedSavedRoute && selectedRouteDisplay ? selectedRouteDisplay : "Select Route (Required)"}
+                                    value={selectedSavedRoute}
+                                    onChange={handleSavedRouteSelection}
+                                    disabled={isLoadingSavedRoutes}
+                                    className="!border-blue-300 focus:!border-blue-500"
+                                    required
+                                >
+                                    <Option value="">Please select a route</Option>
+                                    {isLoadingSavedRoutes ? (
+                                        <Option disabled>Loading saved routes...</Option>
+                                    ) : savedRoutes.length === 0 ? (
+                                        <Option disabled>No saved routes available - Please create a route in Route Optimization first</Option>
+                                    ) : (
+                                        savedRoutes.map((route) => (
+                                            <Option key={route._id} value={route._id}>
+                                                {formatRouteDisplayName(route)}
+                                            </Option>
+                                        ))
+                                    )}
+                                </Select>
+
+                                {selectedSavedRoute && (
+                                    <div className="mt-3 p-3 bg-white rounded-lg border border-blue-200">
+                                        <Typography variant="small" className="font-semibold text-blue-gray-800">
+                                            Selected Route Details:
+                                        </Typography>
+                                        {(() => {
+                                            const route = savedRoutes.find(r => r._id === selectedSavedRoute);
+                                            return route ? (
+                                                <div className="mt-2 space-y-1">
+                                                    <Typography variant="small" className="text-gray-700">
+                                                        <span className="font-medium">Route:</span> {route.source?.name} → {route.destination?.name}
+                                                    </Typography>
+                                                    <Typography variant="small" className="text-gray-700">
+                                                        <span className="font-medium">Distance:</span> {route.distance?.toFixed(2)} km
+                                                    </Typography>
+                                                    <Typography variant="small" className="text-gray-700">
+                                                        <span className="font-medium">Vehicle:</span> {route.vehicleCategory} - {route.vehicleType}
+                                                    </Typography>
+                                                    <Typography variant="small" className="text-gray-700">
+                                                        <span className="font-medium">Fuel Cost:</span> ₹{route.fuelCost?.toFixed(2)}
+                                                    </Typography>
+                                                    {(route.checkpoint1?.name || route.checkpoint2?.name || route.checkpoint3?.name) && (
+                                                        <Typography variant="small" className="text-gray-700">
+                                                            <span className="font-medium">Checkpoints:</span> 
+                                                            {[route.checkpoint1?.name, route.checkpoint2?.name, route.checkpoint3?.name]
+                                                                .filter(Boolean)
+                                                                .join(', ')}
+                                                        </Typography>
+                                                    )}
+                                                </div>
+                                            ) : null;
+                                        })()}
+                                    </div>
+                                )}
+                            </CardBody>
+                        </Card>
+                    </div>
+
                     {/* Vendor Selection */}
                     <Select
                         label="Select Vendor"
@@ -569,78 +695,6 @@ export default function CreateTripModal({ open, handleClose, onTripCreated }) {
                         disabled
                         className="pointer-events-none"
                     />
-
-                    {/* Source Geofence Selection */}
-                    <Select
-                        label="Select Source Geofence"
-                        name="sourceGeofenceId"
-                        value={newTrip.sourceGeofenceId}
-                        onChange={(value) => handleChange(value, "sourceGeofenceId")}
-                        required
-                        disabled={loadingState.geofences}
-                    >
-                        {loadingState.geofences ? (
-                            <Option disabled>Loading geofences...</Option>
-                        ) : errorState.geofences ? (
-                            <Option disabled>Error: {errorState.geofences}</Option>
-                        ) : geofences.length === 0 ? (
-                            <Option disabled>No geofences available</Option>
-                        ) : (
-                            geofences.map((gf) => (
-                                <Option key={gf._id} value={gf._id}>
-                                    {gf.name}
-                                </Option>
-                            ))
-                        )}
-                    </Select>
-
-                    {/* Destination Geofence Selection */}
-                    <Select
-                        label="Select Destination Geofence"
-                        name="destinationGeofenceId"
-                        value={newTrip.destinationGeofenceId}
-                        onChange={(value) => handleChange(value, "destinationGeofenceId")}
-                        required
-                        disabled={loadingState.geofences}
-                    >
-                        {loadingState.geofences ? (
-                            <Option disabled>Loading geofences...</Option>
-                        ) : errorState.geofences ? (
-                            <Option disabled>Error: {errorState.geofences}</Option>
-                        ) : geofences.length === 0 ? (
-                            <Option disabled>No geofences available</Option>
-                        ) : (
-                            geofences.map((gf) => (
-                                <Option key={gf._id} value={gf._id}>
-                                    {gf.name}
-                                </Option>
-                            ))
-                        )}
-                    </Select>
-
-                    {/* Display Calculated Route Info (Distance & ETA) */}
-                    <div className="sm:col-span-2">
-                        {calculatingRoute && (
-                            <div className="flex items-center gap-2 text-blue-500">
-                                <Spinner className="h-4 w-4" />
-                                <Typography variant="small">Calculating route and ETA...</Typography>
-                            </div>
-                        )}
-                        {routeCalculationError && (
-                            <Typography variant="small" color="red">
-                                {routeCalculationError}
-                            </Typography>
-                        )}
-                        {calculatedRouteInfo && (
-                            <div className="mt-2 p-3 bg-blue-gray-50 rounded-lg">
-                                <Typography variant="small" className="font-semibold">Calculated Route Details:</Typography>
-                                <Typography variant="small">Distance: {calculatedRouteInfo.distance}</Typography>
-                                <Typography variant="small" className="font-bold text-green-600">
-                                    Estimated Travel Time: {calculatedRouteInfo.calculatedEta}
-                                </Typography>
-                            </div>
-                        )}
-                    </div>
 
                     {/* Freight Amount */}
                     <Input
