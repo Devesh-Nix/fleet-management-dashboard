@@ -440,7 +440,7 @@ export default function CreateTripModal({ open, handleClose, onTripCreated }) {
                 load_type: newTrip.loadType.trim(),
                 load_in_tons: tons,
                 quantity: quantity,
-                departure_datetime: newTrip.departureDateTime,
+                departure_datetime: newTrip.departureDateTime + '+05:30', // Convert to IST
                 
                 // Vendor information
                 vendorId: newTrip.vendorId,
@@ -449,6 +449,18 @@ export default function CreateTripModal({ open, handleClose, onTripCreated }) {
                 // Status
                 status: "scheduled"
             };
+
+            // Debug logging for departure datetime
+            console.log("Frontend departure datetime debug:", {
+                raw_input: newTrip.departureDateTime,
+                raw_as_date: new Date(newTrip.departureDateTime),
+                raw_as_date_iso: new Date(newTrip.departureDateTime).toISOString(),
+                user_local_time: new Date(newTrip.departureDateTime).toLocaleString(),
+                user_local_time_ist: new Date(newTrip.departureDateTime).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' }),
+                what_we_send: newTrip.departureDateTime,
+                what_backend_should_get: newTrip.departureDateTime,
+                browser_timezone: Intl.DateTimeFormat().resolvedOptions().timeZone
+            });
 
             // Submit to backend
             const response = await fetch(`${API_BASE_URL}/trips`, {
