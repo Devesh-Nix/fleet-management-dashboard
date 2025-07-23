@@ -72,27 +72,85 @@ export default function Trips() {
 
   // === API FUNCTIONS ===
 
-  // Helper function to generate mock driver contact
-  const generateDriverContact = () => {
-    const prefixes = ["+91 98765", "+91 87654", "+91 76543", "+91 65432", "+91 54321"];
-    const randomPrefix = prefixes[Math.floor(Math.random() * prefixes.length)];
-    const randomSuffix = Math.floor(10000 + Math.random() * 90000);
-    return `${randomPrefix} ${randomSuffix}`;
+  // Helper function to get actual driver contact from trip data
+  const getDriverContact = (trip) => {
+    // Handle different possible driver data structures
+    let mobile = null;
+    
+    // Primary: Check for populated driver data with mobile (most common case)
+    if (trip.driver?.id?.mobile) {
+      mobile = trip.driver.id.mobile;
+    }
+    // Fallback 1: Check for direct mobile field in populated driver
+    else if (trip.driver?.mobile) {
+      mobile = trip.driver.mobile;
+    }
+    // Fallback 2: Check if driver.id is populated and has mobile
+    else if (trip.driver?.id && typeof trip.driver.id === 'object' && trip.driver.id.mobile) {
+      mobile = trip.driver.id.mobile;
+    }
+    // Fallback 3: Check if driver is directly populated
+    else if (trip.driver && typeof trip.driver === 'object' && trip.driver.mobile) {
+      mobile = trip.driver.mobile;
+    }
+    
+    console.log(`Driver contact debug for trip ${trip._id}:`, {
+      driverStructure: trip.driver,
+      extractedMobile: mobile,
+      driverIdType: typeof trip.driver?.id,
+      hasDriverId: !!trip.driver?.id,
+      hasDriverIdMobile: !!trip.driver?.id?.mobile
+    });
+    
+    // Format mobile number consistently
+    if (mobile) {
+      // Remove any existing country code or formatting
+      const cleanMobile = mobile.toString().replace(/^\+91|^91/, '').replace(/\D/g, '');
+      // Ensure it's a valid 10-digit mobile number
+      if (cleanMobile.length === 10) {
+        return `+91 ${cleanMobile}`;
+      }
+      // If mobile exists but doesn't match expected format, return as-is with +91
+      return `+91 ${mobile}`;
+    }
+    
+    return "Contact not available";
   };
 
   // Format trip data for display in table
   const formatTripForDisplay = (trip) => {
     const formatDateTime = (dateString) => {
       if (!dateString) return "-";
-      const date = new Date(dateString);
-      return date.toLocaleString('en-IN', { 
-        day: '2-digit', 
-        month: 'short', 
-        year: 'numeric',
-        hour: '2-digit', 
-        minute: '2-digit',
-        hour12: true 
-      });
+      
+      try {
+        // Handle different date formats and ensure proper parsing
+        let date;
+        
+        // If it's already a Date object
+        if (dateString instanceof Date) {
+          date = dateString;
+        } 
+        // If it's an ISO string or timestamp
+        else {
+          date = new Date(dateString);
+        }
+        
+        // Check if date is valid
+        if (isNaN(date.getTime())) return "Invalid Date";
+        
+        return date.toLocaleString('en-IN', { 
+          timeZone: 'Asia/Kolkata', // Explicitly set timezone for India
+          day: '2-digit', 
+          month: 'short', 
+          year: 'numeric',
+          hour: '2-digit', 
+          minute: '2-digit',
+          hour12: true 
+        });
+      } catch (error) {
+        console.error('Date formatting error:', error, 'for date:', dateString);
+        return "Invalid Date";
+      }
     };
 
     const formatDuration = (minutes) => {
@@ -127,12 +185,19 @@ export default function Trips() {
     const penalty = 0; // This would come from penalty calculations
     const invoiceValue = freight - advance - penalty;
 
+    // Debug departure datetime
+    console.log(`Departure datetime debug for trip ${trip._id}:`, {
+      departure_datetime: trip.departure_datetime,
+      departure_datetime_type: typeof trip.departure_datetime,
+      formatted: formatDateTime(trip.departure_datetime)
+    });
+
     return [
       // Trip & Party Details
       trip.vehicle?.number || "N/A",
       trip.vendor?.name || "N/A", 
       trip.driver?.name || "N/A",
-      generateDriverContact(), // Mock function for driver contact
+      getDriverContact(trip), // Use actual driver contact instead of mock data
       source,
       destination,
       `${trip.expected_distance || 0} km`,
@@ -207,6 +272,19 @@ export default function Trips() {
 
       if (data.trips && Array.isArray(data.trips)) {
         data.trips.forEach(trip => {
+          // Log driver data structure for debugging
+          console.log("Driver data for trip:", trip._id, {
+            driver: trip.driver,
+            driverStructure: {
+              hasDriver: !!trip.driver,
+              hasDriverId: !!trip.driver?.id,
+              hasDriverMobile: !!trip.driver?.mobile,
+              hasDriverIdMobile: !!trip.driver?.id?.mobile,
+              driverIdType: typeof trip.driver?.id,
+              mobile: trip.driver?.id?.mobile || trip.driver?.mobile
+            }
+          });
+          
           const formattedTrip = formatTripForDisplay(trip);
           
           switch (trip.status) {
