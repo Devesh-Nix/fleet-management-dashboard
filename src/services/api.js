@@ -300,3 +300,93 @@ export const subscriptionPaymentAPI = {
     });
   }
 };
+
+// Enhanced Geofence API service
+export const enhancedGeofenceAPI = {
+  // Trigger real-time monitoring for current account (from token)
+  triggerMonitoring: async () => {
+    return apiRequest('/enhanced-geofence-events/monitor', {
+      method: 'POST'
+    });
+  },
+
+  // Create a manual geofence event
+  createEvent: async (eventData) => {
+    return apiRequest('/enhanced-geofence-events', {
+      method: 'POST',
+      body: JSON.stringify(eventData)
+    });
+  },
+
+  // Get geofence events with pagination and filtering
+  getEvents: async (params = {}) => {
+    const query = new URLSearchParams(params).toString();
+    return apiRequest(`/enhanced-geofence-events${query ? '?' + query : ''}`);
+  },
+
+  // Get active (ongoing) geofence events
+  getActiveEvents: async (params = {}) => {
+    const query = new URLSearchParams(params).toString();
+    return apiRequest(`/enhanced-geofence-events/active${query ? '?' + query : ''}`);
+  },
+
+  // Get geofence events summary statistics
+  getSummary: async (params = {}) => {
+    const query = new URLSearchParams(params).toString();
+    return apiRequest(`/enhanced-geofence-events/summary${query ? '?' + query : ''}`);
+  },
+
+  // Export geofence events data
+  exportEvents: async (params = {}) => {
+    const query = new URLSearchParams(params).toString();
+    return apiRequest(`/enhanced-geofence-events/export${query ? '?' + query : ''}`);
+  },
+
+  // Get events for specific vehicle
+  getVehicleEvents: async (vehicleNumber, params = {}) => {
+    const query = new URLSearchParams(params).toString();
+    return apiRequest(`/enhanced-geofence-events/vehicle/${vehicleNumber}${query ? '?' + query : ''}`);
+  },
+
+  // Get events for specific driver
+  getDriverEvents: async (driverMobile, params = {}) => {
+    const query = new URLSearchParams(params).toString();
+    return apiRequest(`/enhanced-geofence-events/driver/${driverMobile}${query ? '?' + query : ''}`);
+  },
+
+  // Get events for specific geofence
+  getGeofenceEvents: async (geofenceId, params = {}) => {
+    const query = new URLSearchParams(params).toString();
+    return apiRequest(`/enhanced-geofence-events/geofence/${geofenceId}${query ? '?' + query : ''}`);
+  },
+
+  // Clean up old/completed events
+  cleanupEvents: async (params = {}) => {
+    return apiRequest('/enhanced-geofence-events/cleanup', {
+      method: 'DELETE',
+      body: JSON.stringify(params)
+    });
+  }
+};
+
+// Geofence Scheduler API service
+export const geofenceSchedulerAPI = {
+  // Start the automated scheduler
+  startScheduler: async () => {
+    return apiRequest('/scheduler/geofence/start', {
+      method: 'POST'
+    });
+  },
+
+  // Stop the automated scheduler
+  stopScheduler: async () => {
+    return apiRequest('/scheduler/geofence/stop', {
+      method: 'POST'
+    });
+  },
+
+  // Get scheduler status
+  getStatus: async () => {
+    return apiRequest('/scheduler/geofence/status');
+  }
+};

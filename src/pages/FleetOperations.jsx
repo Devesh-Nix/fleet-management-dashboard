@@ -14,6 +14,8 @@ import RouteOptimization from "./FleetOperations/RouteOptimization";
 import GeofenceScreenGoogleMaps from "./FleetOperations/GeoFence";
 import Trips from "./FleetOperations/Trips";
 import RandomPieChart from "../components/RandomPieChart";
+import GeofenceMonitoringDashboard from "../components/GeofenceMonitoringDashboard";
+import DriverGeofenceHistory from "../components/DriverGeofenceHistory";
 
 // Reusable table component
 function PlaceholderTable({ title }) {
@@ -71,22 +73,26 @@ export default function FleetOperations() {
               }}
             >
               <Tab value="geofences">Geofences</Tab>
-              
+              <Tab value="geofence-monitoring">Live Monitoring</Tab>
+              <Tab value="driver-history">Driver History</Tab>
               <Tab value="trips">Trips</Tab>
               <Tab value="route-optimization">Route Optimization</Tab>
               <Tab value="fuel">Fuel</Tab>
               <Tab value="tyre-maintenance">Tyre Maintenance</Tab>
               <Tab value="workshop">Workshop</Tab>
-
-
               <Tab value="vehicle-service">Vehicle Service</Tab>
               <Tab value="toll">Toll Tax</Tab>
-
             </TabsHeader>
             <TabsBody>
               {/* Fleet Ops Tabs */}
               <TabPanel value="geofences">
                 <GeofenceScreenGoogleMaps />
+              </TabPanel>
+              <TabPanel value="geofence-monitoring">
+                <GeofenceMonitoringDashboard />
+              </TabPanel>
+              <TabPanel value="driver-history">
+                <DriverGeofenceHistory />
               </TabPanel>
               <TabPanel value="route-optimization">
                 <RouteOptimization />
