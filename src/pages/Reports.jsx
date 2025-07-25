@@ -236,7 +236,32 @@ export default function TripReport() {
 
               <TabPanel value="geofence-report" className="p-0 pt-4">
                 <div className="mb-4">
-                  {/* Removed clickable geofence tab buttons */}
+                  {/* Enhanced Geofence Tab Selector */}
+                  <div className="flex flex-wrap gap-2 mb-4 p-2 bg-gray-50 rounded-lg">
+                    <Typography variant="small" className="text-gray-600 font-medium mr-4 py-2">
+                      View By:
+                    </Typography>
+                    {[
+                      { key: "vehicle-no", label: "Vehicle Number" },
+                      { key: "driver-info", label: "Driver Information" },
+                      { key: "geofence-name", label: "Geofence Name" },
+                      { key: "entry-time", label: "Entry Time" },
+                      { key: "exit-time", label: "Exit Time" },
+                      { key: "duration", label: "Duration" },
+                      { key: "status", label: "Status" }
+                    ].map((tab) => (
+                      <Button
+                        key={tab.key}
+                        size="sm"
+                        variant={activeGeofenceTab === tab.key ? "filled" : "outlined"}
+                        color={activeGeofenceTab === tab.key ? "blue" : "gray"}
+                        onClick={() => setActiveGeofenceTab(tab.key)}
+                        className="text-xs"
+                      >
+                        {tab.label}
+                      </Button>
+                    ))}
+                  </div>
                   <GeofenceEventsReport tab={activeGeofenceTab} />
                 </div>
               </TabPanel>
