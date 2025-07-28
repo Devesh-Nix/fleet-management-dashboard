@@ -26,14 +26,14 @@ export default function VehicleTab() {
   const [assignDialogOpen, setAssignDialogOpen] = useState(false);
   const [selectedVehicle, setSelectedVehicle] = useState(null);
   const [selectedDriverId, setSelectedDriverId] = useState("");
-  const [assignedDrivers, setAssignedDrivers] = useState({});
 
   const token = localStorage.getItem("authToken");
 
   useEffect(() => {
     async function fetchVehicles() {
       try {
-        const response = await fetch("https://api.veyza.in/veyza-api/v0/vehicles", {
+        // Fetch vehicles with populated assignedDriver field
+        const response = await fetch("https://api.veyza.in/veyza-api/v0/vehicles?populate=assignedDriver", {
           headers: {
             "Content-Type": "application/json",
             "Authorization": token ? `Bearer ${token}` : "",
@@ -82,97 +82,6 @@ export default function VehicleTab() {
 
     fetchDrivers();
   }, [token]);
-  // Fetch existing driver assignments
-  useEffect(() => {
-    async function fetchDriverAssignments() {
-      try {
-        const response = await fetch("https://api.veyza.in/veyza-api/v0/vehicle-driver-assignments", {
-          headers: {
-            "Content-Type": "application/json",
-            "Authorization": token ? `Bearer ${token}` : "",
-          },
-          credentials: "include",
-        });
-
-        if (response.ok) {
-          const data = await response.json();
-          const assignments = data.assignments || [];
-          console.log('Fetched driver assignments:', assignments);
-          
-          // Convert assignments to the format expected by the component
-          // Use both vehicle ID and vehicle number for mapping to ensure we catch all assignments
-          const assignmentMap = {};
-          
-          assignments.forEach(assignment => {
-            if (!assignment.isActive) return; // Skip inactive assignments
-            
-            // Extract vehicle information
-            let vehicleId = null;
-            let vehicleNumber = null;
-            
-            if (assignment.vehicleId) {
-              // vehicleId should always be populated (object)
-              if (typeof assignment.vehicleId === 'object') {
-                vehicleId = assignment.vehicleId._id;
-                vehicleNumber = assignment.vehicleId.vehicleNumber;
-              } else {
-                console.warn('VehicleTab: Assignment vehicleId not populated:', assignment);
-                return; // Skip this assignment
-              }
-            }
-            
-            // Extract driver information (should always be populated)
-            let driverInfo = null;
-            if (assignment.driverId) {
-              if (typeof assignment.driverId === 'object') {
-                driverInfo = {
-                  _id: assignment.driverId._id,
-                  driverName: assignment.driverId.driverName,
-                  mobile: assignment.driverId.mobile
-                };
-              } else {
-                console.warn('VehicleTab: Assignment driverId not populated:', assignment);
-                return; // Skip this assignment
-              }
-            }
-            
-            if (driverInfo && (vehicleId || vehicleNumber)) {
-              // Map by vehicle ID if available
-              if (vehicleId) {
-                if (!assignmentMap[vehicleId]) {
-                  assignmentMap[vehicleId] = [];
-                }
-                assignmentMap[vehicleId].push(driverInfo);
-              }
-              
-              // Also map by vehicle number for fallback
-              if (vehicleNumber) {
-                if (!assignmentMap[vehicleNumber]) {
-                  assignmentMap[vehicleNumber] = [];
-                }
-                // Avoid duplicates
-                const existsInArray = assignmentMap[vehicleNumber].some(driver => driver._id === driverInfo._id);
-                if (!existsInArray) {
-                  assignmentMap[vehicleNumber].push(driverInfo);
-                }
-              }
-            }
-          });
-          
-          console.log('Assignment map created:', assignmentMap);
-          setAssignedDrivers(assignmentMap);
-        } else {
-          console.error('Failed to fetch driver assignments:', response.status, response.statusText);
-        }
-      } catch (err) {
-        console.error("Error fetching driver assignments:", err);
-      }
-    }
-
-    if (token) {
-      fetchDriverAssignments();
-    }
-  }, [token]);
 
   const filteredVehicles = vehicles.filter((veh) =>
     veh.vehicleNumber.toLowerCase().includes(searchTerm.toLowerCase())
@@ -186,7 +95,13 @@ export default function VehicleTab() {
     if (!selectedVehicle || !selectedDriverId) return;
 
     try {
-      const response = await fetch("https://api.veyza.in/veyza-api/v0/assign-driver-to-vehicle", {
+      // Find the selected driver to get their mobile number
+      const driver = drivers.find(d => d._id === selectedDriverId);
+      if (!driver || !driver.mobile) {
+        throw new Error("Driver mobile number not found");
+      }
+
+      const response = await fetch("https://api.veyza.in/veyza-api/v0/assign-driver-to-vehicle-by-mobile", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -195,7 +110,7 @@ export default function VehicleTab() {
         credentials: "include",
         body: JSON.stringify({
           vehicleId: selectedVehicle._id,
-          driverId: selectedDriverId
+          driverMobile: driver.mobile
         })
       });
 
@@ -206,32 +121,17 @@ export default function VehicleTab() {
 
       const result = await response.json();
       
-      // Update local state with the assignment
-      const driver = drivers.find(d => d._id === selectedDriverId);
-      if (driver) {
-        const vehicleId = selectedVehicle._id;
-        const vehicleNumber = selectedVehicle.vehicleNumber;
-        
-        // Update both vehicle ID and vehicle number mappings
-        setAssignedDrivers(prev => {
-          const newState = { ...prev };
-          
-          // Add to vehicle ID mapping
-          if (!newState[vehicleId]) {
-            newState[vehicleId] = [];
-          }
-          // Remove existing assignment if any (since one driver per vehicle)
-          newState[vehicleId] = [driver];
-          
-          // Also update vehicle number mapping
-          if (!newState[vehicleNumber]) {
-            newState[vehicleNumber] = [];
-          }
-          newState[vehicleNumber] = [driver];
-          
-          return newState;
-        });
-      }
+      // Update local state with the assignment by updating the vehicle's assignedDriver field
+      setVehicles(prevVehicles => 
+        prevVehicles.map(vehicle => 
+          vehicle._id === selectedVehicle._id 
+            ? { 
+                ...vehicle, 
+                assignedDriver: [...(vehicle.assignedDriver || []), driver]
+              }
+            : vehicle
+        )
+      );
 
       setAssignDialogOpen(false);
       setSelectedVehicle(null);
@@ -256,7 +156,10 @@ export default function VehicleTab() {
           "Content-Type": "application/json",
           "Authorization": token ? `Bearer ${token}` : "",
         },
-        credentials: "include"
+        credentials: "include",
+        body: JSON.stringify({
+          driverId: driverId // Send specific driver ID to remove
+        })
       });
 
       if (!response.ok) {
@@ -264,29 +167,17 @@ export default function VehicleTab() {
         throw new Error(errorData.message || "Failed to unassign driver");
       }
 
-      // Update local state - remove from both vehicle ID and vehicle number mappings
-      setAssignedDrivers(prev => {
-        const newState = { ...prev };
-        const vehicleNumber = vehicle.vehicleNumber;
-        
-        // Remove from vehicle ID mapping
-        if (newState[vehicleId]) {
-          newState[vehicleId] = newState[vehicleId].filter(driver => driver._id !== driverId);
-          if (newState[vehicleId].length === 0) {
-            delete newState[vehicleId];
-          }
-        }
-        
-        // Remove from vehicle number mapping
-        if (newState[vehicleNumber]) {
-          newState[vehicleNumber] = newState[vehicleNumber].filter(driver => driver._id !== driverId);
-          if (newState[vehicleNumber].length === 0) {
-            delete newState[vehicleNumber];
-          }
-        }
-        
-        return newState;
-      });
+      // Update local state by removing the driver from the vehicle's assignedDriver array
+      setVehicles(prevVehicles => 
+        prevVehicles.map(vehicle => 
+          vehicle._id === vehicleId 
+            ? { 
+                ...vehicle, 
+                assignedDriver: (vehicle.assignedDriver || []).filter(driver => driver._id !== driverId)
+              }
+            : vehicle
+        )
+      );
 
       alert("Driver unassigned successfully!");      
     } catch (error) {
@@ -297,8 +188,8 @@ export default function VehicleTab() {
 
   // Get all assigned driver IDs across all vehicles
   const getAllAssignedDriverIds = () => {
-    return Object.values(assignedDrivers)
-      .flat()
+    return vehicles
+      .flatMap(vehicle => vehicle.assignedDriver || [])
       .map(driver => driver._id);
   };
 
@@ -344,22 +235,8 @@ export default function VehicleTab() {
                   </tr>
                 </thead>                <tbody>
                   {filteredVehicles.map((veh, index) => {
-                    // Try to find driver assignments using multiple keys
-                    const vehicleId = veh._id;
-                    const vehicleNumber = veh.vehicleNumber;
-                    
-                    // Check assignments by vehicle ID first, then by vehicle number
-                    let vehicleDrivers = assignedDrivers[vehicleId] || assignedDrivers[vehicleNumber] || [];
-                    
-                    // Debug logging for troubleshooting
-                    if (index === 0) { // Log for first vehicle only to avoid spam
-                      console.log('Vehicle lookup:', {
-                        vehicleId,
-                        vehicleNumber,
-                        availableKeys: Object.keys(assignedDrivers),
-                        foundDrivers: vehicleDrivers
-                      });
-                    }
+                    // Get assigned drivers directly from the vehicle's assignedDriver field
+                    const vehicleDrivers = veh.assignedDriver || [];
 
                     return (
                       <tr className="even:bg-blue-gray-50/50" key={veh._id || index}>
@@ -388,7 +265,7 @@ export default function VehicleTab() {
                                       size="sm"
                                       variant="text"
                                       className="p-0 w-4 h-4"
-                                      onClick={() => handleRemoveDriver(vehicleId, driver._id)}
+                                      onClick={() => handleRemoveDriver(veh._id, driver._id)}
                                     >
                                       <XMarkIcon className="w-3 h-3" />
                                     </IconButton>

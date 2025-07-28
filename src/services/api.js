@@ -320,8 +320,16 @@ export const enhancedGeofenceAPI = {
 
   // Get geofence events with pagination and filtering
   getEvents: async (params = {}) => {
-    const query = new URLSearchParams(params).toString();
-    return apiRequest(`/enhanced-geofence-events${query ? '?' + query : ''}`);
+    const query = new URLSearchParams();
+    
+    // Handle all parameters including date/time filters
+    Object.entries(params).forEach(([key, value]) => {
+      if (value !== undefined && value !== null && value !== '') {
+        query.append(key, value);
+      }
+    });
+    
+    return apiRequest(`/enhanced-geofence-events${query.toString() ? '?' + query.toString() : ''}`);
   },
 
   // Get active (ongoing) geofence events
