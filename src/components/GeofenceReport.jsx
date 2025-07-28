@@ -11,52 +11,36 @@ import {
 } from "@material-tailwind/react";
 import { enhancedGeofenceAPI } from '../services/api';
 
-// Accept tab prop to control filtering and columns
-const GeofenceEventsReport = ({ tab = "vehicle-no" }) => {
+// Simplified component - no tab prop needed
+const GeofenceEventsReport = () => {
   const [events, setEvents] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
   const [entityFilter, setEntityFilter] = useState('all'); // 'all', 'vehicle', 'driver'
-  const [searchQuery, setSearchQuery] = useState('');
-  const [statusFilter, setStatusFilter] = useState('all'); // 'all', 'active', 'completed'
+  const [fromDate, setFromDate] = useState('');
+  const [fromTime, setFromTime] = useState('');
+  const [toDate, setToDate] = useState('');
+  const [toTime, setToTime] = useState('');
 
-  // Map tab columns to API response headers - enhanced to include driver data
-  const tabColumns = {
-    "vehicle-no": [
-      "entityType", "entityId", "geofenceName", "entryTime", "exitTime", "duration", "status"
-    ],
-    "driver-info": [
-      "entityType", "entityId", "driverName", "geofenceName", "entryTime", "exitTime", "duration", "status"
-    ],
-    "geofence-name": [
-      "geofenceName", "entityType", "entityId", "entryTime", "exitTime", "duration", "status"
-    ],
-    "entry-time": [
-      "entryTime", "entityType", "entityId", "geofenceName", "exitTime", "duration", "status"
-    ],
-    "exit-time": [
-      "exitTime", "entityType", "entityId", "geofenceName", "entryTime", "duration", "status"
-    ],
-    "duration": [
-      "duration", "entityType", "entityId", "geofenceName", "entryTime", "exitTime", "status"
-    ],
-    "status": [
-      "status", "entityType", "entityId", "geofenceName", "entryTime", "exitTime", "duration"
-    ],
-  };
+  // Fixed columns for all views
+  const columns = [
+    "entityType", "entityId", "geofenceName", "entryDateTime", "exitDateTime", "duration", "status"
+  ];
 
-  // Helper to format time to IST in HH:MM:SS (24-hour)
-  const formatISTTime = (dateString) => {
-    if (!dateString) return "-";
-    const date = new Date(dateString);
-    if (isNaN(date.getTime())) return dateString; // fallback if not a valid date
+  // Helper to format timestamp to IST with date and time
+  const formatISTDateTime = (timestamp) => {
+    if (!timestamp) return "-";
+    const date = new Date(timestamp);
+    if (isNaN(date.getTime())) return "-"; // fallback if not a valid date
+    
     // Convert to IST (UTC+5:30)
     const utc = date.getTime() + (date.getTimezoneOffset() * 60000);
     const istOffset = 5.5 * 60 * 60 * 1000;
     const istDate = new Date(utc + istOffset);
-    // Format as HH:MM:SS (24-hour) with date
+    
+    // Format as DD/MM/YYYY HH:MM:SS
     const day = istDate.getDate().toString().padStart(2, '0');
     const month = (istDate.getMonth() + 1).toString().padStart(2, '0');
     const year = istDate.getFullYear();
@@ -82,39 +66,36 @@ const GeofenceEventsReport = ({ tab = "vehicle-no" }) => {
     }
   };
 
-  // Enhanced helper to get row data with new fields
+  // Helper to get row data
   const getRowData = (event) => {
-    return tabColumns[tab].map((key) => {
-      // Handle missing/undefined/null values
-      if (event[key] === undefined || event[key] === null || event[key] === "") {
-        if (key === "exitTime" || key === "duration") {
-          return "-";
-        }
-        return "";
-      }
-      
-      // Format specific fields
+    return columns.map((key) => {
+      // Format specific fields first
       switch (key) {
-        case "exitTime":
-        case "entryTime":
-          return formatISTTime(event[key]);
+        case "exitDateTime":
+          return formatISTDateTime(event.exitTimestamp);
+        case "entryDateTime":
+          return formatISTDateTime(event.entryTimestamp);
         case "duration":
-          return formatDuration(event[key]);
+          return formatDuration(event.totalDurationMs);
         case "status":
-          return event[key] === 'active' ? 'Active' : 'Completed';
+          return event.status === 'active' ? 'Active' : 'Completed';
         case "entityType":
-          return event[key] === 'vehicle' ? 'Vehicle' : 'Driver';
+          return event.entityType === 'vehicle' ? 'Vehicle' : 'Driver';
         case "entityId":
           return event.entityType === 'vehicle' ? event.vehicleNumber : event.driverMobile;
-        case "driverName":
-          return event.driverName || event.driverMobile || "-";
+        case "geofenceName":
+          return event.geofenceName || "-";
         default:
+          // Handle missing/undefined/null values for other fields
+          if (event[key] === undefined || event[key] === null || event[key] === "") {
+            return "-";
+          }
           return event[key];
       }
     });
   };
 
-  // Enhanced fetch logic using the new API
+  // Fetch logic using the new API
   useEffect(() => {
     const fetchEvents = async () => {
       setLoading(true);
@@ -126,41 +107,36 @@ const GeofenceEventsReport = ({ tab = "vehicle-no" }) => {
           limit: 20,
         };
 
-        // Add filters
+        // Add entity filter
         if (entityFilter !== 'all') {
           params.entityType = entityFilter;
         }
-        if (statusFilter !== 'all') {
-          params.status = statusFilter;
+
+        // Add date/time filters
+        if (fromDate && fromTime) {
+          params.startDate = `${fromDate}T${fromTime}:00.000Z`;
         }
-        if (searchQuery.trim()) {
-          params.search = searchQuery.trim();
+        if (toDate && toTime) {
+          params.endDate = `${toDate}T${toTime}:59.999Z`;
         }
 
-        // Use the enhanced API based on status filter
-        let data;
-        if (statusFilter === 'active') {
-          data = await enhancedGeofenceAPI.getActiveEvents(params);
-        } else {
-          data = await enhancedGeofenceAPI.getEvents(params);
-        }
-
+        const data = await enhancedGeofenceAPI.getEvents(params);
         setEvents(data.data || []);
         setTotalPages(data.pagination?.pages || 1);
       } catch (err) {
-        setError('Failed to fetch enhanced geofence events: ' + (err.message || err));
-        console.error('Enhanced fetch error:', err);
+        setError('Failed to fetch geofence events: ' + (err.message || err));
+        console.error('Fetch error:', err);
       }
       setLoading(false);
     };
 
     fetchEvents();
-  }, [tab, page, entityFilter, searchQuery, statusFilter]);
+  }, [page, entityFilter, fromDate, fromTime, toDate, toTime]);
 
   // Reset page to 1 when filters change
   useEffect(() => {
     setPage(1);
-  }, [tab, entityFilter, searchQuery, statusFilter]);
+  }, [entityFilter, fromDate, fromTime, toDate, toTime]);
 
   // Function to trigger real-time monitoring
   const triggerMonitoring = async () => {
@@ -168,7 +144,7 @@ const GeofenceEventsReport = ({ tab = "vehicle-no" }) => {
       setLoading(true);
       await enhancedGeofenceAPI.triggerMonitoring();
       // Refresh data after triggering monitoring
-      setPage(1); // This will trigger useEffect to refetch data
+      setPage(1);
     } catch (err) {
       setError('Failed to trigger monitoring: ' + (err.message || err));
     } finally {
@@ -181,7 +157,7 @@ const GeofenceEventsReport = ({ tab = "vehicle-no" }) => {
       <CardBody>
         <div className="flex justify-between items-center mb-4">
           <Typography variant="h6">
-            Enhanced Geofence Events Report
+            Geofence Events Report
           </Typography>
           <Button
             size="sm"
@@ -194,40 +170,56 @@ const GeofenceEventsReport = ({ tab = "vehicle-no" }) => {
           </Button>
         </div>
 
-        {/* Filters Section */}
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-4">
-          <Input
-            label="Search (Vehicle/Driver/Geofence)"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full"
-          />
+        {/* Simplified Filters Section */}
+        <div className="grid grid-cols-1 md:grid-cols-6 gap-4 mb-4">
           <Select
-            label="Entity Type"
+            label="View Records"
             value={entityFilter}
             onChange={(value) => setEntityFilter(value)}
           >
-            <Option value="all">All Types</Option>
-            <Option value="vehicle">Vehicles Only</Option>
-            <Option value="driver">Drivers Only</Option>
+            <Option value="all">All (Vehicle & Driver)</Option>
+            <Option value="vehicle">Vehicle Based</Option>
+            <Option value="driver">Driver Based</Option>
           </Select>
-          <Select
-            label="Status"
-            value={statusFilter}
-            onChange={(value) => setStatusFilter(value)}
-          >
-            <Option value="all">All Status</Option>
-            <Option value="active">Active (In Geofence)</Option>
-            <Option value="completed">Completed</Option>
-          </Select>
+          
+          <Input
+            type="date"
+            label="From Date"
+            value={fromDate}
+            onChange={(e) => setFromDate(e.target.value)}
+          />
+          
+          <Input
+            type="time"
+            label="From Time"
+            value={fromTime}
+            onChange={(e) => setFromTime(e.target.value)}
+          />
+          
+          <Input
+            type="date"
+            label="To Date"
+            value={toDate}
+            onChange={(e) => setToDate(e.target.value)}
+          />
+          
+          <Input
+            type="time"
+            label="To Time"
+            value={toTime}
+            onChange={(e) => setToTime(e.target.value)}
+          />
+          
           <div className="flex items-end">
             <Button
               size="sm"
               variant="outlined"
               onClick={() => {
-                setSearchQuery('');
                 setEntityFilter('all');
-                setStatusFilter('all');
+                setFromDate('');
+                setFromTime('');
+                setToDate('');
+                setToTime('');
                 setPage(1);
               }}
               className="w-full"
@@ -241,12 +233,14 @@ const GeofenceEventsReport = ({ tab = "vehicle-no" }) => {
           <table className="min-w-full border border-gray-200 rounded-lg bg-white">
             <thead>
               <tr>
-                {tabColumns[tab].map((col, idx) => (
+                {columns.map((col, idx) => (
                   <th
                     key={idx}
                     className="px-4 py-2 border-b border-gray-100 bg-gray-50 text-left text-xs font-bold text-gray-700 uppercase"
                   >
-                    {col.replace(/([A-Z])/g, ' $1').trim()}
+                    {col === 'entryDateTime' ? 'Entry Date/Time' : 
+                     col === 'exitDateTime' ? 'Exit Date/Time' :
+                     col.replace(/([A-Z])/g, ' $1').trim()}
                   </th>
                 ))}
               </tr>
@@ -255,16 +249,16 @@ const GeofenceEventsReport = ({ tab = "vehicle-no" }) => {
               {loading ? (
                 <tr>
                   <td
-                    colSpan={tabColumns[tab].length}
+                    colSpan={columns.length}
                     className="px-4 py-4 text-center text-gray-500"
                   >
-                    Loading enhanced geofence events...
+                    Loading geofence events...
                   </td>
                 </tr>
               ) : error ? (
                 <tr>
                   <td
-                    colSpan={tabColumns[tab].length}
+                    colSpan={columns.length}
                     className="px-4 py-4 text-center text-red-500"
                   >
                     {error}
@@ -273,7 +267,7 @@ const GeofenceEventsReport = ({ tab = "vehicle-no" }) => {
               ) : events.length === 0 ? (
                 <tr>
                   <td
-                    colSpan={tabColumns[tab].length}
+                    colSpan={columns.length}
                     className="px-4 py-4 text-center text-gray-500"
                   >
                     No geofence events found.
@@ -288,14 +282,14 @@ const GeofenceEventsReport = ({ tab = "vehicle-no" }) => {
                         className="px-4 py-2 border-b border-gray-100 text-sm text-gray-800 whitespace-nowrap"
                       >
                         {/* Add status badge styling */}
-                        {tabColumns[tab][idx] === 'status' ? (
+                        {columns[idx] === 'status' ? (
                           <Chip
                             value={cell}
                             color={cell === 'Active' ? 'green' : 'blue'}
                             size="sm"
                             className="w-fit"
                           />
-                        ) : tabColumns[tab][idx] === 'entityType' ? (
+                        ) : columns[idx] === 'entityType' ? (
                           <Chip
                             value={cell}
                             color={cell === 'Vehicle' ? 'blue' : 'purple'}
