@@ -166,7 +166,7 @@ export default function VehicleTab() {
         const errorData = await response.json();
         throw new Error(errorData.message || "Failed to unassign driver");
       }
-
+ 
       // Update local state by removing the driver from the vehicle's assignedDriver array
       setVehicles(prevVehicles => 
         prevVehicles.map(vehicle => 
