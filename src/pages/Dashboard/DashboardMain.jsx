@@ -73,7 +73,7 @@ export default function DashboardMain() {
         let driverAssignments = {};
         if (token) {
           try {
-            const assignmentsResponse = await fetch("https://app.veyza.in/veyza-api/v0/vehicle-driver-assignments", {
+            const assignmentsResponse = await fetch("https://api.veyza.in/veyza-api/v0/vehicle-driver-assignments", {
               headers: {
                 "Content-Type": "application/json",
                 "Authorization": `Bearer ${token}`,
@@ -89,20 +89,26 @@ export default function DashboardMain() {
                 // Create a map of vehicle number to driver info from the correct API structure
                 assignmentsData.data.forEach(vehicleAssignment => {
                   const vehicleNumber = vehicleAssignment.vehicleNumber;
+                  console.log('Processing vehicle assignment for:', vehicleNumber, vehicleAssignment);
                   
                   // Check if this vehicle has assigned drivers
                   if (vehicleAssignment.hasDriver && vehicleAssignment.assignedDrivers && vehicleAssignment.assignedDrivers.length > 0) {
                     // Take the first assigned driver (in case there are multiple)
                     const driver = vehicleAssignment.assignedDrivers[0];
+                    console.log('Found driver for', vehicleNumber, ':', driver);
                     driverAssignments[vehicleNumber] = {
                       driverName: driver.driverName,
                       driverContact: driver.mobile,
                       dlNumber: driver.dlNumber,
                       driverId: driver.driverId
                     };
+                  } else {
+                    console.log('No driver assigned for vehicle:', vehicleNumber);
                   }
                 });
                 console.log('Driver assignments mapped:', driverAssignments);
+              } else {
+                console.error('Invalid response structure:', assignmentsData);
               }
             } else {
               console.error('Failed to fetch driver assignments:', assignmentsResponse.status, assignmentsResponse.statusText);
