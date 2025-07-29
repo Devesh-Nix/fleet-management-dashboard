@@ -33,7 +33,7 @@ export default function VehicleTab() {
   const fetchVehiclesData = async () => {
     try {
       // Fetch vehicle-driver assignments from the correct endpoint
-      const response = await fetch("http://localhost:4000/veyza-api/v0/vehicle-driver-assignments", {
+      const response = await fetch("https://api.veyza.in/veyza-api/v0/vehicle-driver-assignments", {
         headers: {
           "Content-Type": "application/json",
           "Authorization": token ? `Bearer ${token}` : "",
