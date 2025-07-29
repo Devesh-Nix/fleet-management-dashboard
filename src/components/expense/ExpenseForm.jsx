@@ -41,52 +41,57 @@ const ExpenseForm = ({
   const [tempDateTime, setTempDateTime] = useState('');
   const dateTimePickerRef = useRef(null);
 
-  // Fetch vehicle-driver assignments on component mount
+  // Fetch vehicle-driver assignments on component mount using same logic as VehicleTab
   useEffect(() => {
     const fetchVehicleDriverAssignments = async () => {
       try {
         const token = localStorage.getItem("authToken");
         if (!token) return;
 
-        const response = await fetch("http://localhost:4000/veyza-api/v0/vehicle-driver-assignments", {
+        // Use the same endpoint and logic as VehicleTab
+        const response = await fetch("https://api.veyza.in/veyza-api/v0/vehicle-driver-assignments", {
           headers: {
             "Content-Type": "application/json",
-            "Authorization": `Bearer ${token}`,
+            "Authorization": token ? `Bearer ${token}` : "",
           },
           credentials: "include",
         });
 
-        if (response.ok) {
-          const data = await response.json();
-          console.log('ExpenseForm: Fetched vehicle assignments response:', data);
+        if (!response.ok) {
+          throw new Error("Failed to fetch vehicle data");
+        }
+
+        const data = await response.json();
+        console.log('ExpenseForm: Vehicle assignments response:', data);
+        
+        if (data.success && data.data) {
+          // Transform the data exactly like VehicleTab does
+          const assignmentMap = {};
           
-          if (data.success && data.data) {
-            // Create a map of vehicle number to driver info from the correct API structure
-            const assignmentMap = {};
-            data.data.forEach(vehicleAssignment => {
-              const vehicleNumber = vehicleAssignment.vehicleNumber;
-              
-              // Check if this vehicle has assigned drivers
-              if (vehicleAssignment.hasDriver && vehicleAssignment.assignedDrivers && vehicleAssignment.assignedDrivers.length > 0) {
-                // Take the first assigned driver (in case there are multiple)
-                const driver = vehicleAssignment.assignedDrivers[0];
-                assignmentMap[vehicleNumber] = {
-                  driverName: driver.driverName,
-                  driverContact: driver.mobile
-                };
-              }
-            });
+          data.data.forEach(vehicleAssignment => {
+            const vehicleNumber = vehicleAssignment.vehicleNumber;
             
-            console.log('ExpenseForm: Assignment map created:', assignmentMap);
-            setVehicleDriverAssignments(assignmentMap);
-          } else {
-            console.error('ExpenseForm: Invalid response structure:', data);
-          }
+            // Check if this vehicle has assigned drivers
+            if (vehicleAssignment.assignedDrivers && vehicleAssignment.assignedDrivers.length > 0) {
+              // Take the first assigned driver (in case there are multiple)
+              const driver = vehicleAssignment.assignedDrivers[0];
+              assignmentMap[vehicleNumber] = {
+                driverName: driver.driverName,
+                driverContact: driver.mobile,
+                driverId: driver.driverId
+              };
+            }
+          });
+          
+          console.log('ExpenseForm: Assignment map created:', assignmentMap);
+          setVehicleDriverAssignments(assignmentMap);
         } else {
-          console.error('ExpenseForm: Failed to fetch assignments:', response.status);
+          console.error('ExpenseForm: Invalid response structure:', data);
+          setVehicleDriverAssignments({});
         }
       } catch (error) {
-        console.error('Failed to fetch vehicle driver assignments:', error);
+        console.error('ExpenseForm: Error fetching vehicle assignments:', error);
+        setVehicleDriverAssignments({});
       }
     };    fetchVehicleDriverAssignments();
   }, []);
