@@ -48,51 +48,40 @@ const ExpenseForm = ({
         const token = localStorage.getItem("authToken");
         if (!token) return;
 
-        const response = await fetch("https://api.veyza.in/veyza-api/v0/vehicle-driver-assignments", {
+        const response = await fetch("http://localhost:4000/veyza-api/v0/vehicle-driver-assignments", {
           headers: {
             "Content-Type": "application/json",
             "Authorization": `Bearer ${token}`,
           },
           credentials: "include",
-        });        if (response.ok) {
+        });
+
+        if (response.ok) {
           const data = await response.json();
-          const assignments = data.assignments || [];
-          console.log('ExpenseForm: Fetched vehicle assignments:', assignments);
+          console.log('ExpenseForm: Fetched vehicle assignments response:', data);
           
-          // Create a map of vehicle number to driver info
-          const assignmentMap = {};
-          assignments.forEach(assignment => {
-            // Handle assignment data with clean schema
-            let vehicleNumber = null;
-            let driverInfo = null;
+          if (data.success && data.data) {
+            // Create a map of vehicle number to driver info from the correct API structure
+            const assignmentMap = {};
+            data.data.forEach(vehicleAssignment => {
+              const vehicleNumber = vehicleAssignment.vehicleNumber;
+              
+              // Check if this vehicle has assigned drivers
+              if (vehicleAssignment.hasDriver && vehicleAssignment.assignedDrivers && vehicleAssignment.assignedDrivers.length > 0) {
+                // Take the first assigned driver (in case there are multiple)
+                const driver = vehicleAssignment.assignedDrivers[0];
+                assignmentMap[vehicleNumber] = {
+                  driverName: driver.driverName,
+                  driverContact: driver.mobile
+                };
+              }
+            });
             
-            // Extract vehicle number (always from populated vehicleId)
-            if (assignment.vehicleId && typeof assignment.vehicleId === 'object') {
-              vehicleNumber = assignment.vehicleId.vehicleNumber;
-            } else {
-              console.warn('ExpenseForm: Assignment missing populated vehicleId:', assignment);
-              return; // Skip this assignment
-            }
-            
-            // Extract driver info (always from populated driverId)
-            if (assignment.driverId && typeof assignment.driverId === 'object') {
-              driverInfo = {
-                driverName: assignment.driverId.driverName,
-                driverContact: assignment.driverId.mobile
-              };
-            } else {
-              console.warn('ExpenseForm: Assignment missing populated driverId:', assignment);
-              return; // Skip this assignment
-            }
-            
-            // Only add active assignments with valid data
-            if (vehicleNumber && driverInfo && assignment.isActive !== false) {
-              assignmentMap[vehicleNumber] = driverInfo;
-            }
-          });
-          
-          console.log('ExpenseForm: Assignment map created:', assignmentMap);
-          setVehicleDriverAssignments(assignmentMap);
+            console.log('ExpenseForm: Assignment map created:', assignmentMap);
+            setVehicleDriverAssignments(assignmentMap);
+          } else {
+            console.error('ExpenseForm: Invalid response structure:', data);
+          }
         } else {
           console.error('ExpenseForm: Failed to fetch assignments:', response.status);
         }
@@ -101,6 +90,13 @@ const ExpenseForm = ({
       }
     };    fetchVehicleDriverAssignments();
   }, []);
+
+  // Initialize vehicle search term when form loads with initial data
+  useEffect(() => {
+    if (initialData?.vehicleNumber) {
+      setVehicleSearchTerm(initialData.vehicleNumber);
+    }
+  }, [initialData?.vehicleNumber]);
 
   // Handle clicks outside dropdown to close it
   useEffect(() => {
@@ -558,7 +554,7 @@ const ExpenseForm = ({
                 className="bg-blue-50"
               />
               <Typography variant="small" className="mt-1 text-blue-600">
-                📍 Automatically assigned to {formData.vehicleNumber}
+                📍 Assigned to {formData.vehicleNumber}
                 <br />
                 📞 Contact: {vehicleDriverAssignments[formData.vehicleNumber].driverContact}
               </Typography>
