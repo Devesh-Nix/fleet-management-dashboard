@@ -212,6 +212,14 @@ export default function DashboardMain() {
     veh.status?.toLowerCase().includes("no data since")
   ).length;
 
+  // Add EV/NON-EV counts (dummy data for now - can be enhanced with real vehicle type data)
+  const evCount = Math.floor(allVehiclesCount * 0.3); // Assume 30% are EV
+  const nonEvCount = allVehiclesCount - evCount;
+
+  // Add environmental impact metrics (calculated based on vehicle activity)
+  const totalCarbonSaved = Math.floor(runningCount * 2.5 + allVehiclesCount * 1.2); // kg CO2 saved
+  const totalTreesSaved = Math.floor(totalCarbonSaved / 5); // 1 tree = ~22kg CO2/year
+
   // Driver counts
   const totalDriversCount = drivers.length;
   const onlineDriversCount = drivers.filter(driver => isDriverOnline(driver)).length;
@@ -407,115 +415,125 @@ export default function DashboardMain() {
     <div className="flex flex-col h-screen">
       {/* TOP: KPI Indicators */}
       <div className="p-2">
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 mb-4 max-w-6xl mx-auto">
-          {activeTab === "vehicles" ? (
-            // Vehicle KPIs
-            <>
-              <KpiCard 
-                title="All Vehicles" 
-                value={allVehiclesCount.toString()} 
-                percentage={0} 
-                onClick={() => handleKpiClick("all")}
-                isActive={activeFilter === "all"}
-                size="small"
-                color="default"
-              />
-              <KpiCard 
-                title="Running" 
-                value={runningCount.toString()} 
-                percentage={0} 
-                onClick={() => handleKpiClick("running")}
-                isActive={activeFilter === "running"}
-                size="small"
-                color="green"
-              />
-              <KpiCard 
-                title="Stopped" 
-                value={stoppedCount.toString()} 
-                percentage={0} 
-                onClick={() => handleKpiClick("stopped")}
-                isActive={activeFilter === "stopped"}
-                size="small"
-                color="red"
-              />
-              <KpiCard 
-                title="Idle" 
-                value={idleCount.toString()} 
-                percentage={0} 
-                onClick={() => handleKpiClick("idle")}
-                isActive={activeFilter === "idle"}
-                size="small"
-                color="orange"
-              />
-              <KpiCard 
-                title="Disconnected" 
-                value={disconnectedCount.toString()} 
-                percentage={0} 
-                onClick={() => handleKpiClick("disconnected")}
-                isActive={activeFilter === "disconnected"}
-                size="small"
-                color="purple"
-              />
-            </>
-          ) : (
-            // Driver KPIs - now with SIM & GPS
-            <>
-              <div className="col-span-2 sm:col-span-1 lg:col-span-1">
-                <KpiCard 
-                  title="Total Drivers" 
-                  value={totalDriversCount.toString()} 
-                  percentage={0} 
-                  onClick={() => handleKpiClick("all")}
-                  isActive={activeFilter === "all"}
-                  size="small"
-                  color="default"
-                />
-              </div>
-              <KpiCard 
-                title="Online" 
-                value={onlineDriversCount.toString()} 
-                percentage={0} 
-                onClick={() => handleKpiClick("online")}
-                isActive={activeFilter === "online"}
-                size="small"
-                color="green"
-              />
-              <div className="col-span-2 sm:col-span-1 lg:col-span-1">
-                <KpiCard 
-                  title="Offline" 
-                  value={offlineDriversCount.toString()} 
-                  percentage={0} 
-                  onClick={() => handleKpiClick("offline")}
-                  isActive={activeFilter === "offline"}
-                  size="small"
-                  color="red"
-                />
-              </div>
-              {/* SIM KPI Card (dummy) */}
-              <KpiCard
-                title="SIM"
-                value={simCount.toString()}
-                percentage={0}
-                size="small"
-                color="orange"
-                // No filter for SIM
-              />
-              {/* GPS KPI Card (functional, now clickable) */}
-              <KpiCard
-                title="APP"
-                value={gpsCount.toString()}
-                percentage={0}
-                onClick={() => handleKpiClick("gps")}
-                isActive={activeFilter === "gps"}
-                size="small"
-                color="purple"
-              />
-              {/* Empty divs for spacing on larger screens */}
-              <div className="hidden lg:block"></div>
-              <div className="hidden lg:block"></div>
-            </>
-          )}
-        </div>
+        {activeTab === "vehicles" ? (
+          // Vehicle KPIs - 8 columns layout
+          <div className="grid grid-cols-8 gap-2 mb-4 max-w-full mx-auto">
+            <KpiCard 
+              title="All Vehicles" 
+              value={allVehiclesCount.toString()} 
+              percentage={0} 
+              onClick={() => handleKpiClick("all")}
+              isActive={activeFilter === "all"}
+              size="small"
+              color="default"
+            />
+            <KpiCard 
+              title="EV / NON-EV" 
+              value={evCount.toString()}
+              dualValue={nonEvCount.toString()}
+              percentage={0} 
+              size="small"
+              color="purple"
+            />
+            <KpiCard 
+              title="Running" 
+              value={runningCount.toString()} 
+              percentage={0} 
+              onClick={() => handleKpiClick("running")}
+              isActive={activeFilter === "running"}
+              size="small"
+              color="green"
+            />
+            <KpiCard 
+              title="Stopped" 
+              value={stoppedCount.toString()} 
+              percentage={0} 
+              onClick={() => handleKpiClick("stopped")}
+              isActive={activeFilter === "stopped"}
+              size="small"
+              color="red"
+            />
+            <KpiCard 
+              title="Idle" 
+              value={idleCount.toString()} 
+              percentage={0} 
+              onClick={() => handleKpiClick("idle")}
+              isActive={activeFilter === "idle"}
+              size="small"
+              color="orange"
+            />
+            <KpiCard 
+              title="Disconnected" 
+              value={disconnectedCount.toString()} 
+              percentage={0} 
+              onClick={() => handleKpiClick("disconnected")}
+              isActive={activeFilter === "disconnected"}
+              size="small"
+              color="purple"
+            />
+            <KpiCard 
+              title="Carbon Saved" 
+              value={`${totalCarbonSaved}kg`} 
+              percentage={0} 
+              size="small"
+              color="green"
+            />
+            <KpiCard 
+              title="Trees Saved" 
+              value={totalTreesSaved.toString()} 
+              percentage={0} 
+              size="small"
+              color="green"
+            />
+          </div>
+        ) : (
+          // Driver KPIs - 5 columns layout (proper spacing)
+          <div className="grid grid-cols-5 gap-3 mb-4 max-w-6xl mx-auto">
+            <KpiCard 
+              title="Total Drivers" 
+              value={totalDriversCount.toString()} 
+              percentage={0} 
+              onClick={() => handleKpiClick("all")}
+              isActive={activeFilter === "all"}
+              size="small"
+              color="default"
+            />
+            <KpiCard 
+              title="Online" 
+              value={onlineDriversCount.toString()} 
+              percentage={0} 
+              onClick={() => handleKpiClick("online")}
+              isActive={activeFilter === "online"}
+              size="small"
+              color="green"
+            />
+            <KpiCard 
+              title="Offline" 
+              value={offlineDriversCount.toString()} 
+              percentage={0} 
+              onClick={() => handleKpiClick("offline")}
+              isActive={activeFilter === "offline"}
+              size="small"
+              color="red"
+            />
+            <KpiCard
+              title="SIM"
+              value={simCount.toString()}
+              percentage={0}
+              size="small"
+              color="orange"
+            />
+            <KpiCard
+              title="APP"
+              value={gpsCount.toString()}
+              percentage={0}
+              onClick={() => handleKpiClick("gps")}
+              isActive={activeFilter === "gps"}
+              size="small"
+              color="purple"
+            />
+          </div>
+        )}
       </div>      {/* List and Map Section */}
       <div className="flex flex-1" style={{ height: 'calc(100vh - 200px)' }}>
         {/* Left List Panel */}

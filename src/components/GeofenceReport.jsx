@@ -155,7 +155,7 @@ const GeofenceEventsReport = () => {
   return (
     <Card className="w-full shadow-sm">
       <CardBody>
-        <div className="flex justify-between items-center mb-4">
+        {/* <div className="flex justify-between items-center mb-4">
           <Typography variant="h6">
             Geofence Events Report
           </Typography>
@@ -168,7 +168,7 @@ const GeofenceEventsReport = () => {
           >
             🔄 Trigger Real-time Check
           </Button>
-        </div>
+        </div> */}
 
         {/* Simplified Filters Section */}
         <div className="grid grid-cols-1 md:grid-cols-6 gap-4 mb-4">

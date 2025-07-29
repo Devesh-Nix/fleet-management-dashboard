@@ -9,15 +9,17 @@ export default function KpiCard({
   onClick, 
   isActive = false,
   size = "normal",
-  color = "default" // Add color prop
+  color = "default",
+  dualValue = null, // Add dual value support
+  dualValueLabel = null // Add dual value label support
 }) {
   // Define size classes with center alignment
   const sizeClasses = {
     small: {
-      card: "min-h-[80px]",
-      padding: "p-3",
+      card: "min-h-[70px]", // Reduced from 80px
+      padding: "p-2", // Reduced from p-3
       title: "text-xs",
-      value: "text-xl",
+      value: "text-lg", // Reduced from text-xl
       comparison: "text-xs"
     },
     normal: {
@@ -32,11 +34,18 @@ export default function KpiCard({
   // Define color themes
   const colorThemes = {
     default: {
-      card: "bg-white border-gray-200",
-      title: "text-blue-gray-600",
-      value: "text-blue-gray-900",
-      active: "ring-blue-500 bg-blue-50",
+      card: "bg-blue-50 border-blue-200", // Changed from white to blue
+      title: "text-blue-700", // Changed to blue
+      value: "text-blue-900",
+      active: "ring-blue-500 bg-blue-100",
       hover: "hover:shadow-lg hover:border-blue-300"
+    },
+    white: { // Add white theme for EV/NON-EV card
+      card: "bg-white border-gray-200",
+      title: "text-gray-600",
+      value: "text-gray-900",
+      active: "ring-gray-500 bg-gray-50",
+      hover: "hover:shadow-lg hover:border-gray-300"
     },
     green: {
       card: "bg-green-50 border-green-200",
@@ -87,12 +96,47 @@ export default function KpiCard({
         >
           {title}
         </Typography>
-        <Typography 
-          variant="h4" 
-          className={`font-bold mb-2 ${currentSize.value} ${currentTheme.value}`}
-        >
-          {value}
-        </Typography>
+        
+        {/* Handle dual value display for EV/NON-EV card */}
+        {dualValue !== null ? (
+          <div className="flex flex-col items-center gap-1 mb-1"> {/* Reduced gap and margin */}
+            <div className="flex items-center gap-2">
+              <div className="text-center">
+                <Typography 
+                  variant="h6" 
+                  className="font-bold text-green-600 text-sm" // Reduced size
+                >
+                  {value}
+                </Typography>
+                <Typography variant="small" className="text-green-600 text-xs">
+                  EV
+                </Typography>
+              </div>
+              <Typography variant="small" className="text-gray-400">
+                /
+              </Typography>
+              <div className="text-center">
+                <Typography 
+                  variant="h6" 
+                  className="font-bold text-blue-600 text-sm" // Reduced size
+                >
+                  {dualValue}
+                </Typography>
+                <Typography variant="small" className="text-blue-600 text-xs">
+                  NON-EV
+                </Typography>
+              </div>
+            </div>
+          </div>
+        ) : (
+          <Typography 
+            variant="h4" 
+            className={`font-bold mb-1 ${currentSize.value} ${currentTheme.value}`} // Reduced margin
+          >
+            {value}
+          </Typography>
+        )}
+        
         {percentage !== undefined && percentage !== 0 && (
           <div className="flex items-center justify-center gap-1">
             <Typography
