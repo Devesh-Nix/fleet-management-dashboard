@@ -400,27 +400,35 @@ export default function Subscription() {
     try {
       console.log('Downloading invoice for payment:', payment.payment_id);
       
-      // Generate invoice using the receipt generator
-      const invoiceData = {
-        invoiceNumber: payment.invoice?.invoice_number || payment.payment_id,
-        invoiceDate: payment.invoice?.invoice_date || payment.payment_date,
-        paymentId: payment.payment_id,
+      // Check if accountData is available
+      if (!accountData) {
+        alert('Account data not available. Please refresh the page and try again.');
+        return;
+      }
+      
+      // Transform payment data to match generateReceipt function expected format
+      const orderDetails = {
+        selectedVehicles: (payment.vehicles || []).map(v => ({
+          vehicleNumber: v.vehicle_number || v.vehicleNumber || 'Unknown Vehicle',
+          _id: v.vehicle_id || v._id
+        })),
+        totalAmount: payment.amount?.baseAmount || 0,
+        gstAmount: payment.amount?.gstAmount || 0,
+        totalWithGst: payment.amount?.totalAmount || 0,
+        plan: payment.subscription_plan?.plan_name || 'Basic',
+        pricePerVehicle: 500
+      };
+
+      const paymentData = {
         transactionId: payment.transaction_id,
-        amount: payment.amount,
-        vehicles: payment.vehicles,
-        subscriptionPlan: payment.subscription_plan,
         paymentMethod: payment.payment_method,
-        status: payment.status,
-        approvedBy: payment.approved_by,
-        notes: payment.notes
+        notes: payment.notes || ''
       };
       
       // Use the receipt generator to create and download invoice
-      await generateReceipt(invoiceData, accountData, {
-        transactionId: payment.transaction_id,
-        paymentMethod: payment.payment_method,
-        notes: payment.notes
-      });
+      console.log('Generating receipt with data:', { orderDetails, accountData, paymentData });
+      generateReceipt(orderDetails, accountData, paymentData);
+      console.log('Receipt generation completed successfully');
       
     } catch (error) {
       console.error('Error downloading invoice:', error);
@@ -933,7 +941,7 @@ export default function Subscription() {
                                     </td>
                                     <td className="p-3 border-b border-blue-gray-50">
                                       <div className="flex items-center space-x-2">
-                                        {payment.status === 'approved' && payment.invoice && (
+                                        {payment.status === 'approved' && (
                                           <button
                                             onClick={() => handleDownloadInvoice(payment)}
                                             className="text-blue-600 hover:text-blue-800 transition-colors p-1 rounded"
@@ -945,7 +953,7 @@ export default function Subscription() {
                                           </button>
                                         )}
                                         <Typography variant="small" color="blue-gray" className="font-normal text-xs">
-                                          {payment.status === 'approved' && payment.invoice ? 'Invoice Available' : 'No Invoice'}
+                                          {payment.status === 'approved' ? 'Invoice Available' : 'No Invoice'}
                                         </Typography>
                                       </div>
                                     </td>
