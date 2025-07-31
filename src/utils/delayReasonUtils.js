@@ -235,7 +235,7 @@ export const generateDelayReasonContent = (vehicleLocation, delayHistory = []) =
             style="width: 100%; padding: 10px; border: 2px solid #fbbf24; border-radius: 8px; font-family: inherit; font-size: 14px; background-color: white; color: #92400e; font-weight: 500;"
           >
             <option value="">🔽 Select delay reason...</option>
-            ${DELAY_REASONS.map(reason => `<option value="${reason}">⚠️ ${reason}</option>`).join('')}
+            ${DELAY_REASONS.map(reason => `<option value="${reason}">${reason}</option>`).join('')}
           </select>
           
           <div style="margin-top: 12px; text-align: right;">
