@@ -8,6 +8,7 @@ import {
   TabsHeader,
   Tab,
   Button,
+  Dialog,
 } from "@material-tailwind/react";
 import { MagnifyingGlassIcon } from "@heroicons/react/24/outline";
 import KpiCard from "./KpiCard";
@@ -19,6 +20,7 @@ import {
   isDriverOnline,
   getDriverStatus
 } from "../../utils/driverInfoUtils.js";
+import { XMarkIcon } from "@heroicons/react/24/solid";
 
 export default function DashboardMain() {
   const [vehicles, setVehicles] = useState([]);
@@ -45,6 +47,59 @@ export default function DashboardMain() {
   const [vehicleHistoryData, setVehicleHistoryData] = useState(null);
   const [isHistoryDisplayed, setIsHistoryDisplayed] = useState(false);
   const [shouldAutoStartReplay, setShouldAutoStartReplay] = useState(false);
+
+  // Function to get battery health status
+  const getBatteryHealthStatus = (health) => {
+    if (health >= 80) return { status: 'Excellent', color: 'green', icon: '🔋' };
+    if (health >= 60) return { status: 'Good', color: 'blue', icon: '🔋' };
+    if (health >= 40) return { status: 'Fair', color: 'yellow', icon: '🔋' };
+    if (health >= 20) return { status: 'Poor', color: 'orange', icon: '⚠️' };
+    return { status: 'Critical', color: 'red', icon: '🚨' };
+  };
+
+  // Function to get battery charge status
+  const getBatteryChargeStatus = (charge) => {
+    if (charge >= 75) return { status: 'High', color: 'green', icon: '🔋' };
+    if (charge >= 50) return { status: 'Medium', color: 'blue', icon: '🔋' };
+    if (charge >= 25) return { status: 'Low', color: 'yellow', icon: '🔋' };
+    if (charge >= 10) return { status: 'Very Low', color: 'orange', icon: '⚠️' };
+    return { status: 'Critical', color: 'red', icon: '🚨' };
+  };
+
+  // Mock battery data generator (replace with real API data)
+  const generateBatteryData = (vehicleNumber) => {
+    const hash = vehicleNumber.split('').reduce((a, b) => a + b.charCodeAt(0), 0);
+    return {
+      health: 20 + (hash % 80), // Random health between 20-100%
+      charge: 10 + (hash % 90), // Random charge between 10-100%
+      voltage: 12.0 + (hash % 50) / 10, // Random voltage around 12V
+      temperature: 20 + (hash % 40), // Random temperature 20-60°C
+      lastUpdated: new Date(Date.now() - (hash % 3600000)) // Random time within last hour
+    };
+  };
+
+  // Handle battery health button click
+  const handleBatteryHealth = (vehicle) => {
+    const batteryData = generateBatteryData(vehicle.vehicleNumber);
+    setSelectedVehicleBattery({
+      vehicleNumber: vehicle.vehicleNumber,
+      type: 'health',
+      data: batteryData
+    });
+    setBatteryModalOpen(true);
+  };
+
+  // Handle battery status button click
+  const handleBatteryStatus = (vehicle) => {
+    const batteryData = generateBatteryData(vehicle.vehicleNumber);
+    setSelectedVehicleBattery({
+      vehicleNumber: vehicle.vehicleNumber,
+      type: 'status',
+      data: batteryData
+    });
+    setBatteryModalOpen(true);
+  };
+
   // Fetch vehicle data with driver assignments
   useEffect(() => {
     async function fetchVehicles() {
@@ -730,6 +785,48 @@ export default function DashboardMain() {
                             className="px-3 py-1 text-xs"
                           >
                             📍 History
+                          </Button>
+                          
+                          {/* Battery Health Button */}
+                          <Button
+                            size="sm"
+                            variant="outlined"
+                            color="green"
+                            className="px-3 py-1 text-xs flex items-center gap-1"
+                          >
+                            {(() => {
+                              const batteryData = generateBatteryData(veh.vehicleNumber);
+                              const healthStatus = getBatteryHealthStatus(batteryData.health);
+                              return (
+                                <>
+                                  {healthStatus.icon}
+                                  <span className={`text-${healthStatus.color}-600`}>
+                                    {batteryData.health}%
+                                  </span>
+                                </>
+                              );
+                            })()}
+                          </Button>
+                          
+                          {/* Battery Status Button */}
+                          <Button
+                            size="sm"
+                            variant="outlined"
+                            color="blue"
+                            className="px-3 py-1 text-xs flex items-center gap-1"
+                          >
+                            {(() => {
+                              const batteryData = generateBatteryData(veh.vehicleNumber);
+                              const chargeStatus = getBatteryChargeStatus(batteryData.charge);
+                              return (
+                                <>
+                                  {chargeStatus.icon}
+                                  <span className={`text-${chargeStatus.color}-600`}>
+                                    {batteryData.charge}%
+                                  </span>
+                                </>
+                              );
+                            })()}
                           </Button>
                         </div>
                       </CardBody>
