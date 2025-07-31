@@ -414,7 +414,7 @@ const FleetUtilization = () => {
     const freightAmount = trip.freight_amount || trip.amount || 0;
     const penaltyAmount = trip.penalty_amount || trip.penalty || 0;
     const advanceAmount = trip.advance_amount || trip.advance || 0;
-    const calculatedInvoiceValue = freightAmount - advanceAmount - penaltyAmount;
+    const calculatedInvoiceValue = freightAmount - penaltyAmount;
 
     return {
       vehicleNo: trip.vehicle?.number || "N/A",
