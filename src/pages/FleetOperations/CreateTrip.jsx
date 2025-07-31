@@ -121,32 +121,97 @@ export default function CreateTripModal({ open, handleClose, onTripCreated }) {
 
     // Fetch vehicle-driver assignments
     useEffect(() => {
-        fetchData("vehicle-driver-assignments", (assignmentsArray) => {
-            const mappedAssignments = {};
-            if (Array.isArray(assignmentsArray)) {
-                assignmentsArray.forEach(assignment => {
-                    const vehicleId = assignment.vehicleId?._id;
-                    const vehicleNumber = assignment.vehicleId?.vehicleNumber;
-                    const driverInfo = assignment.driverId ? {
-                        driverId: assignment.driverId._id,
-                        driverName: assignment.driverId.driverName,
-                        driverContact: assignment.driverId.mobile,
-                        assignedAt: assignment.assignedAt
-                    } : null;
-
-                    if (vehicleId && vehicleNumber && driverInfo && assignment.isActive !== false) {
-                        mappedAssignments[vehicleId] = { vehicleNumber, driver: driverInfo };
-                    } else {
-                        console.warn('Skipping assignment due to missing/invalid data or inactive status:', assignment);
-                    }
-                });
-            } else {
-                console.error("Expected an array for vehicle-driver assignments, but received:", assignmentsArray);
-                setErrorState(prev => ({ ...prev, assignments: "Invalid assignments data format." }));
+        const fetchVehicleDriverAssignments = async () => {
+            if (!token) {
+                setErrorState(prev => ({ ...prev, assignments: "Authentication token not found. Please log in." }));
+                setLoadingState(prev => ({ ...prev, assignments: false }));
+                console.error("Error: assignments - Authentication token not found.");
+                return;
             }
-            setVehicleDriverAssignments(mappedAssignments);
-        }, 'assignments', 'assignments', 'assignments');
-    }, [fetchData]);
+
+            setLoadingState(prev => ({ ...prev, assignments: true }));
+            setErrorState(prev => ({ ...prev, assignments: "" }));
+
+            try {
+                const response = await fetch("https://api.veyza.in/veyza-api/v0/vehicle-driver-assignments", {
+                    headers: {
+                        "Content-Type": "application/json",
+                        "Authorization": `Bearer ${token}`,
+                    },
+                    credentials: "include",
+                });
+
+                console.log("=== VEHICLE-DRIVER ASSIGNMENTS DEBUG ===");
+                console.log("Request URL:", "https://api.veyza.in/veyza-api/v0/vehicle-driver-assignments");
+                console.log("Request Headers:", {
+                    "Content-Type": "application/json",
+                    "Authorization": `Bearer ${token}`,
+                });
+                console.log("Response Status:", response.status);
+                console.log("Response OK:", response.ok);
+
+                if (!response.ok) {
+                    const errorData = await response.json();
+                    console.log("Error Response Data:", errorData);
+                    throw new Error(errorData.message || "Failed to fetch vehicle-driver assignments");
+                }
+
+                const data = await response.json();
+                console.log("Raw API Response Data:", data);
+
+                const mappedAssignments = {};
+
+                if (data.success && data.data && Array.isArray(data.data)) {
+                    console.log("Processing assignments from data.data array:", data.data);
+                    
+                    data.data.forEach((vehicleAssignment, index) => {
+                        console.log(`Processing vehicle assignment ${index + 1}:`, vehicleAssignment);
+                        
+                        const vehicleNumber = vehicleAssignment.vehicleNumber;
+                        const vehicleId = vehicleAssignment.vehicleId; // This is the MongoDB _id
+                        
+                        // Check if this vehicle has assigned drivers
+                        if (vehicleAssignment.hasDriver && vehicleAssignment.assignedDrivers && vehicleAssignment.assignedDrivers.length > 0) {
+                            // Take the first assigned driver (in case there are multiple)
+                            const driver = vehicleAssignment.assignedDrivers[0];
+                            console.log(`✅ Found driver for ${vehicleNumber}:`, driver);
+                            
+                            // Use vehicleNumber as key but store both vehicleId and vehicleNumber
+                            mappedAssignments[vehicleNumber] = {
+                                vehicleId: vehicleId, // MongoDB ObjectId for the vehicle
+                                vehicleNumber: vehicleNumber,
+                                driver: {
+                                    driverId: driver.driverId, // MongoDB ObjectId for the driver
+                                    driverName: driver.driverName,
+                                    driverContact: driver.mobile,
+                                    dlNumber: driver.dlNumber
+                                }
+                            };
+                        } else {
+                            console.log(`❌ No driver assigned for vehicle: ${vehicleNumber}`);
+                        }
+                    });
+                } else {
+                    console.error("Expected success:true and data array, but received:", data);
+                    setErrorState(prev => ({ ...prev, assignments: "Invalid assignments data format." }));
+                }
+
+                console.log("Final mapped assignments:", mappedAssignments);
+                console.log("Number of vehicles processed:", Object.keys(mappedAssignments).length);
+                console.log("=== END VEHICLE-DRIVER ASSIGNMENTS DEBUG ===");
+
+                setVehicleDriverAssignments(mappedAssignments);
+
+            } catch (err) {
+                console.error("Error fetching vehicle-driver assignments:", err);
+                setErrorState(prev => ({ ...prev, assignments: `Failed to fetch assignments: ${err.message}` }));
+            } finally {
+                setLoadingState(prev => ({ ...prev, assignments: false }));
+            }
+        };
+
+        fetchVehicleDriverAssignments();
+    }, [token]);
 
     // Fetch geofences
     useEffect(() => {
@@ -415,10 +480,10 @@ export default function CreateTripModal({ open, handleClose, onTripCreated }) {
 
             // Create the trip data with proper field mapping for backend
             const tripData = {
-                // Vehicle and driver data
-                vehicleId: newTrip.vehicleId,
+                // Vehicle and driver data - use proper MongoDB ObjectIds
+                vehicleId: newTrip.vehicleId, // MongoDB ObjectId for vehicle
                 vehicleNumber: newTrip.vehicleNumber,
-                driverId: newTrip.driverId,
+                driverId: newTrip.driverId, // MongoDB ObjectId for driver
                 driverName: newTrip.driverName,
                 
                 // Route data - use saved route if selected, otherwise source/destination
@@ -668,14 +733,14 @@ export default function CreateTripModal({ open, handleClose, onTripCreated }) {
                     {/* Vehicle Selection */}
                     <Select
                         label="Select Vehicle"
-                        name="vehicleId"
-                        value={newTrip.vehicleId}
+                        name="vehicleNumber"
+                        value={newTrip.vehicleNumber}
                         onChange={(value) => {
                             const selectedAssignment = vehicleDriverAssignments[value];
                             setNewTrip((prev) => ({
                                 ...prev,
-                                vehicleId: value,
-                                vehicleNumber: selectedAssignment ? selectedAssignment.vehicleNumber : "",
+                                vehicleId: selectedAssignment ? selectedAssignment.vehicleId : "", // Use the MongoDB ObjectId
+                                vehicleNumber: value, // This is now the actual vehicleNumber
                                 driverId: selectedAssignment ? selectedAssignment.driver.driverId : "",
                                 driverName: selectedAssignment ? selectedAssignment.driver.driverName : "",
                             }));
@@ -690,8 +755,8 @@ export default function CreateTripModal({ open, handleClose, onTripCreated }) {
                         ) : Object.keys(vehicleDriverAssignments).length === 0 ? (
                             <Option disabled>No vehicles available</Option>
                         ) : (
-                            Object.entries(vehicleDriverAssignments).map(([vehicleId, assignment]) => (
-                                <Option key={vehicleId} value={vehicleId}>
+                            Object.entries(vehicleDriverAssignments).map(([vehicleNumber, assignment]) => (
+                                <Option key={vehicleNumber} value={vehicleNumber}>
                                     {assignment.vehicleNumber} (Driver: {assignment.driver.driverName})
                                 </Option>
                             ))
