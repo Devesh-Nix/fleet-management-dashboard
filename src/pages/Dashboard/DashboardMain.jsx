@@ -50,20 +50,29 @@ export default function DashboardMain() {
 
   // Function to get battery health status
   const getBatteryHealthStatus = (health) => {
-    if (health >= 80) return { status: 'Excellent', color: 'green', icon: '🔋' };
-    if (health >= 60) return { status: 'Good', color: 'blue', icon: '🔋' };
-    if (health >= 40) return { status: 'Fair', color: 'yellow', icon: '🔋' };
-    if (health >= 20) return { status: 'Poor', color: 'orange', icon: '⚠️' };
-    return { status: 'Critical', color: 'red', icon: '🚨' };
+    if (health >= 80) return { status: 'Excellent', color: 'green' };
+    if (health >= 60) return { status: 'Good', color: 'blue' };
+    if (health >= 40) return { status: 'Fair', color: 'yellow' };
+    if (health >= 20) return { status: 'Poor', color: 'orange' };
+    return { status: 'Critical', color: 'red' };
+  };
+
+  // Function to get engine health status
+  const getEngineHealthStatus = (health) => {
+    if (health >= 80) return { status: 'Excellent', color: 'green' };
+    if (health >= 60) return { status: 'Good', color: 'blue' };
+    if (health >= 40) return { status: 'Fair', color: 'yellow' };
+    if (health >= 20) return { status: 'Poor', color: 'orange' };
+    return { status: 'Critical', color: 'red' };
   };
 
   // Function to get battery charge status
   const getBatteryChargeStatus = (charge) => {
-    if (charge >= 75) return { status: 'High', color: 'green', icon: '🔋' };
-    if (charge >= 50) return { status: 'Medium', color: 'blue', icon: '🔋' };
-    if (charge >= 25) return { status: 'Low', color: 'yellow', icon: '🔋' };
-    if (charge >= 10) return { status: 'Very Low', color: 'orange', icon: '⚠️' };
-    return { status: 'Critical', color: 'red', icon: '🚨' };
+    if (charge >= 75) return { status: 'High', color: 'green' };
+    if (charge >= 50) return { status: 'Medium', color: 'blue' };
+    if (charge >= 25) return { status: 'Low', color: 'yellow' };
+    if (charge >= 10) return { status: 'Very Low', color: 'orange' };
+    return { status: 'Critical', color: 'red' };
   };
 
   // Mock battery data generator (replace with real API data)
@@ -72,9 +81,16 @@ export default function DashboardMain() {
     return {
       health: 20 + (hash % 80), // Random health between 20-100%
       charge: 10 + (hash % 90), // Random charge between 10-100%
-      voltage: 12.0 + (hash % 50) / 10, // Random voltage around 12V
-      temperature: 20 + (hash % 40), // Random temperature 20-60°C
-      lastUpdated: new Date(Date.now() - (hash % 3600000)) // Random time within last hour
+    };
+  };
+
+  // Mock engine data generator (replace with real API data)
+  const generateEngineData = (vehicleNumber) => {
+    const hash = vehicleNumber.split('').reduce((a, b) => a + b.charCodeAt(0), 0);
+    return {
+      health: 30 + ((hash * 2) % 70), // Random health between 30-100%
+      temperature: 80 + (hash % 40), // Random temperature 80-120°C
+      oilPressure: 20 + (hash % 30), // Random oil pressure
     };
   };
 
@@ -773,7 +789,7 @@ export default function DashboardMain() {
                         </Typography>
                         
                         {/* Action Buttons */}
-                        <div className="flex gap-2 mt-2">
+                        <div className="flex flex-wrap gap-2 mt-2">
                           <Button
                             size="sm"
                             variant="outlined"
@@ -782,9 +798,14 @@ export default function DashboardMain() {
                               e.stopPropagation();
                               handleShowVehicleHistory(veh.vehicleNumber);
                             }}
-                            className="px-3 py-1 text-xs"
+                            className="px-3 py-1 text-xs flex items-center gap-1"
+                            title="History"
                           >
-                            📍 History
+                            <img
+                              src="/vehicle_history.png"
+                              alt="History"
+                              className="w-4 h-4"
+                            />
                           </Button>
                           
                           {/* Battery Health Button */}
@@ -792,39 +813,69 @@ export default function DashboardMain() {
                             size="sm"
                             variant="outlined"
                             color="green"
-                            className="px-3 py-1 text-xs flex items-center gap-1"
+                            className="px-2 py-1 text-xs flex items-center gap-1"
+                            title="Battery Health"
                           >
+                            <img 
+                              src="/battery_health.png" 
+                              alt="Battery Health" 
+                              className="w-4 h-4"
+                            />
                             {(() => {
                               const batteryData = generateBatteryData(veh.vehicleNumber);
                               const healthStatus = getBatteryHealthStatus(batteryData.health);
                               return (
-                                <>
-                                  {healthStatus.icon}
-                                  <span className={`text-${healthStatus.color}-600`}>
-                                    {batteryData.health}%
-                                  </span>
-                                </>
+                                <span className={`text-${healthStatus.color}-600 font-semibold`}>
+                                  {batteryData.health}%
+                                </span>
                               );
                             })()}
                           </Button>
-                          
+
                           {/* Battery Status Button */}
                           <Button
                             size="sm"
                             variant="outlined"
                             color="blue"
-                            className="px-3 py-1 text-xs flex items-center gap-1"
+                            className="px-2 py-1 text-xs flex items-center gap-1"
+                            title="Battery Status"
                           >
+                            <img 
+                              src="/battery_status.png" 
+                              alt="Battery Status" 
+                              className="w-4 h-4"
+                            />
                             {(() => {
                               const batteryData = generateBatteryData(veh.vehicleNumber);
                               const chargeStatus = getBatteryChargeStatus(batteryData.charge);
                               return (
-                                <>
-                                  {chargeStatus.icon}
-                                  <span className={`text-${chargeStatus.color}-600`}>
-                                    {batteryData.charge}%
-                                  </span>
-                                </>
+                                <span className={`text-${chargeStatus.color}-600 font-semibold`}>
+                                  {batteryData.charge}%
+                                </span>
+                              );
+                            })()}
+                          </Button>
+                          
+                          {/* Engine Health Button */}
+                          <Button
+                            size="sm"
+                            variant="outlined"
+                            color="blue"
+                            className="px-2 py-1 text-xs flex items-center gap-1"
+                            title="Engine Health"
+                          >
+                            <img 
+                              src="/engine_health.png" 
+                              alt="Engine Health" 
+                              className="w-4 h-4"
+                            />
+                            {(() => {
+                              const engineData = generateEngineData(veh.vehicleNumber);
+                              const healthStatus = getEngineHealthStatus(engineData.health);
+                              return (
+                                <span className={`text-${healthStatus.color}-600 font-semibold`}>
+                                  {engineData.health}%
+                                </span>
                               );
                             })()}
                           </Button>
