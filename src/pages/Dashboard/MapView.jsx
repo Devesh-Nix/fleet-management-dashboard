@@ -233,7 +233,7 @@ export default function MapView({
           map,
           title: location.vehicleNumber,
           icon: {
-            url: "https://cdn-icons-png.flaticon.com/512/3448/3448339.png",
+            url: "/vehicle_truck.png",
             scaledSize: new window.google.maps.Size(32, 32),
           },
         });        // Get delay history for this vehicle
