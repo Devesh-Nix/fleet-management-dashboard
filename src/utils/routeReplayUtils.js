@@ -1,15 +1,11 @@
 // Utility functions for route replay animation
 
 export const createVehicleReplayMarker = (map, vehicleNumber, initialPosition) => {
-  // Create a modern, more visible car icon for replay
+  // Use the vehicle_truck.png image for route replay
   const carIcon = {
-    path: "M18.92 6.01C18.72 5.42 18.16 5 17.5 5h-11C5.84 5 5.28 5.42 5.08 6.01L3 12v8a1 1 0 0 0 1 1h1a1 1 0 0 0 1-1v-1h12v1a1 1 0 0 0 1 1h1a1 1 0 0 0 1-1v-8l-1.08-5.99zM6.5 16a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3zm11 0a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3zM19 11H5V9.5l1.5-3h11L19 9.5V11z",
-    fillColor: '#FF6B35', // Bright orange for visibility
-    fillOpacity: 1,
-    strokeColor: '#FFFFFF', // White outline for contrast
-    strokeWeight: 2,
-    scale: 1.5, // Larger for better visibility
-    anchor: new window.google.maps.Point(12, 12), // Center the icon
+    url: '/vehicle_truck.png',
+    scaledSize: new window.google.maps.Size(42, 16), // Size of the icon
+    anchor: new window.google.maps.Point(21, 8), // Center the icon
     rotation: 0,
   };
 
@@ -23,7 +19,7 @@ export const createVehicleReplayMarker = (map, vehicleNumber, initialPosition) =
     optimized: false, // Better for custom icons
   });
 
-  // Add a subtle pulsing shadow effect
+  // Add a subtle pulsing effect by changing size
   let pulseInterval;
   let isGlowing = false;
   
@@ -32,10 +28,10 @@ export const createVehicleReplayMarker = (map, vehicleNumber, initialPosition) =
     
     isGlowing = !isGlowing;
     const glowIcon = {
-      ...carIcon,
-      fillColor: isGlowing ? '#FF8C42' : '#FF6B35',
-      scale: isGlowing ? 1.6 : 1.5,
-      strokeWeight: isGlowing ? 3 : 2,
+      url: '/vehicle_truck.png',
+      scaledSize: new window.google.maps.Size(isGlowing ? 47 : 42, isGlowing ? 21 : 16),
+      anchor: new window.google.maps.Point(isGlowing ? 23.5 : 21, isGlowing ? 10.5 : 8),
+      rotation: carIcon.rotation || 0,
     };
     
     marker.setIcon(glowIcon);
@@ -51,11 +47,16 @@ export const createVehicleReplayMarker = (map, vehicleNumber, initialPosition) =
     
     // Calculate bearing (direction) in degrees
     let bearing = Math.atan2(deltaLng, deltaLat) * (180 / Math.PI);
-    bearing = (bearing + 90 + 360) % 360; // Adjust for car icon orientation and normalize
+    bearing = (bearing + 90 + 360) % 360; // Adjust for vehicle icon orientation and normalize
     
-    // Update marker icon with rotation
+    // Store rotation in carIcon for use in glow effect
+    carIcon.rotation = bearing;
+    
+    // Update marker icon with rotation (Note: PNG rotation may not be visible in all browsers)
     const rotatedIcon = {
-      ...carIcon,
+      url: '/vehicle_truck.png',
+      scaledSize: new window.google.maps.Size(42, 16),
+      anchor: new window.google.maps.Point(21, 8),
       rotation: bearing,
     };
     
