@@ -234,7 +234,7 @@ export default function MapView({
           title: location.vehicleNumber,
           icon: {
             url: "/vehicle_truck.png",
-            scaledSize: new window.google.maps.Size(32, 32),
+            scaledSize: new window.google.maps.Size(42, 16),
           },
         });        // Get delay history for this vehicle
         const vehicleDelayHistory = delayHistory[location.vehicleNumber] || [];
