@@ -78,7 +78,7 @@ export default function FleetOperations() {
               <Tab value="trips">Trips</Tab>
               <Tab value="route-optimization">Route Optimization</Tab>
               <Tab value="fuel">Fuel</Tab>
-              <Tab value="tyre-maintenance">Tyre Maintenance</Tab>
+              <Tab value="tyre-maintenance">Tyre Management</Tab>
               <Tab value="workshop">Workshop</Tab>
               <Tab value="vehicle-service">Vehicle Service</Tab>
               <Tab value="toll">Toll Tax</Tab>
