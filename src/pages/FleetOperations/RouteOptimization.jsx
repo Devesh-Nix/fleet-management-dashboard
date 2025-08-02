@@ -844,9 +844,14 @@ export default function RouteOptimization() {
                                 <Select
                                     variant="outlined"
                                     label="Source Geofence"
-                                    value={locations.source}
+                                    value={locations.source || ""}
                                     onChange={(value) => handleLocationChange('source', value)}
                                     disabled={isGeofenceLoading}
+                                    selected={(element) => {
+                                        if (!locations.source) return "Select Source";
+                                        const geofence = geofences.find(gf => gf._id === locations.source);
+                                        return geofence ? geofence.name : "Select Source";
+                                    }}
                                 >
                                     <Option value="">Select Source</Option>
                                     {geofences.map(gf => (
@@ -857,9 +862,15 @@ export default function RouteOptimization() {
                                 <Select
                                     variant="outlined"
                                     label="Destination Geofence"
-                                    value={locations.destination}
+                                    value={locations.destination || ""}
                                     onChange={(value) => handleLocationChange('destination', value)}
                                     disabled={isGeofenceLoading}
+                                    selected={(element) => {
+                                        if (locations.destination === "RETURN_TO_SOURCE") return "Return to Source";
+                                        if (!locations.destination) return "Select Destination";
+                                        const geofence = geofences.find(gf => gf._id === locations.destination);
+                                        return geofence ? geofence.name : "Select Destination";
+                                    }}
                                 >
                                     <Option value="RETURN_TO_SOURCE">Return to Source</Option>
                                     {dropdownOptions.destination.map(gf => (
@@ -870,9 +881,14 @@ export default function RouteOptimization() {
                                 <Select
                                     variant="outlined"
                                     label="Checkpoint 1 (Optional)"
-                                    value={locations.checkpoint1}
+                                    value={locations.checkpoint1 || ""}
                                     onChange={(value) => handleLocationChange('checkpoint1', value)}
                                     disabled={isGeofenceLoading}
+                                    selected={(element) => {
+                                        if (!locations.checkpoint1) return "None";
+                                        const geofence = geofences.find(gf => gf._id === locations.checkpoint1);
+                                        return geofence ? geofence.name : "None";
+                                    }}
                                 >
                                     <Option value="">None</Option>
                                     {dropdownOptions.checkpoint1.map(gf => (
@@ -883,9 +899,14 @@ export default function RouteOptimization() {
                                 <Select
                                     variant="outlined"
                                     label="Checkpoint 2 (Optional)"
-                                    value={locations.checkpoint2}
+                                    value={locations.checkpoint2 || ""}
                                     onChange={(value) => handleLocationChange('checkpoint2', value)}
                                     disabled={isGeofenceLoading}
+                                    selected={(element) => {
+                                        if (!locations.checkpoint2) return "None";
+                                        const geofence = geofences.find(gf => gf._id === locations.checkpoint2);
+                                        return geofence ? geofence.name : "None";
+                                    }}
                                 >
                                     <Option value="">None</Option>
                                     {dropdownOptions.checkpoint2.map(gf => (
@@ -896,9 +917,14 @@ export default function RouteOptimization() {
                                 <Select
                                     variant="outlined"
                                     label="Checkpoint 3 (Optional)"
-                                    value={locations.checkpoint3}
+                                    value={locations.checkpoint3 || ""}
                                     onChange={(value) => handleLocationChange('checkpoint3', value)}
                                     disabled={isGeofenceLoading}
+                                    selected={(element) => {
+                                        if (!locations.checkpoint3) return "None";
+                                        const geofence = geofences.find(gf => gf._id === locations.checkpoint3);
+                                        return geofence ? geofence.name : "None";
+                                    }}
                                 >
                                     <Option value="">None</Option>
                                     {dropdownOptions.checkpoint3.map(gf => (
