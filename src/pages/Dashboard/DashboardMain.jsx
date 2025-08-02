@@ -23,6 +23,10 @@ import {
 import { XMarkIcon } from "@heroicons/react/24/solid";
 
 export default function DashboardMain() {
+  // Use localStorage to persist tab
+  const getInitialTab = () => localStorage.getItem("dashboardActiveTab") || "vehicles";
+  const [activeTab, setActiveTab] = useState(getInitialTab());
+  
   const [vehicles, setVehicles] = useState([]);
   const [drivers, setDrivers] = useState([]);
   const [enhancedDrivers, setEnhancedDrivers] = useState([]);
@@ -30,7 +34,6 @@ export default function DashboardMain() {
   const [loadingDrivers, setLoadingDrivers] = useState(true);
   const [error, setError] = useState("");
   const [searchTerm, setSearchTerm] = useState("");
-  const [activeTab, setActiveTab] = useState("vehicles");
   const [activeFilter, setActiveFilter] = useState("all");
   const [showAll, setShowAll] = useState(false);
   const mapRef = useRef(null);
@@ -272,6 +275,11 @@ export default function DashboardMain() {
     if (vehicleHistoryData) {
       setVehicleHistoryData(null);
     }
+  }, [activeTab]);
+
+  // Save tab to localStorage on change
+  useEffect(() => {
+    localStorage.setItem("dashboardActiveTab", activeTab);
   }, [activeTab]);
 
   // Vehicle counts (based on first 5 vehicles only)

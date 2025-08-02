@@ -1,5 +1,5 @@
 // src/pages/Administration/Alerts.jsx
-import React, { useState, Fragment } from "react";
+import React, { useState, useEffect, Fragment } from "react";
 import {
   Card,
   CardBody,
@@ -37,10 +37,15 @@ const sampleAlerts = [
 ];
 
 export default function Alerts() {
-  // State for alerts list, which in this demo uses sample data.
+  // Persist tab selection in localStorage
+  const getInitialTab = () => localStorage.getItem("alertsActiveTab") || "all";
+  const [activeTab, setActiveTab] = useState(getInitialTab());
   const [alerts, setAlerts] = useState(sampleAlerts);
-  const [activeTab, setActiveTab] = useState("all");
   const [showConfigureModal, setShowConfigureModal] = useState(false);
+
+  useEffect(() => {
+    localStorage.setItem("alertsActiveTab", activeTab);
+  }, [activeTab]);
 
   // For the demo, we use the same sample data for every tab.
   // In a real application, you might filter by alert type or other criteria.
@@ -165,17 +170,16 @@ export default function Alerts() {
                 Configure Alerts
               </Button>
             </div>
-            <Tabs value={activeTab} onChange={setActiveTab}>
+            <Tabs value={activeTab}>
               <TabsHeader
                 indicatorProps={{
-                  // Changed to gradient
                   className: "bg-gradient-to-r from-[#b39ddb] to-[#7e57c2]",
                 }}
               >
-                <Tab value="all">All Alerts</Tab>
-                <Tab value="upcoming">Upcoming</Tab>
-                <Tab value="overdue">Overdue</Tab>
-                <Tab value="resolved">Resolved</Tab>
+                <Tab value="all" onClick={() => setActiveTab("all")}>All Alerts</Tab>
+                <Tab value="upcoming" onClick={() => setActiveTab("upcoming")}>Upcoming</Tab>
+                <Tab value="overdue" onClick={() => setActiveTab("overdue")}>Overdue</Tab>
+                <Tab value="resolved" onClick={() => setActiveTab("resolved")}>Resolved</Tab>
               </TabsHeader>
               <TabsBody>
                 <TabPanel value="all">{renderAlertsTable(allAlerts)}</TabPanel>
@@ -187,7 +191,6 @@ export default function Alerts() {
           </CardBody>
         </Card>
       </div>
-
       <ConfigureAlertsModal
         open={showConfigureModal}
         onClose={() => setShowConfigureModal(false)}
