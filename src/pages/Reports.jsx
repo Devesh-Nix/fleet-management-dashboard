@@ -17,9 +17,17 @@ const REQUIRED_COLUMNS = [
 export default function TripReport() {
   const navigate = useNavigate();
   const [data, setData] = useState([]);
-  const [columns, setColumns] = useState([]);  const [loading, setLoading] = useState(true);
+  const [columns, setColumns] = useState([]);
+  const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
-  const [activeTab, setActiveTab] = useState("report-trip");
+
+  // Persist tab selection in localStorage
+  const getInitialTab = () => localStorage.getItem("reportsActiveTab") || "report-trip";
+  const [activeTab, setActiveTab] = useState(getInitialTab());
+
+  useEffect(() => {
+    localStorage.setItem("reportsActiveTab", activeTab);
+  }, [activeTab]);
 
   // Pagination state
   const [page, setPage] = useState(1);
@@ -93,26 +101,11 @@ export default function TripReport() {
   const totalPages = Math.ceil(data.length / PAGE_SIZE);
   const paginatedData = data.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
   const tabsData = [
-    {
-      label: "Trip Report",
-      value: "report-trip",
-    },
-    {
-      label: "Summary Report",
-      value: "summary-report",
-    },
-    {
-      label: "Geofence Report",
-      value: "geofence-report",
-    },
-    {
-      label: "Delay Report",
-      value: "delay-report",
-    },
-    {
-      label: "Custom",
-      value: "custom",
-    },
+    { label: "Trip Report", value: "report-trip" },
+    { label: "Summary Report", value: "summary-report" },
+    { label: "Geofence Report", value: "geofence-report" },
+    { label: "Delay Report", value: "delay-report" },
+    { label: "Custom", value: "custom" },
   ];
 
   if (loading) {
@@ -146,15 +139,18 @@ export default function TripReport() {
 
       <Card className="rounded-xl shadow-sm">
         <CardBody>
-          <Tabs value={activeTab} onChange={setActiveTab}>
+          <Tabs value={activeTab}>
             <TabsHeader
               indicatorProps={{
-                // Changed to gradient
                 className: "bg-gradient-to-r from-[#b39ddb] to-[#7e57c2]",
               }}
             >
               {tabsData.map(({ label, value }) => (
-                <Tab key={value} value={value}>
+                <Tab
+                  key={value}
+                  value={value}
+                  onClick={() => setActiveTab(value)}
+                >
                   {label}
                 </Tab>
               ))}

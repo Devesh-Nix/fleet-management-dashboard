@@ -23,7 +23,15 @@ import DriverAttendanceTab from "./Adminstration/DriverAttendanceTab";
 import UsersTab from "./Adminstration/UsersTab";
 
 export default function Administration() {
-  const [activeTab, setActiveTab] = useState("vehicle");
+  // Use localStorage to persist tab
+  const getInitialTab = () => localStorage.getItem("adminActiveTab") || "vehicle";
+  const [activeTab, setActiveTab] = useState(getInitialTab());
+
+  // Save tab to localStorage on change
+  useEffect(() => {
+    localStorage.setItem("adminActiveTab", activeTab);
+  }, [activeTab]);
+
   const [vehicles, setVehicles] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -76,22 +84,20 @@ export default function Administration() {
       </Typography>
       <Card className="rounded-xl shadow-sm">
         <CardBody>
-          <Tabs value={activeTab} onChange={(val) => setActiveTab(val)}>
+          <Tabs value={activeTab}>
             <TabsHeader
               indicatorProps={{
-                // Changed to gradient
                 className: "bg-gradient-to-r from-[#b39ddb] to-[#7e57c2]",
               }}
             >
-              <Tab value="vehicle">Vehicle</Tab>
-              {/* <Tab value="user">User</Tab> */}
-              <Tab value="vehicle-document">Vehicle Document</Tab>
-              <Tab value="driver-sim-tracking">Drivers</Tab>
-              <Tab value="driver-attendance">Driver Attendance</Tab>
-              <Tab value="driver-document">Driver Document</Tab>
-              <Tab value="expense">Expense</Tab>
-              <Tab value="users">Users</Tab>
-
+              <Tab value="vehicle" onClick={() => setActiveTab("vehicle")}>Vehicle</Tab>
+              {/* <Tab value="user" onClick={() => setActiveTab("user")}>User</Tab> */}
+              <Tab value="vehicle-document" onClick={() => setActiveTab("vehicle-document")}>Vehicle Document</Tab>
+              <Tab value="driver-sim-tracking" onClick={() => setActiveTab("driver-sim-tracking")}>Drivers</Tab>
+              <Tab value="driver-attendance" onClick={() => setActiveTab("driver-attendance")}>Driver Attendance</Tab>
+              <Tab value="driver-document" onClick={() => setActiveTab("driver-document")}>Driver Document</Tab>
+              <Tab value="expense" onClick={() => setActiveTab("expense")}>Expense</Tab>
+              <Tab value="users" onClick={() => setActiveTab("users")}>Users</Tab>
             </TabsHeader>
             <TabsBody>
               {/* Vehicle Tab */}

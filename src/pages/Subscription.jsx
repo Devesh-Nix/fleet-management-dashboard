@@ -36,12 +36,19 @@ const DAYS_LEFT_THRESHOLDS = {
 };
 
 export default function Subscription() {
+  // Use localStorage to persist tab
+  const getInitialTab = () => localStorage.getItem("subscriptionActiveTab") || "order-subscription";
+  const [activeTab, setActiveTab] = useState(getInitialTab());
+
+  // Save tab to localStorage on change
+  useEffect(() => {
+    localStorage.setItem("subscriptionActiveTab", activeTab);
+  }, [activeTab]);
 
   const token = localStorage.getItem("authToken");
   const accountID = localStorage.getItem("accountId");
   const accountData = JSON.parse(localStorage.getItem("accountData"));
   // State management
-  const [activeTab, setActiveTab] = useState("manage-subscription");
   const [vehicles, setVehicles] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -445,7 +452,7 @@ export default function Subscription() {
       // Here you would typically process the payment
       // For now, just close the modals and show success
       setIsPaymentMode(false);
-      setActiveTab("manage-subscription");
+      setActiveTab("order-subscription");
       setSelectedVehicles([]);
       resetPaymentData();
       
@@ -720,38 +727,38 @@ export default function Subscription() {
       
       <Card className="rounded-xl shadow-lg border border-blue-gray-100">
         <CardBody className="p-6">
-          <Tabs value={activeTab} onChange={(value) => {
-            console.log("Tab changed to:", value);
-            setActiveTab(value);
-          }}>
+          <Tabs value={activeTab}>
             <TabsHeader
               className="rounded-lg bg-blue-gray-50 p-1"
               indicatorProps={{
                 className: "bg-gradient-to-r from-[#b39ddb] to-[#7e57c2] shadow-md rounded-md",
               }}
             >
-              <Tab 
-                value="manage-subscription"
+              <Tab
+                value="order-subscription"
                 className="text-blue-gray-700 font-medium"
+                onClick={() => setActiveTab("order-subscription")}
               >
                 Order Subscription
               </Tab>
-              <Tab 
+              <Tab
                 value="payments"
                 className="text-blue-gray-700 font-medium"
+                onClick={() => setActiveTab("payments")}
               >
                 Payments
               </Tab>
-              <Tab 
+              <Tab
                 value="payout"
                 className="text-blue-gray-700 font-medium"
+                onClick={() => setActiveTab("payout")}
               >
                 Payout
               </Tab>
             </TabsHeader>
             
             <TabsBody className="mt-6">
-              <TabPanel value="manage-subscription" className="p-0">
+              <TabPanel value="order-subscription" className="p-0">
                 <Card className="shadow-sm border border-blue-gray-100">
                   <CardBody className="p-6">
                     <Typography variant="h6" className="mb-4 text-blue-gray-900">

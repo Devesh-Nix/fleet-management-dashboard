@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import {
   Card,
   CardBody,
@@ -14,8 +14,6 @@ import RouteOptimization from "./FleetOperations/RouteOptimization";
 import GeofenceScreenGoogleMaps from "./FleetOperations/GeoFence";
 import Trips from "./FleetOperations/Trips";
 import RandomPieChart from "../components/RandomPieChart";
-// import GeofenceMonitoringDashboard from "../components/GeofenceMonitoringDashboard";
-// import DriverGeofenceHistory from "../components/DriverGeofenceHistory";
 
 // Reusable table component
 function PlaceholderTable({ title }) {
@@ -54,8 +52,20 @@ function PlaceholderTable({ title }) {
   );
 }
 
-export default function FleetOperations() {
-  const [activeTab, setActiveTab] = useState("geofences");
+export default function FleetOperationsMain() {
+  // Use localStorage to persist tab
+  const getInitialTab = () => {
+    const tab = localStorage.getItem("fleetOpsActiveTab") || "geofences";
+    console.log("Initial FleetOps tab:", tab);
+    return tab;
+  };
+  const [activeTab, setActiveTab] = useState(getInitialTab);
+
+  // Save tab to localStorage on change
+  useEffect(() => {
+    console.log("Setting FleetOps tab:", activeTab);
+    localStorage.setItem("fleetOpsActiveTab", activeTab);
+  }, [activeTab]);
 
   return (
     <div className="p-4">
@@ -64,24 +74,48 @@ export default function FleetOperations() {
       </Typography>
       <Card className="rounded-xl shadow-sm">
         <CardBody>
-          <Tabs value={activeTab} onChange={(val) => setActiveTab(val)}>
+          <Tabs
+            value={activeTab}
+          >
             <TabsHeader
               className="flex-nowrap overflow-x-auto whitespace-nowrap scrollbar-hide bg-blue-gray-50 p-4"
               indicatorProps={{
-                // Changed to gradient
                 className: "bg-gradient-to-r from-[#b39ddb] to-[#7e57c2]",
               }}
             >
-              <Tab value="geofences">Geofences</Tab>
-              {/* <Tab value="geofence-monitoring">Live Monitoring</Tab>
-              <Tab value="driver-history">Driver History</Tab> */}
-              <Tab value="trips">Trips</Tab>
-              <Tab value="route-optimization">Route Optimization</Tab>
-              <Tab value="fuel">Fuel</Tab>
-              <Tab value="tyre-maintenance">Tyre Management</Tab>
-              <Tab value="workshop">Workshop</Tab>
-              <Tab value="vehicle-service">Vehicle Service</Tab>
-              <Tab value="toll">Toll Tax</Tab>
+              <Tab value="geofences" onClick={() => setActiveTab("geofences")}>
+                Geofences
+              </Tab>
+              <Tab value="trips" onClick={() => setActiveTab("trips")}>
+                Trips
+              </Tab>
+              <Tab
+                value="route-optimization"
+                onClick={() => setActiveTab("route-optimization")}
+              >
+                Route Optimization
+              </Tab>
+              <Tab value="fuel" onClick={() => setActiveTab("fuel")}>
+                Fuel
+              </Tab>
+              <Tab
+                value="tyre-maintenance"
+                onClick={() => setActiveTab("tyre-maintenance")}
+              >
+                Tyre Management
+              </Tab>
+              <Tab value="workshop" onClick={() => setActiveTab("workshop")}>
+                Workshop
+              </Tab>
+              <Tab
+                value="vehicle-service"
+                onClick={() => setActiveTab("vehicle-service")}
+              >
+                Vehicle Service
+              </Tab>
+              <Tab value="toll" onClick={() => setActiveTab("toll")}>
+                Toll Tax
+              </Tab>
             </TabsHeader>
             <TabsBody>
               {/* Fleet Ops Tabs */}
