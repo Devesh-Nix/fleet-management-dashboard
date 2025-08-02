@@ -342,10 +342,10 @@ const FleetUtilization = () => {
   });
 
   const [kpiData, setKpiData] = useState({
-    totalKilometers: { ftd: "2,547", mtd: "18,432", total: "156,789", subtitle: "kilometers driven", icon: "🛣️" },
-    totalTrips: { ftd: "184", mtd: "1,267", total: "8,942", subtitle: "trips completed", icon: "🚛" },
-    unscheduledStoppages: { ftd: "23", mtd: "89", total: "456", subtitle: "unplanned stops", icon: "⚠️" },
-    tripDelays: { ftd: "12", mtd: "67", total: "324", subtitle: "delayed trips", icon: "⏰" }
+    totalKilometers: { ftd: "0", mtd: "0", total: "0", subtitle: "kilometers driven", icon: "🛣️" },
+    totalTrips: { ftd: "0", mtd: "0", total: "0", subtitle: "trips completed", icon: "🚛" },
+    unscheduledStoppages: { ftd: "0", mtd: "0", total: "0", subtitle: "unplanned stops", icon: "⚠️" },
+    tripDelays: { ftd: "0", mtd: "0", total: "0", subtitle: "delayed trips", icon: "⏰" }
   });
 
   // API hooks
@@ -513,37 +513,7 @@ const FleetUtilization = () => {
 
     console.log(`📈 Trips organized: Scheduled(${organizedTrips.scheduled.length}), Ongoing(${organizedTrips.ongoing.length}), Completed(${organizedTrips.completed.length})`);
     
-    // Calculate FTD/MTD for total trips
-    const today = new Date();
-    const todayStart = new Date(today.getFullYear(), today.getMonth(), today.getDate());
-    const monthStart = new Date(today.getFullYear(), today.getMonth(), 1);
-    
-    let ftdTrips = 0, mtdTrips = 0;
-    const totalTrips = organizedTrips.scheduled.length + organizedTrips.ongoing.length + organizedTrips.completed.length;
-    
-    if (data.trips && Array.isArray(data.trips)) {
-      data.trips.forEach(trip => {
-        const tripDate = new Date(trip.departure_datetime || trip.created_at || new Date());
-        
-        if (tripDate >= todayStart) {
-          ftdTrips++;
-        }
-        if (tripDate >= monthStart) {
-          mtdTrips++;
-        }
-      });
-    }
-
-    // Update KPI data for total trips
-    setKpiData(prevData => ({
-      ...prevData,
-      totalTrips: {
-        ...prevData.totalTrips,
-        ftd: ftdTrips.toString(),
-        mtd: mtdTrips.toString(),
-        total: totalTrips.toString(),
-      }
-    }));
+    // Note: FTD/MTD calculations are handled in fetchKilometersData to avoid conflicts
     
     return organizedTrips;
   }, [token, fetchConfig, formatTripForDisplay, filters, getDateRangeForPeriod]);
@@ -662,36 +632,7 @@ const FleetUtilization = () => {
 
       console.log(`📈 Unscheduled stoppages loaded: ${formattedStoppages.length} entries`);
       
-      // Calculate FTD/MTD for unscheduled stoppages
-      const today = new Date();
-      const todayStart = new Date(today.getFullYear(), today.getMonth(), today.getDate());
-      const monthStart = new Date(today.getFullYear(), today.getMonth(), 1);
-      
-      let ftdStoppages = 0, mtdStoppages = 0;
-      
-      formattedStoppages.forEach(stoppage => {
-        // For mock data, randomly assign dates for demonstration
-        // In real implementation, use actual stoppage date from API
-        const stoppageDate = new Date(today.getTime() - Math.random() * 30 * 24 * 60 * 60 * 1000);
-        
-        if (stoppageDate >= todayStart) {
-          ftdStoppages++;
-        }
-        if (stoppageDate >= monthStart) {
-          mtdStoppages++;
-        }
-      });
-
-      // Update KPI data for unscheduled stoppages
-      setKpiData(prevData => ({
-        ...prevData,
-        unscheduledStoppages: {
-          ...prevData.unscheduledStoppages,
-          ftd: ftdStoppages.toString(),
-          mtd: mtdStoppages.toString(),
-          total: formattedStoppages.length.toString(),
-        }
-      }));
+      // Note: FTD/MTD calculations are handled in fetchKilometersData to avoid conflicts
       
       return formattedStoppages;
     } catch (error) {
@@ -814,36 +755,7 @@ const FleetUtilization = () => {
 
       console.log(`📈 Trip delays loaded: ${formattedDelays.length} entries`);
       
-      // Calculate FTD/MTD for trip delays
-      const today = new Date();
-      const todayStart = new Date(today.getFullYear(), today.getMonth(), today.getDate());
-      const monthStart = new Date(today.getFullYear(), today.getMonth(), 1);
-      
-      let ftdDelays = 0, mtdDelays = 0;
-      
-      formattedDelays.forEach(delay => {
-        // For mock data, randomly assign dates for demonstration
-        // In real implementation, use actual delay date from API
-        const delayDate = new Date(today.getTime() - Math.random() * 30 * 24 * 60 * 60 * 1000);
-        
-        if (delayDate >= todayStart) {
-          ftdDelays++;
-        }
-        if (delayDate >= monthStart) {
-          mtdDelays++;
-        }
-      });
-
-      // Update KPI data for trip delays
-      setKpiData(prevData => ({
-        ...prevData,
-        tripDelays: {
-          ...prevData.tripDelays,
-          ftd: ftdDelays.toString(),
-          mtd: mtdDelays.toString(),
-          total: formattedDelays.length.toString(),
-        }
-      }));
+      // Note: FTD/MTD calculations are handled in fetchKilometersData to avoid conflicts
       
       return formattedDelays;
     } catch (error) {
@@ -858,41 +770,53 @@ const FleetUtilization = () => {
 
     console.log("🚀 Starting KM data fetch for period:", filters.period);
     
-    // Get date range based on selected period
+    // Get date range based on selected period (for table display)
     const { startDate, endDate } = getDateRangeForPeriod(filters.period);
     
-    // Build API URL with date filtering
+    // Build API URL with date filtering for table data
     const startDateISO = startDate.toISOString().split('T')[0];
     const endDateISO = endDate.toISOString().split('T')[0];
     
     const apiUrl = `${API_BASE_URL}/trips?limit=${DEFAULT_LIMIT}&sort=departure&start_date=${startDateISO}&end_date=${endDateISO}`;
     console.log("📡 Making API request to:", apiUrl);
-    console.log("📅 Date range:", startDateISO, "to", endDateISO);
+    console.log("📅 Date range for table:", startDateISO, "to", endDateISO);
     
-    const response = await fetch(apiUrl, fetchConfig);
+    // Also fetch ALL trips for FTD calculation (without date filter)
+    const allTripsUrl = `${API_BASE_URL}/trips?limit=1000&sort=departure`;
+    console.log("📡 Making API request for FTD data to:", allTripsUrl);
+    
+    const [response, allTripsResponse] = await Promise.all([
+      fetch(apiUrl, fetchConfig),
+      fetch(allTripsUrl, fetchConfig)
+    ]);
+    
     console.log("📡 API response status:", response.status);
+    console.log("📡 All trips API response status:", allTripsResponse.status);
 
     if (!response.ok) {
       const errorData = await response.json();
       throw new Error(errorData.message || "Failed to fetch kilometers data");
     }
 
+    if (!allTripsResponse.ok) {
+      console.warn("Failed to fetch all trips for FTD calculation, using filtered data");
+    }
+
     const data = await response.json();
+    const allTripsData = allTripsResponse.ok ? await allTripsResponse.json() : data;
+    
     console.log("📊 Fetched kilometers data:", data);
+    console.log("📊 Fetched all trips data for FTD:", allTripsData);
 
     const formattedKMData = [];
     let totalKilometers = 0, totalTrips = 0, delayedTrips = 0, unscheduledStoppages = 0;
     let ftdKM = 0, mtdKM = 0, ftdTrips = 0, mtdTrips = 0, ftdDelays = 0, mtdDelays = 0, ftdStoppages = 0, mtdStoppages = 0;
 
+    // Process table data (filtered by selected period)
     if (data.trips && Array.isArray(data.trips)) {
-      const today = new Date();
-      const todayStart = new Date(today.getFullYear(), today.getMonth(), today.getDate());
-      const monthStart = new Date(today.getFullYear(), today.getMonth(), 1);
-
       data.trips.forEach(trip => {
         const formattedTrip = formatTripForDisplay(trip);
-        const distance = trip.expected_distance || 0;
-        const tripDate = new Date(trip.departure_datetime);
+        const distance = parseFloat(trip.expected_distance) || 0;
 
         formattedKMData.push({
           vehicleNo: formattedTrip.vehicleNo,
@@ -906,21 +830,67 @@ const FleetUtilization = () => {
         totalKilometers += distance;
         totalTrips++;
 
-        if (tripDate >= todayStart) {
-          ftdKM += distance;
-          ftdTrips++;
-        }
-        if (tripDate >= monthStart) {
-          mtdKM += distance;
-          mtdTrips++;
+        if (trip.status === "delayed" || trip.is_delayed) {
+          delayedTrips++;
         }
 
-        if (trip.status === "delayed") {
-          delayedTrips++;
-          if (tripDate >= todayStart) ftdDelays++;
-          if (tripDate >= monthStart) mtdDelays++;
+        if (trip.unscheduled_stops || trip.stoppage_count > 0) {
+          unscheduledStoppages++;
         }
       });
+    }
+
+    // Process ALL trips for FTD/MTD calculations
+    if (allTripsData.trips && Array.isArray(allTripsData.trips)) {
+      const today = new Date();
+      const todayEnd = new Date(today.getFullYear(), today.getMonth(), today.getDate(), 23, 59, 59, 999);
+      const monthStart = new Date(today.getFullYear(), today.getMonth(), 1);
+
+      console.log("📅 Date ranges for FTD/MTD calculations:");
+      console.log("Today end (MTD cutoff - all time till today):", todayEnd);
+      console.log("Month start (FTD start - current month only):", monthStart);
+
+      allTripsData.trips.forEach(trip => {
+        const distance = parseFloat(trip.expected_distance) || 0;
+        const tripDate = new Date(trip.departure_datetime || trip.created_at || new Date());
+
+        // FTD (Current Month): Count trips from start of current month till today  
+        if (tripDate >= monthStart && tripDate <= todayEnd) {
+          ftdKM += distance;
+          ftdTrips++;
+          
+          // Check for delays in FTD
+          if (trip.status === "delayed" || trip.is_delayed) {
+            ftdDelays++;
+          }
+          
+          // Check for stoppages in FTD
+          if (trip.unscheduled_stops || trip.stoppage_count > 0) {
+            ftdStoppages++;
+          }
+        }
+        
+        // MTD (Till Date): Count all trips from beginning till today
+        if (tripDate <= todayEnd) {
+          mtdKM += distance;
+          mtdTrips++;
+          
+          // Check for delays in MTD
+          if (trip.status === "delayed" || trip.is_delayed) {
+            mtdDelays++;
+          }
+          
+          // Check for stoppages in MTD
+          if (trip.unscheduled_stops || trip.stoppage_count > 0) {
+            mtdStoppages++;
+          }
+        }
+      });
+
+      console.log("📊 Final FTD/MTD calculations (REVERSED LOGIC):");
+      console.log(`FTD: ${ftdTrips} trips, ${ftdKM} km (current month only: ${monthStart.toDateString()} till today)`);
+      console.log(`MTD: ${mtdTrips} trips, ${mtdKM} km (all trips till today)`);
+      console.log(`Period Total: ${totalTrips} trips, ${totalKilometers} km (for selected period: ${filters.period})`);
     }
 
     // Update KPI data
