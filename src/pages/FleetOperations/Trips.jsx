@@ -588,16 +588,310 @@ export default function Trips() {
     </button>
   );
 
-  const handleAttachmentChange = (rowIdx, fileIdx, file) => {
-    setInvoiceAttachments(prev => {
-      const prevFiles = prev[rowIdx] || [];
-      const newFiles = [...prevFiles];
-      newFiles[fileIdx] = file;
-      return { ...prev, [rowIdx]: newFiles };
-    });
+  // Document upload states
+  const [uploading, setUploading] = useState({});
+  const [uploadProgress, setUploadProgress] = useState({});
+  const [documentsLoaded, setDocumentsLoaded] = useState(false);
+
+  // Load existing documents for trips
+  const loadTripDocuments = useCallback(async () => {
+    if (!token || documentsLoaded) return;
+
+    try {
+      const allTrips = Object.values(trips).flat();
+      const documentPromises = allTrips.map(async (trip) => {
+        try {
+          const response = await fetch(`${API_BASE_URL}/trip-documents/${trip._id}/documents`, {
+            headers: {
+              'Authorization': `Bearer ${token}`
+            }
+          });
+          if (response.ok) {
+            const { data } = await response.json();
+            return { tripId: trip._id, documents: data.documents };
+          }
+        } catch (error) {
+          console.error(`Failed to load documents for trip ${trip._id}:`, error);
+        }
+        return null;
+      });
+
+      const results = await Promise.all(documentPromises);
+      
+      // Process results and update state
+      const newInvoiceAttachments = {};
+      const newPodAttachments = {};
+
+      results.forEach((result) => {
+        if (!result) return;
+        
+        const { tripId, documents } = result;
+        
+        // Find the trip index in current display data
+        Object.keys(tripsData).forEach(tabKey => {
+          const tabTrips = tripsData[tabKey];
+          tabTrips.forEach((displayTrip, idx) => {
+            const originalTrip = Object.values(trips).flat().find(t => 
+              t._id === tripId && 
+              t.vehicle?.number === displayTrip[0]
+            );
+            
+            if (originalTrip) {
+              // Process documents
+              const invoiceFiles = [];
+              documents.forEach(doc => {
+                if (doc.docType === 'Invoice') {
+                  invoiceFiles[0] = { 
+                    name: doc.originalName, 
+                    uploaded: true, 
+                    url: doc.fileUrl 
+                  };
+                } else if (doc.docType === 'E-wayBill') {
+                  invoiceFiles[1] = { 
+                    name: doc.originalName, 
+                    uploaded: true, 
+                    url: doc.fileUrl 
+                  };
+                } else if (doc.docType === 'POD') {
+                  newPodAttachments[idx] = { 
+                    name: doc.originalName, 
+                    uploaded: true, 
+                    url: doc.fileUrl 
+                  };
+                }
+              });
+              
+              if (invoiceFiles.length > 0) {
+                newInvoiceAttachments[idx] = invoiceFiles;
+              }
+            }
+          });
+        });
+      });
+
+      setInvoiceAttachments(prev => ({ ...prev, ...newInvoiceAttachments }));
+      setPodAttachments(prev => ({ ...prev, ...newPodAttachments }));
+      setDocumentsLoaded(true);
+      
+    } catch (error) {
+      console.error('Failed to load trip documents:', error);
+    }
+  }, [token, trips, tripsData, documentsLoaded]);
+
+  // Load documents when trips data changes
+  useEffect(() => {
+    if (Object.keys(trips).length > 0 && Object.keys(tripsData).length > 0) {
+      loadTripDocuments();
+    }
+  }, [trips, tripsData, loadTripDocuments]);
+
+  // Handle invoice/e-way bill attachment upload
+  const handleAttachmentChange = async (rowIdx, fileIdx, file) => {
+    if (!file) return;
+
+    // Get trip data to check status and get tripId
+    const currentTrips = getDataForTab(activeTab);
+    const tripData = currentTrips[rowIdx];
+    const originalTrip = Object.values(trips).flat().find(t => 
+      t.vehicle?.number === tripData[0] && 
+      t.departure_datetime && 
+      formatDateTime(t.departure_datetime) === tripData[7]
+    );
+
+    if (!originalTrip) {
+      alert('Trip data not found');
+      return;
+    }
+
+    // Check if trip status allows document upload
+    if (!['In Progress', 'Completed'].includes(originalTrip.status)) {
+      alert('Documents can only be uploaded for trips that are Completed');
+      return;
+    }
+
+    const uploadKey = `${rowIdx}-${fileIdx}`;
+    setUploading(prev => ({ ...prev, [uploadKey]: true }));
+    setUploadProgress(prev => ({ ...prev, [uploadKey]: 0 }));
+
+    try {
+      // First, generate pre-signed URL
+      const urlResponse = await fetch(`${API_BASE_URL}/trip-documents/generate-upload-url`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
+        body: JSON.stringify({
+          fileName: file.name,
+          contentType: file.type,
+          tripId: originalTrip._id
+        })
+      });
+
+      if (!urlResponse.ok) {
+        const errorData = await urlResponse.json();
+        throw new Error(errorData.message || 'Failed to generate upload URL');
+      }
+
+      const { data: urlData } = await urlResponse.json();
+      
+      // Upload file to S3
+      const uploadResponse = await fetch(urlData.uploadUrl, {
+        method: 'PUT',
+        body: file,
+        headers: {
+          'Content-Type': file.type
+        }
+      });
+
+      if (!uploadResponse.ok) {
+        throw new Error('Failed to upload file to S3');
+      }
+
+      // Record document in database
+      const docType = fileIdx === 0 ? 'Invoice' : 'E-wayBill';
+      const recordResponse = await fetch(`${API_BASE_URL}/trip-documents/${originalTrip._id}/documents`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
+        body: JSON.stringify({
+          docType,
+          fileKey: urlData.key,
+          fileName: file.name,
+          fileSize: file.size,
+          fileType: file.type,
+          uploadedBy: 'User' // This should come from user context
+        })
+      });
+
+      if (!recordResponse.ok) {
+        const errorData = await recordResponse.json();
+        throw new Error(errorData.message || 'Failed to record document');
+      }
+
+      // Update local state to show uploaded file
+      setInvoiceAttachments(prev => {
+        const prevFiles = prev[rowIdx] || [];
+        const newFiles = [...prevFiles];
+        newFiles[fileIdx] = { ...file, uploaded: true, url: urlData.fileUrl };
+        return { ...prev, [rowIdx]: newFiles };
+      });
+
+      // Show success message
+      alert(`${docType} uploaded successfully!`);
+      
+    } catch (error) {
+      console.error('Upload error:', error);
+      alert(`Failed to upload document: ${error.message}`);
+    } finally {
+      setUploading(prev => ({ ...prev, [uploadKey]: false }));
+      setUploadProgress(prev => ({ ...prev, [uploadKey]: 0 }));
+    }
   };
-  const handlePodAttachmentChange = (rowIdx, file) => {
-    setPodAttachments(prev => ({ ...prev, [rowIdx]: file }));
+
+  // Handle POD attachment upload
+  const handlePodAttachmentChange = async (rowIdx, file) => {
+    if (!file) return;
+
+    // Get trip data to check status and get tripId
+    const currentTrips = getDataForTab(activeTab);
+    const tripData = currentTrips[rowIdx];
+    const originalTrip = Object.values(trips).flat().find(t => 
+      t.vehicle?.number === tripData[0] && 
+      t.departure_datetime && 
+      formatDateTime(t.departure_datetime) === tripData[7]
+    );
+
+    if (!originalTrip) {
+      alert('Trip data not found');
+      return;
+    }
+
+    // Check if trip status allows document upload
+    if (!['In Progress', 'Completed'].includes(originalTrip.status)) {
+      alert('Documents can only be uploaded for trips that are In Progress or Completed');
+      return;
+    }
+
+    const uploadKey = `pod-${rowIdx}`;
+    setUploading(prev => ({ ...prev, [uploadKey]: true }));
+    setUploadProgress(prev => ({ ...prev, [uploadKey]: 0 }));
+
+    try {
+      // First, generate pre-signed URL
+      const urlResponse = await fetch(`${API_BASE_URL}/trip-documents/generate-upload-url`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
+        body: JSON.stringify({
+          fileName: file.name,
+          contentType: file.type,
+          tripId: originalTrip._id
+        })
+      });
+
+      if (!urlResponse.ok) {
+        const errorData = await urlResponse.json();
+        throw new Error(errorData.message || 'Failed to generate upload URL');
+      }
+
+      const { data: urlData } = await urlResponse.json();
+      
+      // Upload file to S3
+      const uploadResponse = await fetch(urlData.uploadUrl, {
+        method: 'PUT',
+        body: file,
+        headers: {
+          'Content-Type': file.type
+        }
+      });
+
+      if (!uploadResponse.ok) {
+        throw new Error('Failed to upload file to S3');
+      }
+
+      // Record document in database
+      const recordResponse = await fetch(`${API_BASE_URL}/trip-documents/${originalTrip._id}/documents`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
+        body: JSON.stringify({
+          docType: 'POD',
+          fileKey: urlData.key,
+          fileName: file.name,
+          fileSize: file.size,
+          fileType: file.type,
+          uploadedBy: 'User' // This should come from user context
+        })
+      });
+
+      if (!recordResponse.ok) {
+        const errorData = await recordResponse.json();
+        throw new Error(errorData.message || 'Failed to record document');
+      }
+
+      // Update local state to show uploaded file
+      setPodAttachments(prev => ({ 
+        ...prev, 
+        [rowIdx]: { ...file, uploaded: true, url: urlData.fileUrl } 
+      }));
+
+      // Show success message
+      alert('POD uploaded successfully!');
+      
+    } catch (error) {
+      console.error('Upload error:', error);
+      alert(`Failed to upload POD: ${error.message}`);
+    } finally {
+      setUploading(prev => ({ ...prev, [uploadKey]: false }));
+      setUploadProgress(prev => ({ ...prev, [uploadKey]: 0 }));
+    }
   };
 
   // --- MODIFIED handleIntegerChange ---
@@ -662,7 +956,16 @@ export default function Trips() {
             </tr>
           </thead>
           <tbody>
-            {data.length > 0 ? data.map((row, idx) => (
+            {data.length > 0 ? data.map((row, idx) => {
+              // Get original trip data to check status for document upload restrictions
+              const originalTrip = Object.values(trips).flat().find(t => 
+                t.vehicle?.number === row[0] && 
+                t.departure_datetime && 
+                formatDateTime(t.departure_datetime) === row[7]
+              );
+              const canUploadDocuments = originalTrip && ['In Progress', 'Completed'].includes(originalTrip.status);
+              
+              return (
               <tr key={idx} className={idx % 2 === 1 ? "bg-blue-gray-50/50" : ""}>
                 {columns.map((col, cidx) => {
                   if (cidx === invoiceColIdx) {
@@ -670,26 +973,95 @@ export default function Trips() {
                     return (
                       <td key={cidx} className="p-3 text-sm">
                         <div className="flex flex-row gap-2">
-                          {[0, 1].map(fileIdx => (
-                            <label key={fileIdx} className="flex items-center gap-2 px-3 py-2 rounded-lg bg-gray-100 hover:bg-gray-200 text-gray-700 cursor-pointer border border-gray-200 transition-all text-xs font-medium shadow-sm" style={{ width: "fit-content" }}>
-                              <span>{files[fileIdx]?.name ? `${invoiceLabels[fileIdx]}: ${files[fileIdx].name}` : invoiceLabels[fileIdx]}</span>
-                              <input type="file" accept="application/pdf,image/*" className="hidden" onChange={e => handleAttachmentChange(idx, fileIdx, e.target.files[0])} />
+                          {[0, 1].map(fileIdx => {
+                            const uploadKey = `${idx}-${fileIdx}`;
+                            const isUploading = uploading[uploadKey];
+                            const progress = uploadProgress[uploadKey] || 0;
+                            
+                            return (
+                            <label 
+                              key={fileIdx} 
+                              className={`flex items-center gap-2 px-3 py-2 rounded-lg text-gray-700 border border-gray-200 transition-all text-xs font-medium shadow-sm ${
+                                canUploadDocuments && !isUploading 
+                                  ? 'bg-gray-100 hover:bg-gray-200 cursor-pointer' 
+                                  : 'bg-gray-50 text-gray-400 cursor-not-allowed'
+                              }`} 
+                              style={{ width: "fit-content" }}
+                            >
+                              {isUploading ? (
+                                <div className="flex items-center gap-2">
+                                  <div className="animate-spin rounded-full h-3 w-3 border-b-2 border-blue-600"></div>
+                                  <span>Uploading...</span>
+                                </div>
+                              ) : (
+                                <span>
+                                  {files[fileIdx]?.name 
+                                    ? `${invoiceLabels[fileIdx]}: ${files[fileIdx].name}` 
+                                    : invoiceLabels[fileIdx]
+                                  }
+                                  {files[fileIdx]?.uploaded && " ✓"}
+                                </span>
+                              )}
+                              <input 
+                                type="file" 
+                                accept="application/pdf,image/*" 
+                                className="hidden" 
+                                onChange={e => handleAttachmentChange(idx, fileIdx, e.target.files[0])}
+                                disabled={!canUploadDocuments || isUploading}
+                              />
                             </label>
-                          ))}
+                          )})}
                         </div>
+                        {!canUploadDocuments && (
+                          <div className="text-xs text-gray-400 mt-1">
+                            Documents can only be uploaded for trips that are In Progress or Completed
+                          </div>
+                        )}
                       </td>
                     );
                   }
                   if (cidx === podColIdx) {
                     const file = podAttachments[idx];
+                    const uploadKey = `pod-${idx}`;
+                    const isUploading = uploading[uploadKey];
+                    const progress = uploadProgress[uploadKey] || 0;
+                    
                     return (
                       <td key={cidx} className="p-3 text-sm">
                         <div className="flex flex-row gap-2">
-                          <label className="flex items-center gap-2 px-3 py-2 rounded-lg bg-gray-100 hover:bg-gray-200 text-gray-700 cursor-pointer border border-gray-200 transition-all text-xs font-medium shadow-sm" style={{ width: "fit-content" }}>
-                            <span>{file?.name ? `POD: ${file.name}` : "POD"}</span>
-                            <input type="file" accept="application/pdf,image/*" className="hidden" onChange={e => handlePodAttachmentChange(idx, e.target.files[0])} />
+                          <label 
+                            className={`flex items-center gap-2 px-3 py-2 rounded-lg text-gray-700 border border-gray-200 transition-all text-xs font-medium shadow-sm ${
+                              canUploadDocuments && !isUploading 
+                                ? 'bg-gray-100 hover:bg-gray-200 cursor-pointer' 
+                                : 'bg-gray-50 text-gray-400 cursor-not-allowed'
+                            }`} 
+                            style={{ width: "fit-content" }}
+                          >
+                            {isUploading ? (
+                              <div className="flex items-center gap-2">
+                                <div className="animate-spin rounded-full h-3 w-3 border-b-2 border-blue-600"></div>
+                                <span>Uploading...</span>
+                              </div>
+                            ) : (
+                              <span>
+                                {file?.name ? `POD: ${file.name}` : "POD"}
+                                {file?.uploaded && " ✓"}
+                              </span>
+                            )}
+                            <input 
+                              type="file" 
+                              accept="application/pdf,image/*" 
+                              className="hidden" 
+                              onChange={e => handlePodAttachmentChange(idx, e.target.files[0])}
+                              disabled={!canUploadDocuments || isUploading}
+                            />
                           </label>
                         </div>
+                        {!canUploadDocuments && (
+                          <div className="text-xs text-gray-400 mt-1">
+                            Documents can only be uploaded for trips that are In Progress or Completed
+                          </div>
+                        )}
                       </td>
                     );
                   }
@@ -734,7 +1106,8 @@ export default function Trips() {
                   );
                 })}
               </tr>
-            )) : (
+              )
+            }) : (
               <tr><td colSpan={columns.length} className="p-3 text-center">No trips available</td></tr>
             )}
           </tbody>
