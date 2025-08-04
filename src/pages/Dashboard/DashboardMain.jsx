@@ -194,7 +194,8 @@ export default function DashboardMain() {
         
         // Combine live location data with driver assignments
         const vehiclesArray = Array.isArray(liveLocationData.locations) ? liveLocationData.locations : [];
-        const vehiclesWithDrivers = vehiclesArray.slice(0, 5).map(vehicle => ({
+        // Remove the .slice(0, 5) to show all vehicles
+        const vehiclesWithDrivers = vehiclesArray.map(vehicle => ({
           ...vehicle,
           assignedDriver: driverAssignments[vehicle.vehicleNumber] || null
         }));
