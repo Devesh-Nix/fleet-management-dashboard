@@ -63,8 +63,8 @@ export default function Subscription() {
   // const [accountData, setAccountData] = useState(null);
   const [orderDetails, setOrderDetails] = useState({
     selectedVehicles: [],
-    plan: 'Basic',
-    pricePerVehicle: 500,
+    plan: 'Monthly',
+    pricePerVehicle: 200,
     gstRate: 0.18,
     totalAmount: 0,
     totalWithGst: 0
@@ -81,17 +81,104 @@ export default function Subscription() {
   const [vehicleSubscriptions, setVehicleSubscriptions] = useState([]);
   const [loadingPayments, setLoadingPayments] = useState(false);
 
+  // Pagination and search states
+  const [currentPage, setCurrentPage] = useState(1);
+  const [itemsPerPage] = useState(10);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [statusFilter, setStatusFilter] = useState("all");
+
   // Generate QR code URL for UPI payment
   const upiAmount = orderDetails.totalWithGst ? Number(orderDetails.totalWithGst).toFixed(2) : "";
   const upiString = `upi://pay?pa=fleetmindtech@idfcbank&pn=FLEETMIND TECHNOLOGIES PRIVATE LIMITED&am=${upiAmount}&cu=INR&tn=Veyza Subscription Payment`;
   const qrCodeUrl = `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(upiString)}`;
 
+  // Merge vehicles with subscription data for display
+  const getMergedVehicleData = useCallback(() => {
+    if (!vehicles.length) return [];
+    
+    return vehicles.map(vehicle => {
+      // Find subscription data for this vehicle
+      const subscription = vehicleSubscriptions.find(sub => 
+        sub.vehicle_id === vehicle._id || sub.vehicle_number === vehicle.vehicleNumber
+      );
+      
+      if (subscription) {
+        // Vehicle has active subscription
+        return {
+          ...vehicle,
+          ...subscription,
+          hasSubscription: true,
+          subscription_status: subscription.is_active ? 'Active' : 'Expired'
+        };
+      } else {
+        // Vehicle without subscription
+        return {
+          ...vehicle,
+          hasSubscription: false,
+          subscription_status: 'Not Subscribed',
+          plan_type: 'None',
+          subscription_start_date: null,
+          subscription_end_date: null,
+          days_remaining: 0,
+          is_active: false
+        };
+      }
+    });
+  }, [vehicles, vehicleSubscriptions]);
+
   // Computed values
-  const displayedVehicles = vehicles.slice(0, 5);
+  const displayedVehicles = vehicles; // Show all vehicles
   const isAllSelected =
     displayedVehicles.length > 0 &&
     displayedVehicles.every((v) => selectedVehicles.includes(v._id));
   const isIndeterminate = selectedVehicles.length > 0 && !isAllSelected;
+
+  // Filter and search vehicles
+  const getFilteredVehicleData = useCallback(() => {
+    const mergedData = getMergedVehicleData();
+    
+    // Apply search filter
+    let filteredData = mergedData.filter(vehicle => {
+      const vehicleNumber = (vehicle.vehicleNumber || vehicle.vehicle_number || "").toLowerCase();
+      const make = (vehicle.make || "").toLowerCase();
+      const model = (vehicle.model || "").toLowerCase();
+      const searchTerm = searchQuery.toLowerCase();
+      
+      return vehicleNumber.includes(searchTerm) || 
+             make.includes(searchTerm) || 
+             model.includes(searchTerm);
+    });
+
+    // Apply status filter
+    if (statusFilter !== "all") {
+      filteredData = filteredData.filter(vehicle => {
+        switch (statusFilter) {
+          case "subscribed":
+            return vehicle.hasSubscription && vehicle.is_active;
+          case "expired":
+            return vehicle.hasSubscription && !vehicle.is_active;
+          case "not-subscribed":
+            return !vehicle.hasSubscription;
+          default:
+            return true;
+        }
+      });
+    }
+
+    return filteredData;
+  }, [getMergedVehicleData, searchQuery, statusFilter]);
+
+  // Pagination logic
+  const filteredVehicles = getFilteredVehicleData();
+  const totalPages = Math.ceil(filteredVehicles.length / itemsPerPage);
+  const startIndex = (currentPage - 1) * itemsPerPage;
+  const endIndex = startIndex + itemsPerPage;
+  const currentVehicles = filteredVehicles.slice(startIndex, endIndex);
+
+  // Reset to first page when search or filter changes
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [searchQuery, statusFilter]);
 
   // Fetch vehicles function (moved outside useEffect for reusability)
   const fetchVehicles = async () => {
@@ -214,48 +301,14 @@ export default function Subscription() {
     fetchPaymentData();
   }, [accountData]);
 
-  // Merge vehicles with subscription data for display
-  const getMergedVehicleData = useCallback(() => {
-    if (!vehicles.length) return [];
-    
-    return vehicles.map(vehicle => {
-      // Find subscription data for this vehicle
-      const subscription = vehicleSubscriptions.find(sub => 
-        sub.vehicle_id === vehicle._id || sub.vehicle_number === vehicle.vehicleNumber
-      );
-      
-      if (subscription) {
-        // Vehicle has active subscription
-        return {
-          ...vehicle,
-          ...subscription,
-          hasSubscription: true,
-          subscription_status: subscription.is_active ? 'Active' : 'Expired'
-        };
-      } else {
-        // Vehicle without subscription
-        return {
-          ...vehicle,
-          hasSubscription: false,
-          subscription_status: 'Not Subscribed',
-          plan_type: 'None',
-          subscription_start_date: null,
-          subscription_end_date: null,
-          days_remaining: 0,
-          is_active: false
-        };
-      }
-    });
-  }, [vehicles, vehicleSubscriptions]);
-
   // Event handlers
   const handleSelectAll = useCallback((e) => {
     if (e.target.checked) {
-      setSelectedVehicles(displayedVehicles.map((v) => v._id));
+      setSelectedVehicles(currentVehicles.map((v) => v._id));
     } else {
       setSelectedVehicles([]);
     }
-  }, [displayedVehicles]);
+  }, [currentVehicles]);
 
   const handleSelectVehicle = useCallback((vehicleId) => {
     setSelectedVehicles((prev) =>
@@ -267,7 +320,7 @@ export default function Subscription() {
 
   // Calculate total amount including GST
   const calculateTotalAmount = (vehicleCount) => {
-    const baseAmount = vehicleCount * 500; // ₹500 per vehicle
+    const baseAmount = vehicleCount * 200; // ₹200 per vehicle
     const gstAmount = baseAmount * 0.18; // 18% GST
     const totalWithGst = baseAmount + gstAmount;
     return { baseAmount, gstAmount, totalWithGst };
@@ -280,8 +333,8 @@ export default function Subscription() {
 
     setOrderDetails({
       selectedVehicles: selectedVehicleDetails,
-      plan: 'Basic',
-      pricePerVehicle: 500,
+      plan: 'Monthly',
+      pricePerVehicle: 200,
       gstRate: 0.18,
       totalAmount: baseAmount,
       gstAmount: gstAmount,
@@ -422,8 +475,8 @@ export default function Subscription() {
         totalAmount: payment.amount?.baseAmount || 0,
         gstAmount: payment.amount?.gstAmount || 0,
         totalWithGst: payment.amount?.totalAmount || 0,
-        plan: payment.subscription_plan?.plan_name || 'Basic',
-        pricePerVehicle: 500
+        plan: payment.subscription_plan?.plan_name || 'Monthly',
+        pricePerVehicle: 200
       };
 
       const paymentData = {
@@ -518,15 +571,169 @@ export default function Subscription() {
   };
 
   // Render helpers
+  const renderSearchAndFilters = () => (
+    <div className="mb-6 space-y-4">
+      <div className="flex flex-col sm:flex-row gap-4">
+        {/* Search Input */}
+        <div className="flex-1">
+          <Input
+            type="text"
+            placeholder="Search vehicles by number, make, or model..."
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            className="w-full"
+            icon={
+              <svg className="h-5 w-5 text-blue-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+              </svg>
+            }
+          />
+        </div>
+
+        {/* Status Filter */}
+        <div className="w-full sm:w-48">
+          <Select
+            value={statusFilter}
+            onChange={(value) => setStatusFilter(value)}
+            label="Filter by Status"
+          >
+            <Option value="all">All Vehicles</Option>
+            <Option value="subscribed">Active Subscription</Option>
+            <Option value="expired">Expired Subscription</Option>
+            <Option value="not-subscribed">Not Subscribed</Option>
+          </Select>
+        </div>
+      </div>
+
+      {/* Results Summary */}
+      <div className="flex justify-between items-center text-sm text-blue-gray-600">
+        <span>
+          Showing {startIndex + 1} to {Math.min(endIndex, filteredVehicles.length)} of {filteredVehicles.length} vehicles
+          {searchQuery && ` (filtered from ${vehicles.length} total)`}
+        </span>
+        {searchQuery && (
+          <Button
+            variant="text"
+            size="sm"
+            onClick={() => setSearchQuery("")}
+            className="text-blue-500 hover:text-blue-700"
+          >
+            Clear Search
+          </Button>
+        )}
+      </div>
+    </div>
+  );
+
+  const renderPagination = () => {
+    if (totalPages <= 1) return null;
+
+    const getPageNumbers = () => {
+      const pages = [];
+      const maxVisiblePages = 5;
+      
+      if (totalPages <= maxVisiblePages) {
+        for (let i = 1; i <= totalPages; i++) {
+          pages.push(i);
+        }
+      } else {
+        if (currentPage <= 3) {
+          for (let i = 1; i <= 4; i++) {
+            pages.push(i);
+          }
+          pages.push('...');
+          pages.push(totalPages);
+        } else if (currentPage >= totalPages - 2) {
+          pages.push(1);
+          pages.push('...');
+          for (let i = totalPages - 3; i <= totalPages; i++) {
+            pages.push(i);
+          }
+        } else {
+          pages.push(1);
+          pages.push('...');
+          for (let i = currentPage - 1; i <= currentPage + 1; i++) {
+            pages.push(i);
+          }
+          pages.push('...');
+          pages.push(totalPages);
+        }
+      }
+      
+      return pages;
+    };
+
+    return (
+      <div className="mt-6 flex items-center justify-between">
+        <div className="flex items-center space-x-2">
+          <Button
+            variant="outlined"
+            size="sm"
+            onClick={() => setCurrentPage(prev => Math.max(prev - 1, 1))}
+            disabled={currentPage === 1}
+            className="flex items-center gap-2"
+          >
+            <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
+            </svg>
+            Previous
+          </Button>
+
+          <div className="flex items-center space-x-1">
+            {getPageNumbers().map((page, index) => (
+              <Button
+                key={index}
+                variant={page === currentPage ? "filled" : "text"}
+                size="sm"
+                onClick={() => typeof page === 'number' && setCurrentPage(page)}
+                disabled={page === '...'}
+                className={`min-w-[40px] ${
+                  page === currentPage 
+                    ? "bg-blue-500 text-white" 
+                    : page === '...' 
+                    ? "cursor-default" 
+                    : "text-blue-gray-600 hover:bg-blue-gray-50"
+                }`}
+              >
+                {page}
+              </Button>
+            ))}
+          </div>
+
+          <Button
+            variant="outlined"
+            size="sm"
+            onClick={() => setCurrentPage(prev => Math.min(prev + 1, totalPages))}
+            disabled={currentPage === totalPages}
+            className="flex items-center gap-2"
+          >
+            Next
+            <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+            </svg>
+          </Button>
+        </div>
+
+        <Typography variant="small" className="text-blue-gray-600">
+          Page {currentPage} of {totalPages}
+        </Typography>
+      </div>
+    );
+  };
+
   const renderTableHeader = () => (
     <thead>
       <tr className="bg-blue-gray-50">
         <th className="p-2 w-12 text-center border-b border-blue-gray-100">
           <input
             type="checkbox"
-            checked={isAllSelected}
+            checked={currentVehicles.length > 0 && currentVehicles.every((v) => selectedVehicles.includes(v._id))}
             ref={(el) => {
-              if (el) el.indeterminate = isIndeterminate;
+              if (el) {
+                const hasSelection = selectedVehicles.length > 0;
+                const allSelected = currentVehicles.length > 0 && currentVehicles.every((v) => selectedVehicles.includes(v._id));
+                el.indeterminate = hasSelection && !allSelected;
+              }
             }}
             onChange={handleSelectAll}
             aria-label="Select all vehicles"
@@ -558,6 +765,11 @@ export default function Subscription() {
             Days Left
           </Typography>
         </th>
+        <th className="p-2 w-24 text-center border-b border-blue-gray-100">
+          <Typography variant="small" className="font-semibold text-blue-gray-700">
+            Status
+          </Typography>
+        </th>
       </tr>
     </thead>
   );
@@ -567,7 +779,7 @@ export default function Subscription() {
       return (
         <tbody>
           <tr>
-            <td colSpan={6} className="p-8 text-center border-b border-blue-gray-100">
+            <td colSpan={7} className="p-8 text-center border-b border-blue-gray-100">
               <Typography variant="small" className="text-blue-gray-600">
                 Loading vehicles...
               </Typography>
@@ -581,7 +793,7 @@ export default function Subscription() {
       return (
         <tbody>
           <tr>
-            <td colSpan={6} className="p-8 text-center border-b border-blue-gray-100">
+            <td colSpan={7} className="p-8 text-center border-b border-blue-gray-100">
               <Typography variant="small" className="text-red-600">
                 Error: {error}
               </Typography>
@@ -592,16 +804,33 @@ export default function Subscription() {
     }
 
     // Use merged vehicle data to show all vehicles with their subscription status
-    const displayData = getMergedVehicleData().slice(0, 5);
+    const displayData = currentVehicles;
 
     if (displayData.length === 0) {
+      const message = searchQuery || statusFilter !== "all" 
+        ? "No vehicles found matching your search criteria" 
+        : "No vehicles found";
+      
       return (
         <tbody>
           <tr>
-            <td colSpan={6} className="p-8 text-center border-b border-blue-gray-100">
+            <td colSpan={7} className="p-8 text-center border-b border-blue-gray-100">
               <Typography variant="small" className="text-blue-gray-600">
-                No vehicles found
+                {message}
               </Typography>
+              {(searchQuery || statusFilter !== "all") && (
+                <Button
+                  variant="text"
+                  size="sm"
+                  onClick={() => {
+                    setSearchQuery("");
+                    setStatusFilter("all");
+                  }}
+                  className="mt-2 text-blue-500"
+                >
+                  Clear Filters
+                </Button>
+              )}
             </td>
           </tr>
         </tbody>
@@ -691,6 +920,18 @@ export default function Subscription() {
                   {daysLeft}
                 </Typography>
               </td>
+              
+              <td className="p-2 text-center border-b border-blue-gray-100">
+                <div className={`inline-flex px-2 py-1 rounded-full text-xs font-medium ${
+                  item.hasSubscription && item.is_active ? 'bg-green-100 text-green-800' :
+                  item.hasSubscription && !item.is_active ? 'bg-red-100 text-red-800' :
+                  'bg-gray-100 text-gray-800'
+                }`}>
+                  {item.hasSubscription && item.is_active ? 'Active' :
+                   item.hasSubscription && !item.is_active ? 'Expired' :
+                   'Not Subscribed'}
+                </div>
+              </td>
             </tr>
           );
         })}
@@ -763,8 +1004,10 @@ export default function Subscription() {
                   <CardBody className="p-6">
                     <Typography variant="h6" className="mb-4 text-blue-gray-900">
                       Vehicle Subscriptions
-                    </Typography
-                    >
+                    </Typography>
+                    
+                    {/* Search and Filters */}
+                    {renderSearchAndFilters()}
                     
                     <div className="overflow-x-auto rounded-lg border border-blue-gray-100">
                       <table className="w-full min-w-max table-auto text-left">
@@ -772,6 +1015,9 @@ export default function Subscription() {
                         {renderTableBody()}
                       </table>
                     </div>
+                    
+                    {/* Pagination */}
+                    {renderPagination()}
                     
                     {selectedVehicles.length > 0 && (
                       <div className="mt-4 p-4 bg-blue-50 rounded-lg border border-blue-200">

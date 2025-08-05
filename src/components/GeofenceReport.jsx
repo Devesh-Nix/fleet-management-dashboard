@@ -154,63 +154,63 @@ const GeofenceEventsReport = () => {
 
   return (
     <Card className="w-full shadow-sm">
-      <CardBody>
-        {/* <div className="flex justify-between items-center mb-4">
-          <Typography variant="h6">
-            Geofence Events Report
-          </Typography>
-          <Button
-            size="sm"
-            color="blue"
-            onClick={triggerMonitoring}
-            disabled={loading}
-            className="flex items-center gap-2"
-          >
-            🔄 Trigger Real-time Check
-          </Button>
-        </div> */}
-
-        {/* Simplified Filters Section */}
-        <div className="grid grid-cols-1 md:grid-cols-6 gap-4 mb-4">
-          <Select
-            label="View Records"
-            value={entityFilter}
-            onChange={(value) => setEntityFilter(value)}
-          >
-            <Option value="all">All (Vehicle & Driver)</Option>
-            <Option value="vehicle">Vehicle Based</Option>
-            <Option value="driver">Driver Based</Option>
-          </Select>
-          
-          <Input
-            type="date"
-            label="From Date"
-            value={fromDate}
-            onChange={(e) => setFromDate(e.target.value)}
-          />
-          
-          <Input
-            type="time"
-            label="From Time"
-            value={fromTime}
-            onChange={(e) => setFromTime(e.target.value)}
-          />
-          
-          <Input
-            type="date"
-            label="To Date"
-            value={toDate}
-            onChange={(e) => setToDate(e.target.value)}
-          />
-          
-          <Input
-            type="time"
-            label="To Time"
-            value={toTime}
-            onChange={(e) => setToTime(e.target.value)}
-          />
-          
-          <div className="flex items-end">
+      <CardBody className="p-2 sm:p-4">
+        {/* Filters Section */}
+        <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-6 gap-12 mb-4 w-full">
+          <div className="w-full">
+            <Select
+              label="View Records"
+              value={entityFilter}
+              onChange={(value) => setEntityFilter(value)}
+              className="w-full"
+              containerProps={{ className: "min-w-0" }}
+            >
+              <Option value="all">All (Vehicle & Driver)</Option>
+              <Option value="vehicle">Vehicle Based</Option>
+              <Option value="driver">Driver Based</Option>
+            </Select>
+          </div>
+          <div className="w-full">
+            <Input
+              type="date"
+              label="From Date"
+              value={fromDate}
+              onChange={(e) => setFromDate(e.target.value)}
+              className="w-full"
+              containerProps={{ className: "min-w-0" }}
+            />
+          </div>
+          <div className="w-full">
+            <Input
+              type="time"
+              label="From Time"
+              value={fromTime}
+              onChange={(e) => setFromTime(e.target.value)}
+              className="w-full"
+              containerProps={{ className: "min-w-0" }}
+            />
+          </div>
+          <div className="w-full">
+            <Input
+              type="date"
+              label="To Date"
+              value={toDate}
+              onChange={(e) => setToDate(e.target.value)}
+              className="w-full"
+              containerProps={{ className: "min-w-0" }}
+            />
+          </div>
+          <div className="w-full">
+            <Input
+              type="time"
+              label="To Time"
+              value={toTime}
+              onChange={(e) => setToTime(e.target.value)}
+              className="w-full"
+              containerProps={{ className: "min-w-0" }}
+            />
+          </div>
+          <div className="flex items-end w-full">
             <Button
               size="sm"
               variant="outlined"
@@ -229,18 +229,18 @@ const GeofenceEventsReport = () => {
           </div>
         </div>
 
-        <div className="overflow-x-auto">
-          <table className="min-w-full border border-gray-200 rounded-lg bg-white">
+        <div className="w-full overflow-x-auto rounded-lg border border-gray-200 bg-white">
+          <table className="min-w-[600px] w-full">
             <thead>
               <tr>
                 {columns.map((col, idx) => (
                   <th
                     key={idx}
-                    className="px-4 py-2 border-b border-gray-100 bg-gray-50 text-left text-xs font-bold text-gray-700 uppercase"
+                    className="px-2 sm:px-4 py-2 border-b border-gray-100 bg-gray-50 text-left text-xs font-bold text-gray-700 uppercase"
                   >
                     {col === 'entryDateTime' ? 'Entry Date/Time' : 
-                     col === 'exitDateTime' ? 'Exit Date/Time' :
-                     col.replace(/([A-Z])/g, ' $1').trim()}
+                      col === 'exitDateTime' ? 'Exit Date/Time' :
+                      col.replace(/([A-Z])/g, ' $1').trim()}
                   </th>
                 ))}
               </tr>
@@ -250,7 +250,7 @@ const GeofenceEventsReport = () => {
                 <tr>
                   <td
                     colSpan={columns.length}
-                    className="px-4 py-4 text-center text-gray-500"
+                    className="px-2 sm:px-4 py-4 text-center text-gray-500"
                   >
                     Loading geofence events...
                   </td>
@@ -259,7 +259,7 @@ const GeofenceEventsReport = () => {
                 <tr>
                   <td
                     colSpan={columns.length}
-                    className="px-4 py-4 text-center text-red-500"
+                    className="px-2 sm:px-4 py-4 text-center text-red-500"
                   >
                     {error}
                   </td>
@@ -268,7 +268,7 @@ const GeofenceEventsReport = () => {
                 <tr>
                   <td
                     colSpan={columns.length}
-                    className="px-4 py-4 text-center text-gray-500"
+                    className="px-2 sm:px-4 py-4 text-center text-gray-500"
                   >
                     No geofence events found.
                   </td>
@@ -279,9 +279,8 @@ const GeofenceEventsReport = () => {
                     {getRowData(event).map((cell, idx) => (
                       <td
                         key={idx}
-                        className="px-4 py-2 border-b border-gray-100 text-sm text-gray-800 whitespace-nowrap"
+                        className="px-2 sm:px-4 py-2 border-b border-gray-100 text-xs sm:text-sm text-gray-800 whitespace-nowrap"
                       >
-                        {/* Add status badge styling */}
                         {columns[idx] === 'status' ? (
                           <Chip
                             value={cell}
@@ -307,12 +306,13 @@ const GeofenceEventsReport = () => {
             </tbody>
           </table>
         </div>
-        <div className="flex items-center justify-center gap-4 mt-4">
+        <div className="flex flex-col sm:flex-row items-center justify-center gap-2 sm:gap-4 mt-4">
           <Button
             size="sm"
             variant="outlined"
             onClick={() => setPage(p => Math.max(1, p - 1))}
             disabled={page === 1 || loading}
+            className="w-full sm:w-auto"
           >
             Prev
           </Button>
@@ -324,6 +324,7 @@ const GeofenceEventsReport = () => {
             variant="outlined"
             onClick={() => setPage(p => Math.min(totalPages, p + 1))}
             disabled={page === totalPages || loading}
+            className="w-full sm:w-auto"
           >
             Next
           </Button>
