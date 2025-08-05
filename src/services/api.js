@@ -398,3 +398,16 @@ export const geofenceSchedulerAPI = {
     return apiRequest('/scheduler/geofence/status');
   }
 };
+
+// Account API service
+export const accountAPI = {
+  // Get account pricing information
+  getAccountPricing: async (accountId) => {
+    return apiRequest(`/account/${accountId}/pricing`);
+  },
+
+  // Get full account details
+  getAccountDetails: async (accountId) => {
+    return apiRequest(`/accounts/${accountId}`);
+  }
+};
