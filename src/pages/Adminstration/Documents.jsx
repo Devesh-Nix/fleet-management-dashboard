@@ -1,12 +1,14 @@
 import React, { useEffect, useState } from 'react'
 import { Card, CardBody, Typography, Button, Dialog, DialogHeader, DialogBody, DialogFooter, Alert, Input } from "@material-tailwind/react";
-import { CloudArrowUpIcon, DocumentArrowUpIcon, CheckCircleIcon, ExclamationTriangleIcon, PencilIcon, ArrowDownTrayIcon } from "@heroicons/react/24/outline";
+import { CloudArrowUpIcon, DocumentArrowUpIcon, CheckCircleIcon, ExclamationTriangleIcon, PencilIcon, ArrowDownTrayIcon, ClockIcon } from "@heroicons/react/24/outline";
 
 const Documents = () => {
   const [vehicles, setVehicles] = useState([]);
+  const [allVehicles, setAllVehicles] = useState([]); // Store all vehicles for filtering
   const [vehicleDocuments, setVehicleDocuments] = useState({});
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [filterStatus, setFilterStatus] = useState('all'); // 'all', 'expired', 'critical', 'expiring-soon', 'valid'
   const [uploadDialogOpen, setUploadDialogOpen] = useState(false);
   const [uploadedFile, setUploadedFile] = useState(null);
   const [uploadLoading, setUploadLoading] = useState(false);
@@ -27,7 +29,8 @@ const Documents = () => {
   // Function to fetch vehicle documents from backend
   const fetchVehicleDocuments = async () => {
     try {
-      const response = await fetch("https://api.veyza.in/veyza-api/v0/vehicles/documents-summary", {
+      // Use the new API with days left calculation
+      const response = await fetch("https://api.veyza.in/veyza-api/v0/vehicles/documents-with-days-left", {
         headers: {
           "Content-Type": "application/json",
           "Authorization": token ? `Bearer ${token}` : "",
@@ -47,11 +50,52 @@ const Documents = () => {
           });
           
           setVehicleDocuments(vehicleDocsMap);
+          
+          // Store vehicles with enhanced info for table display
+          const processedVehicles = data.data.vehicles.map(vehicle => ({
+            vehicleId: vehicle.vehicleNumber,
+            vehicleNumber: vehicle.vehicleNumber,
+            make: vehicle.vehicleInfo?.make || 'N/A',
+            model: vehicle.vehicleInfo?.model || 'N/A',
+            type: vehicle.vehicleInfo?.type || 'N/A',
+            status: vehicle.vehicleInfo?.status || 'N/A',
+            summary: vehicle.summary
+          }));
+          
+          setAllVehicles(processedVehicles);
+          setVehicles(processedVehicles); // Initially show all vehicles
         }
       }
     } catch (error) {
       console.error('Error fetching vehicle documents:', error);
     }
+  };
+
+  // Function to filter vehicles based on status
+  const filterVehicles = (status) => {
+    setFilterStatus(status);
+    
+    if (status === 'all') {
+      setVehicles(allVehicles);
+      return;
+    }
+
+    const filtered = allVehicles.filter(vehicle => {
+      switch (status) {
+        case 'expired':
+          return vehicle.summary?.hasExpired;
+        case 'critical':
+          return vehicle.summary?.hasCritical;
+        case 'expiring-soon':
+          return vehicle.summary?.hasExpiringSoon;
+        case 'valid':
+          return !vehicle.summary?.hasExpired && !vehicle.summary?.hasCritical && !vehicle.summary?.hasExpiringSoon;
+        default:
+          return true;
+      }
+    });
+    
+    setVehicles(filtered);
   };
 
   // Function to fetch vehicles data and extract vehicle numbers
@@ -214,11 +258,45 @@ const Documents = () => {
       return { 
         status: 'No Data', 
         className: 'text-gray-500',
-        display: 'No Data'
+        display: 'No Data',
+        daysLeft: null
       };
     }
 
     const doc = vehicleDocs[documentType];
+    
+    // Use the enhanced data from the new API
+    if (doc.daysLeft !== undefined) {
+      // Data from new API with pre-calculated values
+      let className = 'text-gray-500';
+      let status = 'No Data';
+      
+      if (doc.isExpired) {
+        className = 'text-red-600 font-medium';
+        status = 'Expired';
+      } else if (doc.isCritical) {
+        className = 'text-red-600 font-medium';
+        status = 'Critical';
+      } else if (doc.isExpiringSoon) {
+        className = 'text-yellow-600 font-medium';
+        status = 'Expiring Soon';
+      } else if (doc.isValid) {
+        className = 'text-green-600 font-medium';
+        status = 'Valid';
+      }
+
+      return {
+        status: status,
+        className: className,
+        display: doc.formattedExpiryDate || formatDateDisplay(doc.expiryDate),
+        daysLeft: doc.daysLeft,
+        daysLeftDisplay: doc.daysLeft !== null ? 
+          `${doc.daysLeft} days ${doc.daysLeft < 0 ? 'overdue' : 'left'}` : 
+          'No Data'
+      };
+    }
+
+    // Fallback to old calculation if new API data not available
     const daysLeft = calculateDaysLeft(doc.expiryDate);
     const displayText = formatDateDisplay(doc.expiryDate);
     
@@ -226,7 +304,8 @@ const Documents = () => {
       return { 
         status: 'No Data', 
         className: 'text-gray-500',
-        display: 'Invalid Date'
+        display: 'Invalid Date',
+        daysLeft: null
       };
     }
     
@@ -234,25 +313,29 @@ const Documents = () => {
       return { 
         status: 'Expired', 
         className: 'text-red-600 font-medium',
-        display: displayText
+        display: displayText,
+        daysLeft: daysLeft
       };
     } else if (daysLeft < 15) {
       return { 
         status: 'Critical', 
         className: 'text-red-600 font-medium',
-        display: displayText
+        display: displayText,
+        daysLeft: daysLeft
       };
     } else if (daysLeft < 30) {
       return { 
         status: 'Expiring Soon', 
         className: 'text-yellow-600 font-medium',
-        display: displayText
+        display: displayText,
+        daysLeft: daysLeft
       };
     } else {
       return { 
         status: 'Valid', 
         className: 'text-green-600 font-medium',
-        display: displayText
+        display: displayText,
+        daysLeft: daysLeft
       };
     }
   };
@@ -463,6 +546,137 @@ const Documents = () => {
 
   return (
     <div className="flex flex-col gap-4">
+      {/* Summary Dashboard */}
+      <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-4">
+        <Card className="border-l-4 border-l-red-500">
+          <CardBody className="p-4">
+            <div className="flex items-center justify-between">
+              <div>
+                <Typography variant="small" className="text-gray-600">
+                  Expired Documents
+                </Typography>
+                <Typography variant="h4" className="text-red-600 font-bold">
+                  {vehicles.filter(v => v.summary?.hasExpired).length}
+                </Typography>
+              </div>
+              <div className="p-3 bg-red-100 rounded-full">
+                <ExclamationTriangleIcon className="w-6 h-6 text-red-600" />
+              </div>
+            </div>
+          </CardBody>
+        </Card>
+
+        <Card className="border-l-4 border-l-orange-500">
+          <CardBody className="p-4">
+            <div className="flex items-center justify-between">
+              <div>
+                <Typography variant="small" className="text-gray-600">
+                  Critical (&lt; 15 days)
+                </Typography>
+                <Typography variant="h4" className="text-orange-600 font-bold">
+                  {vehicles.filter(v => v.summary?.hasCritical).length}
+                </Typography>
+              </div>
+              <div className="p-3 bg-orange-100 rounded-full">
+                <ClockIcon className="w-6 h-6 text-orange-600" />
+              </div>
+            </div>
+          </CardBody>
+        </Card>
+
+        <Card className="border-l-4 border-l-yellow-500">
+          <CardBody className="p-4">
+            <div className="flex items-center justify-between">
+              <div>
+                <Typography variant="small" className="text-gray-600">
+                  Expiring Soon (&lt; 30 days)
+                </Typography>
+                <Typography variant="h4" className="text-yellow-600 font-bold">
+                  {vehicles.filter(v => v.summary?.hasExpiringSoon).length}
+                </Typography>
+              </div>
+              <div className="p-3 bg-yellow-100 rounded-full">
+                <ExclamationTriangleIcon className="w-6 h-6 text-yellow-600" />
+              </div>
+            </div>
+          </CardBody>
+        </Card>
+
+        <Card className="border-l-4 border-l-green-500">
+          <CardBody className="p-4">
+            <div className="flex items-center justify-between">
+              <div>
+                <Typography variant="small" className="text-gray-600">
+                  Valid Documents
+                </Typography>
+                <Typography variant="h4" className="text-green-600 font-bold">
+                  {vehicles.filter(v => !v.summary?.hasExpired && !v.summary?.hasCritical && !v.summary?.hasExpiringSoon).length}
+                </Typography>
+              </div>
+              <div className="p-3 bg-green-100 rounded-full">
+                <CheckCircleIcon className="w-6 h-6 text-green-600" />
+              </div>
+            </div>
+          </CardBody>
+        </Card>
+      </div>
+
+      {/* Filter Buttons */}
+      <Card>
+        <CardBody className="p-4">
+          <div className="flex flex-wrap gap-2 items-center">
+            <Typography variant="small" className="text-gray-600 mr-4">
+              Filter by Status:
+            </Typography>
+            <Button
+              size="sm"
+              variant={filterStatus === 'all' ? 'filled' : 'outlined'}
+              color="blue"
+              onClick={() => filterVehicles('all')}
+              className="min-w-0"
+            >
+              All ({allVehicles.length})
+            </Button>
+            <Button
+              size="sm"
+              variant={filterStatus === 'expired' ? 'filled' : 'outlined'}
+              color="red"
+              onClick={() => filterVehicles('expired')}
+              className="min-w-0"
+            >
+              Expired ({allVehicles.filter(v => v.summary?.hasExpired).length})
+            </Button>
+            <Button
+              size="sm"
+              variant={filterStatus === 'critical' ? 'filled' : 'outlined'}
+              color="orange"
+              onClick={() => filterVehicles('critical')}
+              className="min-w-0"
+            >
+              Critical ({allVehicles.filter(v => v.summary?.hasCritical).length})
+            </Button>
+            <Button
+              size="sm"
+              variant={filterStatus === 'expiring-soon' ? 'filled' : 'outlined'}
+              color="yellow"
+              onClick={() => filterVehicles('expiring-soon')}
+              className="min-w-0"
+            >
+              Expiring Soon ({allVehicles.filter(v => v.summary?.hasExpiringSoon).length})
+            </Button>
+            <Button
+              size="sm"
+              variant={filterStatus === 'valid' ? 'filled' : 'outlined'}
+              color="green"
+              onClick={() => filterVehicles('valid')}
+              className="min-w-0"
+            >
+              Valid ({allVehicles.filter(v => !v.summary?.hasExpired && !v.summary?.hasCritical && !v.summary?.hasExpiringSoon).length})
+            </Button>
+          </div>
+        </CardBody>
+      </Card>
+
       <Card>
         <CardBody>
           <div className="flex justify-between items-center mb-4">
@@ -500,29 +714,64 @@ const Documents = () => {
                     <tr className="even:bg-blue-gray-50/50" key={vehicle.vehicleId || index}>
                       <td className="p-3 font-semibold">{vehicle.vehicleNumber || "N/A"}</td>
                       <td className="p-3">
-                        <span className={getDocumentStatus(vehicle.vehicleNumber, 'RC').className}>
-                          {getDocumentStatus(vehicle.vehicleNumber, 'RC').display}
-                        </span>
+                        <div className="space-y-1">
+                          <span className={getDocumentStatus(vehicle.vehicleNumber, 'RC').className}>
+                            {getDocumentStatus(vehicle.vehicleNumber, 'RC').display}
+                          </span>
+                          {getDocumentStatus(vehicle.vehicleNumber, 'RC').daysLeft !== null && (
+                            <div className="text-xs text-gray-600">
+                              {getDocumentStatus(vehicle.vehicleNumber, 'RC').daysLeftDisplay}
+                            </div>
+                          )}
+                        </div>
                       </td>
                       <td className="p-3">
-                        <span className={getDocumentStatus(vehicle.vehicleNumber, 'PUC').className}>
-                          {getDocumentStatus(vehicle.vehicleNumber, 'PUC').display}
-                        </span>
+                        <div className="space-y-1">
+                          <span className={getDocumentStatus(vehicle.vehicleNumber, 'PUC').className}>
+                            {getDocumentStatus(vehicle.vehicleNumber, 'PUC').display}
+                          </span>
+                          {getDocumentStatus(vehicle.vehicleNumber, 'PUC').daysLeft !== null && (
+                            <div className="text-xs text-gray-600">
+                              {getDocumentStatus(vehicle.vehicleNumber, 'PUC').daysLeftDisplay}
+                            </div>
+                          )}
+                        </div>
                       </td>
                       <td className="p-3">
-                        <span className={getDocumentStatus(vehicle.vehicleNumber, 'National Permit').className}>
-                          {getDocumentStatus(vehicle.vehicleNumber, 'National Permit').display}
-                        </span>
+                        <div className="space-y-1">
+                          <span className={getDocumentStatus(vehicle.vehicleNumber, 'National Permit').className}>
+                            {getDocumentStatus(vehicle.vehicleNumber, 'National Permit').display}
+                          </span>
+                          {getDocumentStatus(vehicle.vehicleNumber, 'National Permit').daysLeft !== null && (
+                            <div className="text-xs text-gray-600">
+                              {getDocumentStatus(vehicle.vehicleNumber, 'National Permit').daysLeftDisplay}
+                            </div>
+                          )}
+                        </div>
                       </td>
                       <td className="p-3">
-                        <span className={getDocumentStatus(vehicle.vehicleNumber, 'State Permit').className}>
-                          {getDocumentStatus(vehicle.vehicleNumber, 'State Permit').display}
-                        </span>
+                        <div className="space-y-1">
+                          <span className={getDocumentStatus(vehicle.vehicleNumber, 'State Permit').className}>
+                            {getDocumentStatus(vehicle.vehicleNumber, 'State Permit').display}
+                          </span>
+                          {getDocumentStatus(vehicle.vehicleNumber, 'State Permit').daysLeft !== null && (
+                            <div className="text-xs text-gray-600">
+                              {getDocumentStatus(vehicle.vehicleNumber, 'State Permit').daysLeftDisplay}
+                            </div>
+                          )}
+                        </div>
                       </td>
                       <td className="p-3">
-                        <span className={getDocumentStatus(vehicle.vehicleNumber, 'Insurance').className}>
-                          {getDocumentStatus(vehicle.vehicleNumber, 'Insurance').display}
-                        </span>
+                        <div className="space-y-1">
+                          <span className={getDocumentStatus(vehicle.vehicleNumber, 'Insurance').className}>
+                            {getDocumentStatus(vehicle.vehicleNumber, 'Insurance').display}
+                          </span>
+                          {getDocumentStatus(vehicle.vehicleNumber, 'Insurance').daysLeft !== null && (
+                            <div className="text-xs text-gray-600">
+                              {getDocumentStatus(vehicle.vehicleNumber, 'Insurance').daysLeftDisplay}
+                            </div>
+                          )}
+                        </div>
                       </td>
                       <td className="p-3">
                         <Button

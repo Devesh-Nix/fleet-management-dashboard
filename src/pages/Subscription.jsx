@@ -63,8 +63,8 @@ export default function Subscription() {
   // const [accountData, setAccountData] = useState(null);
   const [orderDetails, setOrderDetails] = useState({
     selectedVehicles: [],
-    plan: 'Basic',
-    pricePerVehicle: 500,
+    plan: 'Monthly',
+    pricePerVehicle: 200,
     gstRate: 0.18,
     totalAmount: 0,
     totalWithGst: 0
@@ -320,7 +320,7 @@ export default function Subscription() {
 
   // Calculate total amount including GST
   const calculateTotalAmount = (vehicleCount) => {
-    const baseAmount = vehicleCount * 500; // ₹500 per vehicle
+    const baseAmount = vehicleCount * 200; // ₹200 per vehicle
     const gstAmount = baseAmount * 0.18; // 18% GST
     const totalWithGst = baseAmount + gstAmount;
     return { baseAmount, gstAmount, totalWithGst };
@@ -333,8 +333,8 @@ export default function Subscription() {
 
     setOrderDetails({
       selectedVehicles: selectedVehicleDetails,
-      plan: 'Basic',
-      pricePerVehicle: 500,
+      plan: 'Monthly',
+      pricePerVehicle: 200,
       gstRate: 0.18,
       totalAmount: baseAmount,
       gstAmount: gstAmount,
@@ -475,8 +475,8 @@ export default function Subscription() {
         totalAmount: payment.amount?.baseAmount || 0,
         gstAmount: payment.amount?.gstAmount || 0,
         totalWithGst: payment.amount?.totalAmount || 0,
-        plan: payment.subscription_plan?.plan_name || 'Basic',
-        pricePerVehicle: 500
+        plan: payment.subscription_plan?.plan_name || 'Monthly',
+        pricePerVehicle: 200
       };
 
       const paymentData = {
