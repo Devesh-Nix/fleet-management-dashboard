@@ -33,7 +33,8 @@ export default function MapView({
   historyData = null,
   onHistoryDisplayed,
   autoStartReplay = false,
-  onReplayStarted
+  onReplayStarted,
+  activeFilter = "all" // <-- Add this prop
 }) {
   console.log('MapView component rendered with historyData:', historyData);
   const vehicleLocations = vehicles;
@@ -228,13 +229,26 @@ export default function MapView({
         const lng = parseFloat(location.longitude);
         if (isNaN(lat) || isNaN(lng)) return;
 
+        // --- Updated icon selection logic ---
+        let iconUrl = "/vehicle_truck.png";
+        if (activeFilter === "all") {
+          const status = location.status?.trim().toLowerCase();
+          if (status === "running") iconUrl = "/vehicle_truck_running.png";
+          else if (status === "parked") iconUrl = "/vehicle_truck_stopped.png";
+          else if (status === "idle") iconUrl = "/vehicle_truck_idle.png";
+          else if (status?.includes("no data since")) iconUrl = "/vehicle_truck_disconnected.png";
+        } else if (activeFilter === "running") iconUrl = "/vehicle_truck_running.png";
+        else if (activeFilter === "stopped") iconUrl = "/vehicle_truck_stopped.png";
+        else if (activeFilter === "idle") iconUrl = "/vehicle_truck_idle.png";
+        else if (activeFilter === "disconnected") iconUrl = "/vehicle_truck_disconnected.png";
+
         const marker = new window.google.maps.Marker({
           position: { lat, lng },
           map,
           title: location.vehicleNumber,
           icon: {
-            url: "/vehicle_truck.png",
-            scaledSize: new window.google.maps.Size(42, 16),
+            url: iconUrl,
+            scaledSize: new window.google.maps.Size(32, 14),
           },
         });        // Get delay history for this vehicle
         const vehicleDelayHistory = delayHistory[location.vehicleNumber] || [];
