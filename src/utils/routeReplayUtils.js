@@ -4,7 +4,7 @@ export const createVehicleReplayMarker = (map, vehicleNumber, initialPosition) =
   // Use the vehicle_truck.png image for route replay
   const carIcon = {
     url: '/vehicle_truck.png',
-    scaledSize: new window.google.maps.Size(42, 16), // Size of the icon
+    scaledSize: new window.google.maps.Size(32, 14), // Size of the icon
     anchor: new window.google.maps.Point(21, 8), // Center the icon
     rotation: 0,
   };
@@ -55,7 +55,7 @@ export const createVehicleReplayMarker = (map, vehicleNumber, initialPosition) =
     // Update marker icon with rotation (Note: PNG rotation may not be visible in all browsers)
     const rotatedIcon = {
       url: '/vehicle_truck.png',
-      scaledSize: new window.google.maps.Size(42, 16),
+      scaledSize: new window.google.maps.Size(32, 14),
       anchor: new window.google.maps.Point(21, 8),
       rotation: bearing,
     };
