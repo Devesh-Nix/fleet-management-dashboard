@@ -993,6 +993,7 @@ export default function DashboardMain() {
             onHistoryDisplayed={handleHistoryDisplayed}
             autoStartReplay={shouldAutoStartReplay}
             onReplayStarted={() => setShouldAutoStartReplay(false)}
+            activeFilter={activeFilter} // <-- Add this line
           />
         </div>
       </div>
