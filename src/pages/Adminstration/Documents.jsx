@@ -58,8 +58,7 @@ const Documents = () => {
             make: vehicle.vehicleInfo?.make || 'N/A',
             model: vehicle.vehicleInfo?.model || 'N/A',
             type: vehicle.vehicleInfo?.type || 'N/A',
-            status: vehicle.vehicleInfo?.status || 'N/A',
-            summary: vehicle.summary
+            status: vehicle.vehicleInfo?.status || 'N/A'
           }));
           
           setAllVehicles(processedVehicles);
@@ -80,16 +79,33 @@ const Documents = () => {
       return;
     }
 
+    // Filter based on document status calculation
     const filtered = allVehicles.filter(vehicle => {
+      const vehicleDocs = vehicleDocuments[vehicle.vehicleNumber];
+      if (!vehicleDocs) return false;
+
+      const documentTypes = ['RC', 'PUC', 'National Permit', 'State Permit', 'Insurance'];
+      
+      let hasExpired = false;
+      let hasCritical = false;
+      let hasExpiringSoon = false;
+      
+      documentTypes.forEach(docType => {
+        const docStatus = getDocumentStatus(vehicle.vehicleNumber, docType);
+        if (docStatus.status === 'Expired') hasExpired = true;
+        else if (docStatus.status === 'Critical') hasCritical = true;
+        else if (docStatus.status === 'Expiring Soon') hasExpiringSoon = true;
+      });
+
       switch (status) {
         case 'expired':
-          return vehicle.summary?.hasExpired;
+          return hasExpired;
         case 'critical':
-          return vehicle.summary?.hasCritical;
+          return hasCritical;
         case 'expiring-soon':
-          return vehicle.summary?.hasExpiringSoon;
+          return hasExpiringSoon;
         case 'valid':
-          return !vehicle.summary?.hasExpired && !vehicle.summary?.hasCritical && !vehicle.summary?.hasExpiringSoon;
+          return !hasExpired && !hasCritical && !hasExpiringSoon;
         default:
           return true;
       }
@@ -394,6 +410,39 @@ const Documents = () => {
     return 'Valid'; // More than 30 days - Green
   };
 
+  // Function to calculate vehicle status counts for summary cards and filters
+  const calculateStatusCounts = () => {
+    let expired = 0;
+    let critical = 0;
+    let expiringSoon = 0;
+    let valid = 0;
+
+    allVehicles.forEach(vehicle => {
+      const vehicleDocs = vehicleDocuments[vehicle.vehicleNumber];
+      if (!vehicleDocs) return;
+
+      const documentTypes = ['RC', 'PUC', 'National Permit', 'State Permit', 'Insurance'];
+      
+      let hasExpired = false;
+      let hasCritical = false;
+      let hasExpiringSoon = false;
+      
+      documentTypes.forEach(docType => {
+        const docStatus = getDocumentStatus(vehicle.vehicleNumber, docType);
+        if (docStatus.status === 'Expired') hasExpired = true;
+        else if (docStatus.status === 'Critical') hasCritical = true;
+        else if (docStatus.status === 'Expiring Soon') hasExpiringSoon = true;
+      });
+
+      if (hasExpired) expired++;
+      else if (hasCritical) critical++;
+      else if (hasExpiringSoon) expiringSoon++;
+      else valid++;
+    });
+
+    return { expired, critical, expiringSoon, valid };
+  };
+
   // Function to handle editing documents
   const handleEditDocument = (vehicle) => {
     setSelectedVehicle(vehicle);
@@ -546,137 +595,6 @@ const Documents = () => {
 
   return (
     <div className="flex flex-col gap-4">
-      {/* Summary Dashboard */}
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-4">
-        <Card className="border-l-4 border-l-red-500">
-          <CardBody className="p-4">
-            <div className="flex items-center justify-between">
-              <div>
-                <Typography variant="small" className="text-gray-600">
-                  Expired Documents
-                </Typography>
-                <Typography variant="h4" className="text-red-600 font-bold">
-                  {vehicles.filter(v => v.summary?.hasExpired).length}
-                </Typography>
-              </div>
-              <div className="p-3 bg-red-100 rounded-full">
-                <ExclamationTriangleIcon className="w-6 h-6 text-red-600" />
-              </div>
-            </div>
-          </CardBody>
-        </Card>
-
-        <Card className="border-l-4 border-l-orange-500">
-          <CardBody className="p-4">
-            <div className="flex items-center justify-between">
-              <div>
-                <Typography variant="small" className="text-gray-600">
-                  Critical (&lt; 15 days)
-                </Typography>
-                <Typography variant="h4" className="text-orange-600 font-bold">
-                  {vehicles.filter(v => v.summary?.hasCritical).length}
-                </Typography>
-              </div>
-              <div className="p-3 bg-orange-100 rounded-full">
-                <ClockIcon className="w-6 h-6 text-orange-600" />
-              </div>
-            </div>
-          </CardBody>
-        </Card>
-
-        <Card className="border-l-4 border-l-yellow-500">
-          <CardBody className="p-4">
-            <div className="flex items-center justify-between">
-              <div>
-                <Typography variant="small" className="text-gray-600">
-                  Expiring Soon (&lt; 30 days)
-                </Typography>
-                <Typography variant="h4" className="text-yellow-600 font-bold">
-                  {vehicles.filter(v => v.summary?.hasExpiringSoon).length}
-                </Typography>
-              </div>
-              <div className="p-3 bg-yellow-100 rounded-full">
-                <ExclamationTriangleIcon className="w-6 h-6 text-yellow-600" />
-              </div>
-            </div>
-          </CardBody>
-        </Card>
-
-        <Card className="border-l-4 border-l-green-500">
-          <CardBody className="p-4">
-            <div className="flex items-center justify-between">
-              <div>
-                <Typography variant="small" className="text-gray-600">
-                  Valid Documents
-                </Typography>
-                <Typography variant="h4" className="text-green-600 font-bold">
-                  {vehicles.filter(v => !v.summary?.hasExpired && !v.summary?.hasCritical && !v.summary?.hasExpiringSoon).length}
-                </Typography>
-              </div>
-              <div className="p-3 bg-green-100 rounded-full">
-                <CheckCircleIcon className="w-6 h-6 text-green-600" />
-              </div>
-            </div>
-          </CardBody>
-        </Card>
-      </div>
-
-      {/* Filter Buttons */}
-      <Card>
-        <CardBody className="p-4">
-          <div className="flex flex-wrap gap-2 items-center">
-            <Typography variant="small" className="text-gray-600 mr-4">
-              Filter by Status:
-            </Typography>
-            <Button
-              size="sm"
-              variant={filterStatus === 'all' ? 'filled' : 'outlined'}
-              color="blue"
-              onClick={() => filterVehicles('all')}
-              className="min-w-0"
-            >
-              All ({allVehicles.length})
-            </Button>
-            <Button
-              size="sm"
-              variant={filterStatus === 'expired' ? 'filled' : 'outlined'}
-              color="red"
-              onClick={() => filterVehicles('expired')}
-              className="min-w-0"
-            >
-              Expired ({allVehicles.filter(v => v.summary?.hasExpired).length})
-            </Button>
-            <Button
-              size="sm"
-              variant={filterStatus === 'critical' ? 'filled' : 'outlined'}
-              color="orange"
-              onClick={() => filterVehicles('critical')}
-              className="min-w-0"
-            >
-              Critical ({allVehicles.filter(v => v.summary?.hasCritical).length})
-            </Button>
-            <Button
-              size="sm"
-              variant={filterStatus === 'expiring-soon' ? 'filled' : 'outlined'}
-              color="yellow"
-              onClick={() => filterVehicles('expiring-soon')}
-              className="min-w-0"
-            >
-              Expiring Soon ({allVehicles.filter(v => v.summary?.hasExpiringSoon).length})
-            </Button>
-            <Button
-              size="sm"
-              variant={filterStatus === 'valid' ? 'filled' : 'outlined'}
-              color="green"
-              onClick={() => filterVehicles('valid')}
-              className="min-w-0"
-            >
-              Valid ({allVehicles.filter(v => !v.summary?.hasExpired && !v.summary?.hasCritical && !v.summary?.hasExpiringSoon).length})
-            </Button>
-          </div>
-        </CardBody>
-      </Card>
-
       <Card>
         <CardBody>
           <div className="flex justify-between items-center mb-4">
