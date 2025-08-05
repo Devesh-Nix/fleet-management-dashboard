@@ -20,7 +20,7 @@ import {
   IconButton,
 } from "@material-tailwind/react";
 import { XMarkIcon } from "@heroicons/react/24/outline";
-import { vehicleAPI, subscriptionPaymentAPI } from "../services/api";
+import { vehicleAPI, subscriptionPaymentAPI, accountAPI } from "../services/api";
 import { generateReceipt } from "../utils/receiptGenerator";
 
 // Constants
@@ -64,10 +64,16 @@ export default function Subscription() {
   const [orderDetails, setOrderDetails] = useState({
     selectedVehicles: [],
     plan: 'Monthly',
-    pricePerVehicle: 200,
+    pricePerVehicle: 200, // Default price, will be updated from account
     gstRate: 0.18,
     totalAmount: 0,
     totalWithGst: 0
+  });
+  
+  // Dynamic pricing state
+  const [subscriptionPricing, setSubscriptionPricing] = useState({
+    pricePerVehicle: 200, // Default fallback
+    plan: 'Monthly'
   });
   const [paymentData, setPaymentData] = useState({
     paymentMethod: 'UPI',
@@ -318,9 +324,44 @@ export default function Subscription() {
     );
   }, []);
 
-  // Calculate total amount including GST
+  // Fetch account pricing on component mount
+  const fetchAccountPricing = async () => {
+    if (!accountID) {
+      console.warn('No accountID found, using default pricing');
+      return;
+    }
+    
+    try {
+      const response = await accountAPI.getAccountPricing(accountID);
+      // console.log('Account pricing fetched:', response);
+      
+      if (response.success && response.data) {
+        setSubscriptionPricing({
+          pricePerVehicle: response.data.subscription_price || 200,
+          plan: response.data.subscription_plan || 'Monthly'
+        });
+        
+        // Update order details with new pricing
+        setOrderDetails(prev => ({
+          ...prev,
+          pricePerVehicle: response.data.subscription_price || 200
+        }));
+        
+        console.log('✅ Updated pricing to:', response.data.subscription_price || 200);
+      }
+    } catch (error) {
+      console.warn('Failed to fetch account pricing, using defaults:', error);
+      // Keep default pricing on error
+    }
+  };
+
+  useEffect(() => {
+    fetchAccountPricing();
+  }, [accountID]);
+
+  // Calculate total amount including GST (using dynamic pricing)
   const calculateTotalAmount = (vehicleCount) => {
-    const baseAmount = vehicleCount * 200; // ₹200 per vehicle
+    const baseAmount = vehicleCount * subscriptionPricing.pricePerVehicle;
     const gstAmount = baseAmount * 0.18; // 18% GST
     const totalWithGst = baseAmount + gstAmount;
     return { baseAmount, gstAmount, totalWithGst };
@@ -333,8 +374,8 @@ export default function Subscription() {
 
     setOrderDetails({
       selectedVehicles: selectedVehicleDetails,
-      plan: 'Monthly',
-      pricePerVehicle: 200,
+      plan: subscriptionPricing.plan || 'Monthly',
+      pricePerVehicle: subscriptionPricing.pricePerVehicle,
       gstRate: 0.18,
       totalAmount: baseAmount,
       gstAmount: gstAmount,
@@ -365,7 +406,7 @@ export default function Subscription() {
         return {
           vehicle_id: vehicle._id,
           vehicle_number: vehicle.vehicleNumber,
-          price_per_vehicle: orderDetails.pricePerVehicle
+          price_per_vehicle: subscriptionPricing.pricePerVehicle
         };
       });
 
@@ -476,7 +517,7 @@ export default function Subscription() {
         gstAmount: payment.amount?.gstAmount || 0,
         totalWithGst: payment.amount?.totalAmount || 0,
         plan: payment.subscription_plan?.plan_name || 'Monthly',
-        pricePerVehicle: 200
+        pricePerVehicle: payment.vehicles?.[0]?.price_per_vehicle || subscriptionPricing.pricePerVehicle
       };
 
       const paymentData = {
@@ -1513,6 +1554,10 @@ export default function Subscription() {
                 <div className="flex justify-between items-center py-2 border-b border-yellow-200">
                   <span className="text-sm text-yellow-700">Vehicles Selected:</span>
                   <span className="font-bold text-yellow-800">{orderDetails.selectedVehicles.length}</span>
+                </div>
+                <div className="flex justify-between items-center py-2 border-b border-yellow-200">
+                  <span className="text-sm text-yellow-700">Price per Vehicle:</span>
+                  <span className="font-bold text-yellow-800">₹{subscriptionPricing.pricePerVehicle?.toLocaleString('en-IN')}</span>
                 </div>
                 <div className="flex justify-between items-center py-2 border-b border-yellow-200">
                   <span className="text-sm text-yellow-700">Base Amount:</span>
