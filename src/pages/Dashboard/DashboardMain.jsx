@@ -293,7 +293,7 @@ export default function DashboardMain() {
   ).length;
 
   // Add EV/NON-EV counts (dummy data for now - can be enhanced with real vehicle type data)
-  const evCount = Math.floor(allVehiclesCount * 0.3); // Assume 30% are EV
+  const evCount = 0; // Assume 30% are EV
   const nonEvCount = allVehiclesCount - evCount;
 
   // Add environmental impact metrics (calculated based on vehicle activity)
