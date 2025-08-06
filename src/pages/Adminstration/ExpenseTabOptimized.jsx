@@ -201,11 +201,15 @@ export default function ExpenseTabs() {
   };
 
   const handleFilePreview = (expense) => {
-    if (expense.receiptFile) {
-      const fileUrl = `https://api.veyza.in/veyza-api/v0/expense/${expense._id}/file`;
+    if (expense.receiptFile && expense.receiptFile.fileUrl) {
+      // Use direct S3 URL instead of authenticated endpoint
+      const fileUrl = expense.receiptFile.fileUrl;
+      console.log('🖼️ Opening file preview:', fileUrl);
       setPreviewFile(fileUrl);
       setPreviewFileType(expense.receiptFile.mimetype);
       setPreviewOpen(true);
+    } else {
+      console.warn('❌ No file URL found for expense:', expense._id);
     }
   };
 
