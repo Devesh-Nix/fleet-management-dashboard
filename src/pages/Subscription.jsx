@@ -521,6 +521,7 @@ export default function Subscription() {
       };
 
       const paymentData = {
+        payment_id: payment.payment_id, // Ensure payment_id is included
         transactionId: payment.transaction_id,
         paymentMethod: payment.payment_method,
         notes: payment.notes || ''
@@ -528,6 +529,8 @@ export default function Subscription() {
       
       // Use the receipt generator to create and download invoice
       console.log('Generating receipt with data:', { orderDetails, accountData, paymentData });
+      console.log('✅ Payment ID being used for invoice:', paymentData.payment_id);
+      
       generateReceipt(orderDetails, accountData, paymentData);
       console.log('Receipt generation completed successfully');
       
