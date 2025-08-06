@@ -133,11 +133,11 @@ export default function Subscription() {
   }, [vehicles, vehicleSubscriptions]);
 
   // Computed values
-  const displayedVehicles = vehicles; // Show all vehicles
-  const isAllSelected =
-    displayedVehicles.length > 0 &&
-    displayedVehicles.every((v) => selectedVehicles.includes(v._id));
-  const isIndeterminate = selectedVehicles.length > 0 && !isAllSelected;
+  // const displayedVehicles = vehicles; // Show all vehicles
+  // const isAllSelected =
+  //   displayedVehicles.length > 0 &&
+  //   displayedVehicles.every((v) => selectedVehicles.includes(v._id));
+  // const isIndeterminate = selectedVehicles.length > 0 && !isAllSelected;
 
   // Filter and search vehicles
   const getFilteredVehicleData = useCallback(() => {
@@ -310,11 +310,11 @@ export default function Subscription() {
   // Event handlers
   const handleSelectAll = useCallback((e) => {
     if (e.target.checked) {
-      setSelectedVehicles(currentVehicles.map((v) => v._id));
+      setSelectedVehicles(filteredVehicles.map((v) => v._id));
     } else {
       setSelectedVehicles([]);
     }
-  }, [currentVehicles]);
+  }, [filteredVehicles]);
 
   const handleSelectVehicle = useCallback((vehicleId) => {
     setSelectedVehicles((prev) =>
@@ -771,11 +771,12 @@ export default function Subscription() {
         <th className="p-2 w-12 text-center border-b border-blue-gray-100">
           <input
             type="checkbox"
-            checked={currentVehicles.length > 0 && currentVehicles.every((v) => selectedVehicles.includes(v._id))}
+            // Checked if all filtered vehicles are selected
+            checked={filteredVehicles.length > 0 && filteredVehicles.every((v) => selectedVehicles.includes(v._id))}
             ref={(el) => {
               if (el) {
                 const hasSelection = selectedVehicles.length > 0;
-                const allSelected = currentVehicles.length > 0 && currentVehicles.every((v) => selectedVehicles.includes(v._id));
+                const allSelected = filteredVehicles.length > 0 && filteredVehicles.every((v) => selectedVehicles.includes(v._id));
                 el.indeterminate = hasSelection && !allSelected;
               }
             }}
