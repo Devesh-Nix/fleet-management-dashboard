@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react'
+import * as XLSX from 'xlsx';
 import { Card, CardBody, Typography, Button, Dialog, DialogHeader, DialogBody, DialogFooter, Alert, Input } from "@material-tailwind/react";
 import { CloudArrowUpIcon, DocumentArrowUpIcon, CheckCircleIcon, ExclamationTriangleIcon, PencilIcon, ArrowDownTrayIcon, ClockIcon } from "@heroicons/react/24/outline";
 
@@ -184,45 +185,153 @@ const Documents = () => {
     setUploadError("");
 
     try {
-      // Create FormData to send file
-      const formData = new FormData();
-      formData.append('file', uploadedFile);
-
-      // TODO: Parse Excel file and extract data
-      // For now, we'll simulate the upload process with proper DDMMYYYY format
-      await new Promise(resolve => setTimeout(resolve, 1000)); // Simulate Excel parsing
-
-      // Mock processed data with DDMMYYYY format - replace this with actual Excel parsing
-      const mockExcelData = [
-        {
-          vehicleNumber: 'TN01AB1234',
-          RC: '15122025',        // 15th Dec 2025
-          PUC: '10062025',       // 10th Jun 2025
-          'National Permit': '20032024',  // 20th Mar 2024 (expired)
-          'State Permit': '30092025',     // 30th Sep 2025
-          Insurance: '15082025'           // 15th Aug 2025
-        },
-        {
-          vehicleNumber: 'TN02CD5678',
-          RC: '20012026',        // 20th Jan 2026
-          PUC: '05122024',       // 5th Dec 2024 (expired)
-          'National Permit': '18112025',  // 18th Nov 2025
-          'State Permit': '25102025',     // 25th Oct 2025
-          Insurance: '14022026'           // 14th Feb 2026
+      // Read the Excel file
+      const fileData = await uploadedFile.arrayBuffer();
+      const workbook = XLSX.read(fileData, { type: 'array' });
+      
+      // Get the first worksheet
+      const worksheetName = workbook.SheetNames[0];
+      const worksheet = workbook.Sheets[worksheetName];
+      
+      // Convert worksheet to JSON
+      const jsonData = XLSX.utils.sheet_to_json(worksheet, { header: 1 });
+      
+      console.log('Raw Excel data:', jsonData);
+      
+      if (jsonData.length < 2) {
+        throw new Error('Excel file must contain at least a header row and one data row');
+      }
+      
+      // Get headers (first row)
+      const headers = jsonData[0].map(header => header ? String(header).trim() : '');
+      console.log('Excel headers:', headers);
+      
+      // Find column indices for required fields
+      const vehicleNumberIndex = headers.findIndex(h => 
+        h.toLowerCase().includes('vehicle') && h.toLowerCase().includes('number')
+      );
+      const rcIndex = headers.findIndex(h => h.toLowerCase().includes('rc'));
+      const pucIndex = headers.findIndex(h => h.toLowerCase().includes('puc'));
+      const nationalPermitIndex = headers.findIndex(h => 
+        h.toLowerCase().includes('national') && h.toLowerCase().includes('permit')
+      );
+      const statePermitIndex = headers.findIndex(h => 
+        h.toLowerCase().includes('state') && h.toLowerCase().includes('permit')
+      );
+      const insuranceIndex = headers.findIndex(h => h.toLowerCase().includes('insurance'));
+      
+      console.log('Column indices:', {
+        vehicleNumber: vehicleNumberIndex,
+        rc: rcIndex,
+        puc: pucIndex,
+        nationalPermit: nationalPermitIndex,
+        statePermit: statePermitIndex,
+        insurance: insuranceIndex
+      });
+      
+      if (vehicleNumberIndex === -1) {
+        throw new Error('Vehicle Number column not found. Please ensure your Excel file has a "Vehicle Number" column.');
+      }
+      
+      // Process data rows (skip header row)
+      const processedData = [];
+      const errors = [];
+      
+      for (let i = 1; i < jsonData.length; i++) {
+        const row = jsonData[i];
+        const vehicleNumber = row[vehicleNumberIndex] ? String(row[vehicleNumberIndex]).trim() : '';
+        
+        if (!vehicleNumber) {
+          errors.push(`Row ${i + 1}: Vehicle number is missing`);
+          continue;
         }
-      ];
-
-      // Transform data for API call
-      const vehicleDocuments = mockExcelData.map(row => ({
-        vehicleNumber: row.vehicleNumber,
-        documents: {
-          RC: row.RC,
-          PUC: row.PUC,
-          'National Permit': row['National Permit'],
-          'State Permit': row['State Permit'],
-          Insurance: row.Insurance
+        
+        // Helper function to process date from Excel
+        const processExcelDate = (cellValue, columnName) => {
+          if (!cellValue) return null;
+          
+          // Convert to string first
+          let dateStr = String(cellValue).trim();
+          
+          // If it's a number (Excel date serial), convert it
+          if (!isNaN(cellValue) && typeof cellValue === 'number') {
+            // Excel date serial number - convert to JavaScript date
+            const excelDate = new Date((cellValue - 25569) * 86400 * 1000);
+            const day = String(excelDate.getDate()).padStart(2, '0');
+            const month = String(excelDate.getMonth() + 1).padStart(2, '0');
+            const year = excelDate.getFullYear();
+            dateStr = `${day}${month}${year}`;
+          } else if (dateStr.includes('/') || dateStr.includes('-')) {
+            // Handle DD/MM/YYYY or DD-MM-YYYY format
+            const dateParts = dateStr.split(/[\/\-]/);
+            if (dateParts.length === 3) {
+              const day = dateParts[0].padStart(2, '0');
+              const month = dateParts[1].padStart(2, '0');
+              const year = dateParts[2];
+              dateStr = `${day}${month}${year}`;
+            }
+          }
+          
+          // Validate DDMMYYYY format
+          if (dateStr.length !== 8 || !/^\d{8}$/.test(dateStr)) {
+            errors.push(`Row ${i + 1}: Invalid date format for ${columnName} in vehicle ${vehicleNumber}. Expected DDMMYYYY format.`);
+            return null;
+          }
+          
+          return dateStr;
+        };
+        
+        const documents = {};
+        
+        // Process each document type if the column exists
+        if (rcIndex !== -1) {
+          const rcDate = processExcelDate(row[rcIndex], 'RC');
+          if (rcDate) documents.RC = rcDate;
         }
-      }));
+        
+        if (pucIndex !== -1) {
+          const pucDate = processExcelDate(row[pucIndex], 'PUC');
+          if (pucDate) documents.PUC = pucDate;
+        }
+        
+        if (nationalPermitIndex !== -1) {
+          const npDate = processExcelDate(row[nationalPermitIndex], 'National Permit');
+          if (npDate) documents['National Permit'] = npDate;
+        }
+        
+        if (statePermitIndex !== -1) {
+          const spDate = processExcelDate(row[statePermitIndex], 'State Permit');
+          if (spDate) documents['State Permit'] = spDate;
+        }
+        
+        if (insuranceIndex !== -1) {
+          const insDate = processExcelDate(row[insuranceIndex], 'Insurance');
+          if (insDate) documents.Insurance = insDate;
+        }
+        
+        // Only add if we have at least one valid document
+        if (Object.keys(documents).length > 0) {
+          processedData.push({
+            vehicleNumber,
+            documents
+          });
+        } else {
+          errors.push(`Row ${i + 1}: No valid document dates found for vehicle ${vehicleNumber}`);
+        }
+      }
+      
+      console.log('Processed Excel data:', processedData);
+      console.log('Processing errors:', errors);
+      
+      if (processedData.length === 0) {
+        throw new Error('No valid data found in Excel file. Please check the format and try again.');
+      }
+      
+      if (errors.length > 0) {
+        console.warn('Some rows had errors:', errors);
+        // You can choose to show warnings or stop here
+        // For now, we'll continue with valid data
+      }
 
       // Call backend API for bulk update
       const response = await fetch("https://api.veyza.in/veyza-api/v0/vehicles/bulk-update-documents", {
@@ -232,17 +341,41 @@ const Documents = () => {
           "Authorization": token ? `Bearer ${token}` : "",
         },
         credentials: "include",
-        body: JSON.stringify({ vehicleDocuments })
+        body: JSON.stringify({ vehicleDocuments: processedData })
       });
 
       if (!response.ok) {
-        throw new Error(`API call failed: ${response.status}`);
+        const errorData = await response.json().catch(() => ({}));
+        console.error('API Error Response:', errorData);
+        
+        if (errorData.errors && Array.isArray(errorData.errors)) {
+          throw new Error(`API Error: ${errorData.errors.join('; ')}`);
+        } else if (errorData.message) {
+          throw new Error(`API Error: ${errorData.message}`);
+        } else {
+          throw new Error(`API call failed with status: ${response.status}`);
+        }
       }
 
       const apiResult = await response.json();
       
       if (!apiResult.success) {
-        throw new Error(apiResult.message || 'API call failed');
+        console.error('API Result Error:', apiResult);
+        
+        let errorMessage = 'Bulk update failed';
+        if (apiResult.errors && Array.isArray(apiResult.errors)) {
+          errorMessage = apiResult.errors.join('; ');
+        } else if (apiResult.message) {
+          errorMessage = apiResult.message;
+        }
+        
+        // If vehicles were not found, show specific guidance
+        if (apiResult.notFoundVehicles && apiResult.notFoundVehicles.length > 0) {
+          errorMessage += `\n\nVehicles not found in your account: ${apiResult.notFoundVehicles.join(', ')}`;
+          errorMessage += `\nTotal vehicles in your account: ${apiResult.totalVehiclesInDatabase || 0}`;
+        }
+        
+        throw new Error(errorMessage);
       }
 
       console.log('Bulk update result:', apiResult);
@@ -553,35 +686,54 @@ const Documents = () => {
 
   // Function to generate and download Excel template
   const generateExcelTemplate = () => {
-    // Create CSV content with headers and vehicle numbers
+    // Create worksheet data
     const headers = ['Vehicle Number', 'RC', 'PUC', 'National Permit', 'State Permit', 'Insurance'];
-    let csvContent = headers.join(',') + '\n';
+    const worksheetData = [headers];
     
     // Add each vehicle number with empty fields for documents
     vehicles.forEach(vehicle => {
       const row = [
         vehicle.vehicleNumber || '',
-        '', // RC - empty for user to fill
-        '', // PUC - empty for user to fill
-        '', // National Permit - empty for user to fill
-        '', // State Permit - empty for user to fill
-        ''  // Insurance - empty for user to fill
+        '', // RC - empty for user to fill (DDMMYYYY format)
+        '', // PUC - empty for user to fill (DDMMYYYY format)
+        '', // National Permit - empty for user to fill (DDMMYYYY format)
+        '', // State Permit - empty for user to fill (DDMMYYYY format)
+        ''  // Insurance - empty for user to fill (DDMMYYYY format)
       ];
-      csvContent += row.join(',') + '\n';
+      worksheetData.push(row);
     });
 
-    // Create and download the file
-    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-    const link = document.createElement('a');
-    const url = URL.createObjectURL(blob);
+    // Add a few example rows with sample dates for demonstration
+    if (vehicles.length > 0) {
+      worksheetData.push([
+        'Example: TN01AB1234',
+        '15082025', // 15th Aug 2025
+        '20122024', // 20th Dec 2024
+        '30062026', // 30th Jun 2026
+        '10012025', // 10th Jan 2025
+        '25032025'  // 25th Mar 2025
+      ]);
+    }
+
+    // Create workbook and worksheet
+    const workbook = XLSX.utils.book_new();
+    const worksheet = XLSX.utils.aoa_to_sheet(worksheetData);
     
-    link.setAttribute('href', url);
-    link.setAttribute('download', 'vehicle_documents_template.csv');
-    link.style.visibility = 'hidden';
+    // Set column widths
+    worksheet['!cols'] = [
+      { wch: 15 }, // Vehicle Number
+      { wch: 12 }, // RC
+      { wch: 12 }, // PUC
+      { wch:15 }, // National Permit
+      { wch:15 }, // State Permit
+      { wch: 12 }  // Insurance
+    ];
     
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
+    // Add worksheet to workbook
+    XLSX.utils.book_append_sheet(workbook, worksheet, 'Vehicle Documents');
+    
+    // Generate Excel file and download
+    XLSX.writeFile(workbook, 'vehicle_documents_template.xlsx');
   };
 
   useEffect(() => {
