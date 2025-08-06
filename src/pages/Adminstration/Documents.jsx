@@ -1,15 +1,13 @@
 import React, { useEffect, useState } from 'react'
 import * as XLSX from 'xlsx';
 import { Card, CardBody, Typography, Button, Dialog, DialogHeader, DialogBody, DialogFooter, Alert, Input } from "@material-tailwind/react";
-import { CloudArrowUpIcon, DocumentArrowUpIcon, CheckCircleIcon, ExclamationTriangleIcon, PencilIcon, ArrowDownTrayIcon, ClockIcon } from "@heroicons/react/24/outline";
+import { CloudArrowUpIcon, DocumentArrowUpIcon, CheckCircleIcon, ExclamationTriangleIcon, PencilIcon, ArrowDownTrayIcon } from "@heroicons/react/24/outline";
 
 const Documents = () => {
   const [vehicles, setVehicles] = useState([]);
-  const [allVehicles, setAllVehicles] = useState([]); // Store all vehicles for filtering
   const [vehicleDocuments, setVehicleDocuments] = useState({});
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [filterStatus, setFilterStatus] = useState('all'); // 'all', 'expired', 'critical', 'expiring-soon', 'valid'
   const [uploadDialogOpen, setUploadDialogOpen] = useState(false);
   const [uploadedFile, setUploadedFile] = useState(null);
   const [uploadLoading, setUploadLoading] = useState(false);
@@ -26,24 +24,17 @@ const Documents = () => {
   });
 
   const token = localStorage.getItem("authToken");
+  const accountID = localStorage.getItem("accountId");
 
-  // Debug: Log token status
-  console.log("Auth token from localStorage:", token);
-  console.log("Token exists:", !!token);
-  console.log("Token length:", token ? token.length : 0);
-
-  // Function to fetch vehicle documents from backend
+  // Function to fetch vehicle documents data
   const fetchVehicleDocuments = async () => {
     try {
-      // Check if token exists
       if (!token) {
-        setError("Authentication token not found. Please log in again.");
-        setLoading(false);
+        console.log("No token available for fetching documents");
         return;
       }
 
-      // Use the new API with days left calculation
-      const response = await fetch("https://api.veyza.in/veyza-api/v0/vehicles/documents-with-days-left", {
+      const response = await fetch("https://api.veyza.in/veyza-api/v0/vehicle-docs/list", {
         headers: {
           "Content-Type": "application/json",
           "Authorization": `Bearer ${token}`,
@@ -51,110 +42,50 @@ const Documents = () => {
         credentials: "include",
       });
 
-      console.log("API Response Status:", response.status);
+      if (!response.ok) {
+        console.error("Failed to fetch vehicle documents:", response.status);
+        return;
+      }
+
+      const data = await response.json();
+      console.log('Vehicle documents response:', data);
       
+      if (data.success && data.data) {
+        // Transform the data into a more accessible format
+        const documentsMap = {};
+        data.data.forEach(vehicle => {
+          documentsMap[vehicle.vehicleNumber] = vehicle.documents;
+        });
+        setVehicleDocuments(documentsMap);
+      }
+    } catch (err) {
+      console.error('Error fetching vehicle documents:', err);
+    }
+  };
+
+  // Function to fetch vehicles data using only vehicle-driver-assignments API
+  const fetchVehicleNumbers = async () => {
+    try {
+      if (!token) {
+        setError("Authentication token not found. Please log in again.");
+        setLoading(false);
+        return;
+      }
+
+      const response = await fetch("https://api.veyza.in/veyza-api/v0/vehicle-driver-assignments", {
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": `Bearer ${token}`,
+        },
+        credentials: "include",
+      });
+
       if (!response.ok) {
         if (response.status === 401) {
           setError("Authentication failed. Please log in again.");
           setLoading(false);
           return;
         }
-        const errorData = await response.text();
-        console.error("API Error Response:", errorData);
-        throw new Error(`API request failed with status ${response.status}: ${errorData}`);
-      }
-
-      if (response.ok) {
-        const data = await response.json();
-        if (data.success && data.data.vehicles) {
-          const vehicleDocsMap = {};
-          
-          data.data.vehicles.forEach(vehicle => {
-            if (vehicle.documents) {
-              vehicleDocsMap[vehicle.vehicleNumber] = vehicle.documents;
-            }
-          });
-          
-          setVehicleDocuments(vehicleDocsMap);
-          
-          // Store vehicles with enhanced info for table display
-          const processedVehicles = data.data.vehicles.map(vehicle => ({
-            vehicleId: vehicle.vehicleNumber,
-            vehicleNumber: vehicle.vehicleNumber,
-            make: vehicle.vehicleInfo?.make || 'N/A',
-            model: vehicle.vehicleInfo?.model || 'N/A',
-            type: vehicle.vehicleInfo?.type || 'N/A',
-            status: vehicle.vehicleInfo?.status || 'N/A'
-          }));
-          
-          setAllVehicles(processedVehicles);
-          setVehicles(processedVehicles); // Initially show all vehicles
-        }
-      }
-    } catch (error) {
-      console.error('Error fetching vehicle documents:', error);
-      setError(`Failed to load vehicle documents: ${error.message}`);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  // Function to filter vehicles based on status
-  const filterVehicles = (status) => {
-    setFilterStatus(status);
-    
-    if (status === 'all') {
-      setVehicles(allVehicles);
-      return;
-    }
-
-    // Filter based on document status calculation
-    const filtered = allVehicles.filter(vehicle => {
-      const vehicleDocs = vehicleDocuments[vehicle.vehicleNumber];
-      if (!vehicleDocs) return false;
-
-      const documentTypes = ['RC', 'PUC', 'National Permit', 'State Permit', 'Insurance'];
-      
-      let hasExpired = false;
-      let hasCritical = false;
-      let hasExpiringSoon = false;
-      
-      documentTypes.forEach(docType => {
-        const docStatus = getDocumentStatus(vehicle.vehicleNumber, docType);
-        if (docStatus.status === 'Expired') hasExpired = true;
-        else if (docStatus.status === 'Critical') hasCritical = true;
-        else if (docStatus.status === 'Expiring Soon') hasExpiringSoon = true;
-      });
-
-      switch (status) {
-        case 'expired':
-          return hasExpired;
-        case 'critical':
-          return hasCritical;
-        case 'expiring-soon':
-          return hasExpiringSoon;
-        case 'valid':
-          return !hasExpired && !hasCritical && !hasExpiringSoon;
-        default:
-          return true;
-      }
-    });
-    
-    setVehicles(filtered);
-  };
-
-  // Function to fetch vehicles data and extract vehicle numbers
-  const fetchVehicleNumbers = async () => {
-    try {
-      const response = await fetch("https://api.veyza.in/veyza-api/v0/vehicle-driver-assignments", {
-        headers: {
-          "Content-Type": "application/json",
-          "Authorization": token ? `Bearer ${token}` : "",
-        },
-        credentials: "include",
-      });
-
-      if (!response.ok) {
         throw new Error("Failed to fetch vehicle data");
       }
 
@@ -162,14 +93,9 @@ const Documents = () => {
       console.log('Vehicle assignments response:', data);
       
       if (data.success && data.data) {
-        // Extract vehicle numbers from the response
         const vehicleNumbers = data.data.map(vehicleAssignment => ({
           vehicleId: vehicleAssignment.vehicleId,
-          vehicleNumber: vehicleAssignment.vehicleNumber,
-          vehicleMake: vehicleAssignment.vehicleMake,
-          vehicleModel: vehicleAssignment.vehicleModel,
-          vehicleType: vehicleAssignment.vehicleType,
-          vehicleStatus: vehicleAssignment.vehicleStatus
+          vehicleNumber: vehicleAssignment.vehicleNumber
         }));
         
         console.log('Vehicle Numbers:', vehicleNumbers);
@@ -180,7 +106,11 @@ const Documents = () => {
       setLoading(false);
     } catch (err) {
       console.error('Error fetching vehicles:', err);
-      setError(err.message);
+      if (err.message.includes('401') || err.message.includes('Authentication')) {
+        setError("Authentication failed. Please log in again.");
+      } else {
+        setError(`Failed to fetch vehicles: ${err.message}`);
+      }
       setLoading(false);
     }
   };
@@ -413,24 +343,40 @@ const Documents = () => {
         // For now, we'll continue with valid data
       }
 
-      // Call backend API for bulk update
-      const response = await fetch("https://api.veyza.in/veyza-api/v0/vehicles/bulk-update-documents", {
+      // Transform data to match the expected format for our new API
+      const excelDataForAPI = [];
+      
+      for (const item of processedData) {
+        const row = {
+          "Vehicle Number": item.vehicleNumber
+        };
+        
+        // Add document dates to the row
+        Object.keys(item.documents).forEach(docType => {
+          row[docType] = item.documents[docType];
+        });
+        
+        excelDataForAPI.push(row);
+      }
+
+      console.log('Sending data to API:', excelDataForAPI);
+
+      // Call our new backend API for bulk upload
+      const response = await fetch("https://api.veyza.in/veyza-api/v0/vehicle-docs/bulk-upload", {
         method: 'POST',
         headers: {
           "Content-Type": "application/json",
           "Authorization": token ? `Bearer ${token}` : "",
         },
         credentials: "include",
-        body: JSON.stringify({ vehicleDocuments: processedData })
+        body: JSON.stringify({ excelData: excelDataForAPI })
       });
 
       if (!response.ok) {
         const errorData = await response.json().catch(() => ({}));
         console.error('API Error Response:', errorData);
         
-        if (errorData.errors && Array.isArray(errorData.errors)) {
-          throw new Error(`API Error: ${errorData.errors.join('; ')}`);
-        } else if (errorData.message) {
+        if (errorData.message) {
           throw new Error(`API Error: ${errorData.message}`);
         } else {
           throw new Error(`API call failed with status: ${response.status}`);
@@ -442,25 +388,32 @@ const Documents = () => {
       if (!apiResult.success) {
         console.error('API Result Error:', apiResult);
         
-        let errorMessage = 'Bulk update failed';
-        if (apiResult.errors && Array.isArray(apiResult.errors)) {
-          errorMessage = apiResult.errors.join('; ');
-        } else if (apiResult.message) {
+        let errorMessage = 'Bulk upload failed';
+        if (apiResult.message) {
           errorMessage = apiResult.message;
         }
         
-        // If vehicles were not found, show specific guidance
-        if (apiResult.notFoundVehicles && apiResult.notFoundVehicles.length > 0) {
-          errorMessage += `\n\nVehicles not found in your account: ${apiResult.notFoundVehicles.join(', ')}`;
-          errorMessage += `\nTotal vehicles in your account: ${apiResult.totalVehiclesInDatabase || 0}`;
+        // Show details about the upload results
+        if (apiResult.data) {
+          const { processed, updated, errors, notFound } = apiResult.data;
+          errorMessage += `\n\nProcessed: ${processed}, Updated: ${updated}`;
+          
+          if (notFound && notFound.length > 0) {
+            errorMessage += `\n\nVehicles not found: ${notFound.map(item => item.vehicleNumber).join(', ')}`;
+          }
+          
+          if (errors && errors.length > 0) {
+            errorMessage += `\n\nErrors: ${errors.slice(0, 3).map(err => err.error).join('; ')}`;
+            if (errors.length > 3) {
+              errorMessage += `... and ${errors.length - 3} more errors`;
+            }
+          }
         }
         
         throw new Error(errorMessage);
       }
 
-      console.log('Bulk update result:', apiResult);
-
-      // Fetch updated vehicle documents to refresh the frontend
+      // Fetch updated vehicle documents
       await fetchVehicleDocuments();
       
       setUploadSuccess(true);
@@ -480,180 +433,57 @@ const Documents = () => {
     }
   };
 
-  // Function to get document status for a vehicle
+  // Function to get document status with proper color coding
   const getDocumentStatus = (vehicleNumber, documentType) => {
     const vehicleDocs = vehicleDocuments[vehicleNumber];
-    if (!vehicleDocs || !vehicleDocs[documentType]) {
+    if (!vehicleDocs || !vehicleDocs[documentType] || !vehicleDocs[documentType].expiryDate) {
       return { 
-        status: 'No Data', 
-        className: 'text-gray-500',
         display: 'No Data',
-        daysLeft: null
+        className: 'text-gray-500',
+        daysLeft: null,
+        daysLeftDisplay: 'No Data'
       };
     }
 
     const doc = vehicleDocs[documentType];
+    const status = doc.status || 'No Data';
+    const expiryDate = doc.expiryDate;
     
-    // Use the enhanced data from the new API
-    if (doc.daysLeft !== undefined) {
-      // Data from new API with pre-calculated values
-      let className = 'text-gray-500';
-      let status = 'No Data';
-      
-      if (doc.isExpired) {
-        className = 'text-red-600 font-medium';
-        status = 'Expired';
-      } else if (doc.isCritical) {
-        className = 'text-red-600 font-medium';
-        status = 'Critical';
-      } else if (doc.isExpiringSoon) {
-        className = 'text-yellow-600 font-medium';
-        status = 'Expiring Soon';
-      } else if (doc.isValid) {
-        className = 'text-green-600 font-medium';
-        status = 'Valid';
-      }
-
-      return {
-        status: status,
-        className: className,
-        display: doc.formattedExpiryDate || formatDateDisplay(doc.expiryDate),
-        daysLeft: doc.daysLeft,
-        daysLeftDisplay: doc.daysLeft !== null ? 
-          `${doc.daysLeft} days ${doc.daysLeft < 0 ? 'overdue' : 'left'}` : 
-          'No Data'
-      };
-    }
-
-    // Fallback to old calculation if new API data not available
-    const daysLeft = calculateDaysLeft(doc.expiryDate);
-    const displayText = formatDateDisplay(doc.expiryDate);
-    
-    if (daysLeft === null) {
-      return { 
-        status: 'No Data', 
-        className: 'text-gray-500',
-        display: 'Invalid Date',
-        daysLeft: null
-      };
+    // Format the expiry date for display (DDMMYYYY -> DD/MM/YYYY)
+    let displayDate = expiryDate;
+    if (expiryDate && expiryDate.length === 8) {
+      const day = expiryDate.substring(0, 2);
+      const month = expiryDate.substring(2, 4);
+      const year = expiryDate.substring(4, 8);
+      displayDate = `${day}/${month}/${year}`;
     }
     
-    if (daysLeft < 0) {
-      return { 
-        status: 'Expired', 
-        className: 'text-red-600 font-medium',
-        display: displayText,
-        daysLeft: daysLeft
-      };
-    } else if (daysLeft < 15) {
-      return { 
-        status: 'Critical', 
-        className: 'text-red-600 font-medium',
-        display: displayText,
-        daysLeft: daysLeft
-      };
-    } else if (daysLeft < 30) {
-      return { 
-        status: 'Expiring Soon', 
-        className: 'text-yellow-600 font-medium',
-        display: displayText,
-        daysLeft: daysLeft
-      };
-    } else {
-      return { 
-        status: 'Valid', 
-        className: 'text-green-600 font-medium',
-        display: displayText,
-        daysLeft: daysLeft
-      };
+    // Determine color based on status
+    let className = 'text-gray-600';
+    switch (status) {
+      case 'Valid':
+        className = 'text-green-600';
+        break;
+      case 'Expiring Soon':
+        className = 'text-yellow-600';
+        break;
+      case 'Critical':
+        className = 'text-orange-600';
+        break;
+      case 'Expired':
+        className = 'text-red-600';
+        break;
+      default:
+        className = 'text-gray-500';
     }
-  };
-
-  // Function to convert DDMMYYYY to Date object
-  const parseDDMMYYYY = (dateStr) => {
-    if (!dateStr || dateStr.length !== 8) return null;
     
-    const day = parseInt(dateStr.substring(0, 2));
-    const month = parseInt(dateStr.substring(2, 4)) - 1; // Month is 0-indexed
-    const year = parseInt(dateStr.substring(4, 8));
-    
-    return new Date(year, month, day);
-  };
-
-  // Function to calculate days left until expiry
-  const calculateDaysLeft = (expiryDate) => {
-    if (!expiryDate) return null;
-    
-    const today = new Date();
-    const expiry = typeof expiryDate === 'string' ? parseDDMMYYYY(expiryDate) : expiryDate;
-    
-    if (!expiry) return null;
-    
-    const timeDiff = expiry.getTime() - today.getTime();
-    const daysDiff = Math.ceil(timeDiff / (1000 * 3600 * 24));
-    
-    return daysDiff;
-  };
-
-  // Function to format date display
-  const formatDateDisplay = (expiryDate) => {
-    if (!expiryDate) return 'No Data';
-    
-    const daysLeft = calculateDaysLeft(expiryDate);
-    
-    if (daysLeft === null) return 'Invalid Date';
-    
-    if (daysLeft < 0) {
-      return `Expired ${Math.abs(daysLeft)} days ago`;
-    } else if (daysLeft === 0) {
-      return 'Expires Today';
-    } else if (daysLeft <= 30) {
-      return `${daysLeft} days left`;
-    } else {
-      return `${daysLeft} days left`;
-    }
-  };
-
-  // Function to get status based on days left
-  const getStatusFromDaysLeft = (daysLeft) => {
-    if (daysLeft === null) return 'No Data';
-    if (daysLeft < 0) return 'Expired';
-    if (daysLeft < 15) return 'Critical'; // Less than 15 days - Red
-    if (daysLeft < 30) return 'Expiring Soon'; // Less than 30 days - Yellow
-    return 'Valid'; // More than 30 days - Green
-  };
-
-  // Function to calculate vehicle status counts for summary cards and filters
-  const calculateStatusCounts = () => {
-    let expired = 0;
-    let critical = 0;
-    let expiringSoon = 0;
-    let valid = 0;
-
-    allVehicles.forEach(vehicle => {
-      const vehicleDocs = vehicleDocuments[vehicle.vehicleNumber];
-      if (!vehicleDocs) return;
-
-      const documentTypes = ['RC', 'PUC', 'National Permit', 'State Permit', 'Insurance'];
-      
-      let hasExpired = false;
-      let hasCritical = false;
-      let hasExpiringSoon = false;
-      
-      documentTypes.forEach(docType => {
-        const docStatus = getDocumentStatus(vehicle.vehicleNumber, docType);
-        if (docStatus.status === 'Expired') hasExpired = true;
-        else if (docStatus.status === 'Critical') hasCritical = true;
-        else if (docStatus.status === 'Expiring Soon') hasExpiringSoon = true;
-      });
-
-      if (hasExpired) expired++;
-      else if (hasCritical) critical++;
-      else if (hasExpiringSoon) expiringSoon++;
-      else valid++;
-    });
-
-    return { expired, critical, expiringSoon, valid };
+    return {
+      display: displayDate,
+      className: className,
+      status: status,
+      daysLeft: null,
+      daysLeftDisplay: status
+    };
   };
 
   // Function to handle editing documents
@@ -678,43 +508,57 @@ const Documents = () => {
     if (!selectedVehicle) return;
 
     try {
-      const documentsToUpdate = {};
+      // Update each document type individually using our new API
+      const updatePromises = [];
       
       Object.keys(editingDocument).forEach(docType => {
         const dateStr = editingDocument[docType];
         if (dateStr && dateStr.length === 8 && isValidDDMMYYYY(dateStr)) {
-          documentsToUpdate[docType] = dateStr;
+          // Call the update API for each document type
+          const updatePromise = fetch(`https://api.veyza.in/veyza-api/v0/vehicle-docs/update/${selectedVehicle.vehicleNumber}`, {
+            method: 'PUT',
+            headers: {
+              "Content-Type": "application/json",
+              "Authorization": token ? `Bearer ${token}` : "",
+            },
+            credentials: "include",
+            body: JSON.stringify({ 
+              documentType: docType,
+              expiryDate: dateStr 
+            })
+          });
+          
+          updatePromises.push(updatePromise);
         }
       });
 
-      // Call backend API to update vehicle documents
-      const response = await fetch(`https://api.veyza.in/veyza-api/v0/vehicles/${selectedVehicle.vehicleNumber}/documents`, {
-        method: 'PUT',
-        headers: {
-          "Content-Type": "application/json",
-          "Authorization": token ? `Bearer ${token}` : "",
-        },
-        credentials: "include",
-        body: JSON.stringify({ documents: documentsToUpdate })
-      });
-
-      if (!response.ok) {
-        throw new Error(`API call failed: ${response.status}`);
+      if (updatePromises.length === 0) {
+        throw new Error('No valid document dates to update');
       }
 
-      const result = await response.json();
+      // Wait for all updates to complete
+      const responses = await Promise.all(updatePromises);
       
-      if (!result.success) {
-        throw new Error(result.message || 'Failed to update documents');
+      // Check if all requests were successful
+      for (const response of responses) {
+        if (!response.ok) {
+          const errorData = await response.json().catch(() => ({}));
+          throw new Error(errorData.message || `Update failed with status: ${response.status}`);
+        }
       }
 
-      // Update local state with the response data
-      if (result.data && result.data.documents) {
-        setVehicleDocuments(prev => ({
-          ...prev,
-          [selectedVehicle.vehicleNumber]: result.data.documents
-        }));
+      // Parse all response data
+      const results = await Promise.all(responses.map(r => r.json()));
+      
+      // Check if all results were successful
+      for (const result of results) {
+        if (!result.success) {
+          throw new Error(result.message || 'Failed to update document');
+        }
       }
+
+      // Refresh vehicle documents data
+      await fetchVehicleDocuments();
 
       setEditDialogOpen(false);
       setSelectedVehicle(null);
@@ -728,7 +572,6 @@ const Documents = () => {
 
     } catch (error) {
       console.error('Error saving document dates:', error);
-      // You might want to show an error message to the user here
       alert(`Error saving documents: ${error.message}`);
     }
   };
@@ -752,12 +595,10 @@ const Documents = () => {
     const month = parseInt(dateStr.substring(2, 4));
     const year = parseInt(dateStr.substring(4, 8));
     
-    // Basic validation
     if (day < 1 || day > 31 || month < 1 || month > 12 || year < 1900 || year > 2100) {
       return false;
     }
     
-    // Create date object to check if it's valid
     const testDate = new Date(year, month - 1, day);
     return testDate.getFullYear() === year && 
            testDate.getMonth() === month - 1 && 
@@ -868,11 +709,9 @@ const Documents = () => {
                           <span className={getDocumentStatus(vehicle.vehicleNumber, 'RC').className}>
                             {getDocumentStatus(vehicle.vehicleNumber, 'RC').display}
                           </span>
-                          {getDocumentStatus(vehicle.vehicleNumber, 'RC').daysLeft !== null && (
-                            <div className="text-xs text-gray-600">
-                              {getDocumentStatus(vehicle.vehicleNumber, 'RC').daysLeftDisplay}
-                            </div>
-                          )}
+                          <div className="text-xs text-gray-500">
+                            {getDocumentStatus(vehicle.vehicleNumber, 'RC').daysLeftDisplay}
+                          </div>
                         </div>
                       </td>
                       <td className="p-3">
@@ -880,11 +719,9 @@ const Documents = () => {
                           <span className={getDocumentStatus(vehicle.vehicleNumber, 'PUC').className}>
                             {getDocumentStatus(vehicle.vehicleNumber, 'PUC').display}
                           </span>
-                          {getDocumentStatus(vehicle.vehicleNumber, 'PUC').daysLeft !== null && (
-                            <div className="text-xs text-gray-600">
-                              {getDocumentStatus(vehicle.vehicleNumber, 'PUC').daysLeftDisplay}
-                            </div>
-                          )}
+                          <div className="text-xs text-gray-500">
+                            {getDocumentStatus(vehicle.vehicleNumber, 'PUC').daysLeftDisplay}
+                          </div>
                         </div>
                       </td>
                       <td className="p-3">
@@ -892,11 +729,9 @@ const Documents = () => {
                           <span className={getDocumentStatus(vehicle.vehicleNumber, 'National Permit').className}>
                             {getDocumentStatus(vehicle.vehicleNumber, 'National Permit').display}
                           </span>
-                          {getDocumentStatus(vehicle.vehicleNumber, 'National Permit').daysLeft !== null && (
-                            <div className="text-xs text-gray-600">
-                              {getDocumentStatus(vehicle.vehicleNumber, 'National Permit').daysLeftDisplay}
-                            </div>
-                          )}
+                          <div className="text-xs text-gray-500">
+                            {getDocumentStatus(vehicle.vehicleNumber, 'National Permit').daysLeftDisplay}
+                          </div>
                         </div>
                       </td>
                       <td className="p-3">
@@ -904,11 +739,9 @@ const Documents = () => {
                           <span className={getDocumentStatus(vehicle.vehicleNumber, 'State Permit').className}>
                             {getDocumentStatus(vehicle.vehicleNumber, 'State Permit').display}
                           </span>
-                          {getDocumentStatus(vehicle.vehicleNumber, 'State Permit').daysLeft !== null && (
-                            <div className="text-xs text-gray-600">
-                              {getDocumentStatus(vehicle.vehicleNumber, 'State Permit').daysLeftDisplay}
-                            </div>
-                          )}
+                          <div className="text-xs text-gray-500">
+                            {getDocumentStatus(vehicle.vehicleNumber, 'State Permit').daysLeftDisplay}
+                          </div>
                         </div>
                       </td>
                       <td className="p-3">
@@ -916,11 +749,9 @@ const Documents = () => {
                           <span className={getDocumentStatus(vehicle.vehicleNumber, 'Insurance').className}>
                             {getDocumentStatus(vehicle.vehicleNumber, 'Insurance').display}
                           </span>
-                          {getDocumentStatus(vehicle.vehicleNumber, 'Insurance').daysLeft !== null && (
-                            <div className="text-xs text-gray-600">
-                              {getDocumentStatus(vehicle.vehicleNumber, 'Insurance').daysLeftDisplay}
-                            </div>
-                          )}
+                          <div className="text-xs text-gray-500">
+                            {getDocumentStatus(vehicle.vehicleNumber, 'Insurance').daysLeftDisplay}
+                          </div>
                         </div>
                       </td>
                       <td className="p-3">
@@ -1155,7 +986,7 @@ const Documents = () => {
                         <>
                           <CheckCircleIcon className="w-4 h-4 text-green-600" />
                           <Typography variant="small" className="text-green-600">
-                            {formatDateDisplay(editingDocument[docType])}
+                            Valid date format
                           </Typography>
                         </>
                       ) : (
