@@ -22,6 +22,7 @@ const Documents = () => {
     'State Permit': '',
     Insurance: ''
   });
+  const [currentDate, setCurrentDate] = useState(new Date()); // For forcing re-renders when date changes
 
   const token = localStorage.getItem("authToken");
   const accountID = localStorage.getItem("accountId");
@@ -446,7 +447,6 @@ const Documents = () => {
     }
 
     const doc = vehicleDocs[documentType];
-    const status = doc.status || 'No Data';
     const expiryDate = doc.expiryDate;
     
     // Format the expiry date for display (DDMMYYYY -> DD/MM/YYYY)
@@ -458,31 +458,56 @@ const Documents = () => {
       displayDate = `${day}/${month}/${year}`;
     }
     
-    // Determine color based on status
-    let className = 'text-gray-600';
-    switch (status) {
-      case 'Valid':
-        className = 'text-green-600';
-        break;
-      case 'Expiring Soon':
-        className = 'text-yellow-600';
-        break;
-      case 'Critical':
-        className = 'text-orange-600';
-        break;
-      case 'Expired':
-        className = 'text-red-600';
-        break;
-      default:
+    // Calculate days remaining from current date
+    let daysLeft = null;
+    let daysLeftDisplay = 'No Data';
+    let className = 'text-gray-500';
+    
+    if (expiryDate && expiryDate.length === 8) {
+      try {
+        const day = parseInt(expiryDate.substring(0, 2));
+        const month = parseInt(expiryDate.substring(2, 4));
+        const year = parseInt(expiryDate.substring(4, 8));
+        
+        const expiryDateObj = new Date(year, month - 1, day);
+        const today = new Date();
+        today.setHours(0, 0, 0, 0); // Reset time to start of day for accurate comparison
+        expiryDateObj.setHours(0, 0, 0, 0);
+        
+        const diffTime = expiryDateObj.getTime() - today.getTime();
+        const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+        
+        daysLeft = diffDays;
+        
+        if (diffDays < 0) {
+          // Expired
+          daysLeftDisplay = `Expired ${Math.abs(diffDays)} ${Math.abs(diffDays) === 1 ? 'day' : 'days'} ago`;
+          className = 'text-red-600 font-semibold';
+        } else if (diffDays === 0) {
+          // Expiring today
+          daysLeftDisplay = 'Expires today';
+          className = 'text-red-600 font-semibold';
+        } else if (diffDays < 30) {
+          // Less than 30 days - show in red
+          daysLeftDisplay = `${diffDays} ${diffDays === 1 ? 'day' : 'days'} left`;
+          className = 'text-red-600 font-semibold';
+        } else {
+          // More than 30 days - show in green
+          daysLeftDisplay = `${diffDays} ${diffDays === 1 ? 'day' : 'days'} left`;
+          className = 'text-green-600 font-semibold';
+        }
+      } catch (error) {
+        console.error('Error calculating days for document:', error);
+        daysLeftDisplay = 'Invalid date';
         className = 'text-gray-500';
+      }
     }
     
     return {
       display: displayDate,
       className: className,
-      status: status,
-      daysLeft: null,
-      daysLeftDisplay: status
+      daysLeft: daysLeft,
+      daysLeftDisplay: daysLeftDisplay
     };
   };
 
@@ -666,6 +691,32 @@ const Documents = () => {
     loadData();
   }, [token]);
 
+  // useEffect to update the display daily at midnight
+  useEffect(() => {
+    const updateDateDaily = () => {
+      const now = new Date();
+      const msUntilMidnight = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1) - now;
+      
+      // Set timeout for midnight, then interval for every 24 hours
+      const timeoutId = setTimeout(() => {
+        setCurrentDate(new Date());
+        
+        // Set interval for daily updates
+        const intervalId = setInterval(() => {
+          setCurrentDate(new Date());
+        }, 24 * 60 * 60 * 1000); // 24 hours
+        
+        // Cleanup function will clear this interval
+        return () => clearInterval(intervalId);
+      }, msUntilMidnight);
+      
+      return () => clearTimeout(timeoutId);
+    };
+
+    const cleanup = updateDateDaily();
+    return cleanup;
+  }, []);
+
   return (
     <div className="flex flex-col gap-4">
       <Card>
@@ -706,51 +757,51 @@ const Documents = () => {
                       <td className="p-3 font-semibold">{vehicle.vehicleNumber || "N/A"}</td>
                       <td className="p-3">
                         <div className="space-y-1">
-                          <span className={getDocumentStatus(vehicle.vehicleNumber, 'RC').className}>
-                            {getDocumentStatus(vehicle.vehicleNumber, 'RC').display}
-                          </span>
-                          <div className="text-xs text-gray-500">
+                          <div className={getDocumentStatus(vehicle.vehicleNumber, 'RC').className}>
                             {getDocumentStatus(vehicle.vehicleNumber, 'RC').daysLeftDisplay}
                           </div>
+                          <div className="text-xs text-gray-500">
+                            {getDocumentStatus(vehicle.vehicleNumber, 'RC').display}
+                          </div>
                         </div>
                       </td>
                       <td className="p-3">
                         <div className="space-y-1">
-                          <span className={getDocumentStatus(vehicle.vehicleNumber, 'PUC').className}>
-                            {getDocumentStatus(vehicle.vehicleNumber, 'PUC').display}
-                          </span>
-                          <div className="text-xs text-gray-500">
+                          <div className={getDocumentStatus(vehicle.vehicleNumber, 'PUC').className}>
                             {getDocumentStatus(vehicle.vehicleNumber, 'PUC').daysLeftDisplay}
                           </div>
+                          <div className="text-xs text-gray-500">
+                            {getDocumentStatus(vehicle.vehicleNumber, 'PUC').display}
+                          </div>
                         </div>
                       </td>
                       <td className="p-3">
                         <div className="space-y-1">
-                          <span className={getDocumentStatus(vehicle.vehicleNumber, 'National Permit').className}>
-                            {getDocumentStatus(vehicle.vehicleNumber, 'National Permit').display}
-                          </span>
-                          <div className="text-xs text-gray-500">
+                          <div className={getDocumentStatus(vehicle.vehicleNumber, 'National Permit').className}>
                             {getDocumentStatus(vehicle.vehicleNumber, 'National Permit').daysLeftDisplay}
                           </div>
-                        </div>
-                      </td>
-                      <td className="p-3">
-                        <div className="space-y-1">
-                          <span className={getDocumentStatus(vehicle.vehicleNumber, 'State Permit').className}>
-                            {getDocumentStatus(vehicle.vehicleNumber, 'State Permit').display}
-                          </span>
                           <div className="text-xs text-gray-500">
-                            {getDocumentStatus(vehicle.vehicleNumber, 'State Permit').daysLeftDisplay}
+                            {getDocumentStatus(vehicle.vehicleNumber, 'National Permit').display}
                           </div>
                         </div>
                       </td>
                       <td className="p-3">
                         <div className="space-y-1">
-                          <span className={getDocumentStatus(vehicle.vehicleNumber, 'Insurance').className}>
-                            {getDocumentStatus(vehicle.vehicleNumber, 'Insurance').display}
-                          </span>
+                          <div className={getDocumentStatus(vehicle.vehicleNumber, 'State Permit').className}>
+                            {getDocumentStatus(vehicle.vehicleNumber, 'State Permit').daysLeftDisplay}
+                          </div>
                           <div className="text-xs text-gray-500">
+                            {getDocumentStatus(vehicle.vehicleNumber, 'State Permit').display}
+                          </div>
+                        </div>
+                      </td>
+                      <td className="p-3">
+                        <div className="space-y-1">
+                          <div className={getDocumentStatus(vehicle.vehicleNumber, 'Insurance').className}>
                             {getDocumentStatus(vehicle.vehicleNumber, 'Insurance').daysLeftDisplay}
+                          </div>
+                          <div className="text-xs text-gray-500">
+                            {getDocumentStatus(vehicle.vehicleNumber, 'Insurance').display}
                           </div>
                         </div>
                       </td>
