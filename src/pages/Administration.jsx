@@ -92,7 +92,6 @@ export default function Administration() {
             >
               <Tab value="vehicle" onClick={() => setActiveTab("vehicle")}>Vehicle</Tab>
               {/* <Tab value="user" onClick={() => setActiveTab("user")}>User</Tab> */}
-              <Tab value="vehicle-document" onClick={() => setActiveTab("vehicle-document")}>Vehicle Document</Tab>
               <Tab value="driver-sim-tracking" onClick={() => setActiveTab("driver-sim-tracking")}>Drivers</Tab>
               <Tab value="driver-attendance" onClick={() => setActiveTab("driver-attendance")}>Driver Attendance</Tab>
               <Tab value="driver-document" onClick={() => setActiveTab("driver-document")}>Driver Document</Tab>
@@ -116,10 +115,6 @@ export default function Administration() {
               </TabPanel> */}
 
               {/* Driver Tab */}
-              <TabPanel value="vehicle-document">
-                <DocumentTab />
-              </TabPanel>
-
               <TabPanel value="driver-sim-tracking">
                 <DriverTab />
               </TabPanel>

@@ -189,6 +189,7 @@ export default function DriverTab() {
   const [selectedDriver, setSelectedDriver] = useState(null);
   const [showFlyout, setShowFlyout] = useState(false);
   const [currentUserId, setCurrentUserId] = useState(null);
+  const [currentDate, setCurrentDate] = useState(new Date()); // For forcing re-renders when date changes
   const userAuthToken = localStorage.getItem("authToken");
 
   // Extract userId from userAuthToken
@@ -298,6 +299,67 @@ export default function DriverTab() {
     return locationTracked;
   };
 
+  // Function to get DL expiry status with proper color coding
+  const getDLExpiryStatus = (dlExpiryDate) => {
+    if (!dlExpiryDate) {
+      return { 
+        display: 'No Data',
+        className: 'text-gray-500',
+        daysLeft: null,
+        daysLeftDisplay: 'No Data'
+      };
+    }
+
+    // Format the expiry date for display
+    let displayDate = 'N/A';
+    let daysLeft = null;
+    let daysLeftDisplay = 'No Data';
+    let className = 'text-gray-500';
+    
+    try {
+      const expiryDateObj = new Date(dlExpiryDate);
+      displayDate = expiryDateObj.toLocaleDateString();
+      
+      const today = new Date();
+      today.setHours(0, 0, 0, 0); // Reset time to start of day for accurate comparison
+      expiryDateObj.setHours(0, 0, 0, 0);
+      
+      const diffTime = expiryDateObj.getTime() - today.getTime();
+      const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+      
+      daysLeft = diffDays;
+      
+      if (diffDays < 0) {
+        // Expired
+        daysLeftDisplay = `Expired ${Math.abs(diffDays)} ${Math.abs(diffDays) === 1 ? 'day' : 'days'} ago`;
+        className = 'text-red-600 font-semibold';
+      } else if (diffDays === 0) {
+        // Expiring today
+        daysLeftDisplay = 'Expires today';
+        className = 'text-red-600 font-semibold';
+      } else if (diffDays <= 90) {
+        // 90 days or less - show in red
+        daysLeftDisplay = `${diffDays} ${diffDays === 1 ? 'day' : 'days'} left`;
+        className = 'text-red-600 font-semibold';
+      } else {
+        // More than 90 days - show in green
+        daysLeftDisplay = `${diffDays} ${diffDays === 1 ? 'day' : 'days'} left`;
+        className = 'text-green-600 font-semibold';
+      }
+    } catch (error) {
+      console.error('Error calculating DL expiry days:', error);
+      daysLeftDisplay = 'Invalid date';
+      className = 'text-gray-500';
+    }
+    
+    return {
+      display: displayDate,
+      className: className,
+      daysLeft: daysLeft,
+      daysLeftDisplay: daysLeftDisplay
+    };
+  };
+
 
   // Function to fetch drivers data
   const fetchDrivers = async () => {
@@ -342,6 +404,32 @@ export default function DriverTab() {
   useEffect(() => {
     fetchDrivers();
   }, [userAuthToken]);
+
+  // useEffect to update the display daily at midnight for DL expiry calculations
+  useEffect(() => {
+    const updateDateDaily = () => {
+      const now = new Date();
+      const msUntilMidnight = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1) - now;
+      
+      // Set timeout for midnight, then interval for every 24 hours
+      const timeoutId = setTimeout(() => {
+        setCurrentDate(new Date());
+        
+        // Set interval for daily updates
+        const intervalId = setInterval(() => {
+          setCurrentDate(new Date());
+        }, 24 * 60 * 60 * 1000); // 24 hours
+        
+        // Cleanup function will clear this interval
+        return () => clearInterval(intervalId);
+      }, msUntilMidnight);
+      
+      return () => clearTimeout(timeoutId);
+    };
+
+    const cleanup = updateDateDaily();
+    return cleanup;
+  }, []);
 
   const handleDriverAdded = (newDriver) => {
     if (newDriver === "refresh") {
@@ -692,7 +780,14 @@ Data will remain confidential.
                 <td className="p-3">{driver.aadhar || "N/A"}</td>
                 <td className="p-3">{driver.dlNumber || "N/A"}</td>
                 <td className="p-3">
-                  {driver.dlExpiryDate ? new Date(driver.dlExpiryDate).toLocaleDateString() : "N/A"}
+                  <div className="space-y-1">
+                    <div className={getDLExpiryStatus(driver.dlExpiryDate).className}>
+                      {getDLExpiryStatus(driver.dlExpiryDate).daysLeftDisplay}
+                    </div>
+                    <div className="text-xs text-gray-500">
+                      {getDLExpiryStatus(driver.dlExpiryDate).display}
+                    </div>
+                  </div>
                 </td>
                 <td className="p-3">
                   <ToggleSwitch
@@ -798,7 +893,17 @@ Data will remain confidential.
             <p><strong>Mobile:</strong> {selectedDriver.mobile || "N/A"}</p>
             <p><strong>Aadhaar:</strong> {selectedDriver.aadhar || "N/A"}</p>
             <p><strong>DL Number:</strong> {selectedDriver.dlNumber || "N/A"}</p>
-            <p><strong>DL Expiry:</strong> {selectedDriver.dlExpiryDate ? new Date(selectedDriver.dlExpiryDate).toLocaleDateString() : "N/A"}</p>
+            <div>
+              <strong>DL Expiry:</strong>
+              <div className="ml-4 mt-1">
+                <div className={getDLExpiryStatus(selectedDriver.dlExpiryDate).className}>
+                  {getDLExpiryStatus(selectedDriver.dlExpiryDate).daysLeftDisplay}
+                </div>
+                <div className="text-sm text-gray-600">
+                  {getDLExpiryStatus(selectedDriver.dlExpiryDate).display}
+                </div>
+              </div>
+            </div>
             <p><strong>Consent:</strong> {selectedDriver.consentStatus}</p>
             <p><strong>Tracking:</strong> {selectedDriver.trackingStatus}</p>
             <p><strong>Location:</strong> {selectedDriver.locationTracked}</p>
