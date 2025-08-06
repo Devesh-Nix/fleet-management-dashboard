@@ -347,3 +347,23 @@ export const formatStatsForDisplay = (stats) => {
     totalSavings: stats.totalSavings || 0,
   };
 };
+
+// Format payment ID for display or filename purposes
+export const formatPaymentId = (paymentId, purpose = 'display') => {
+  if (!paymentId) return 'N/A';
+  
+  if (purpose === 'filename') {
+    // Replace special characters for safe filename
+    return paymentId.replace(/[\/\\:*?"<>|]/g, '_');
+  }
+  
+  return paymentId;
+};
+
+// Validate payment ID format (FTPL/YY-YY/NNNNN)
+export const validatePaymentIdFormat = (paymentId) => {
+  if (!paymentId) return false;
+  
+  const pattern = /^FTPL\/\d{2}-\d{2}\/\d{5}$/;
+  return pattern.test(paymentId);
+};
