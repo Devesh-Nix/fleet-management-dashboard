@@ -1,5 +1,5 @@
 // API base configuration
-const API_BASE_URL = 'https://api.veyza.in/veyza-api/v0';
+const API_BASE_URL = 'http://localhost:4000/veyza-api/v0'; // Changed to localhost for testing
 
 // Generic API request function
 const apiRequest = async (endpoint, options = {}) => {
@@ -242,10 +242,45 @@ export const attendanceAPI = {
 export const subscriptionPaymentAPI = {
   // Create a new subscription payment
   createPayment: async (paymentData) => {
-    return apiRequest('/subscription-payments/create', {
-      method: 'POST',
-      body: JSON.stringify(paymentData)
-    });
+    // If there's a transaction image, send as FormData, otherwise send as JSON
+    if (paymentData.transactionImage) {
+      const formData = new FormData();
+      
+      // Add the image file
+      formData.append('transactionScreenshot', paymentData.transactionImage);
+      
+      // Add other data as JSON strings or individual fields
+      formData.append('account_id', paymentData.account_id);
+      formData.append('vehicles', JSON.stringify(paymentData.vehicles));
+      formData.append('payment_method', paymentData.payment_method);
+      formData.append('transaction_id', paymentData.transaction_id);
+      formData.append('notes', paymentData.notes || '');
+      formData.append('amount', JSON.stringify(paymentData.amount));
+      formData.append('subscription_plan', JSON.stringify(paymentData.subscription_plan));
+      
+      console.log('📤 Sending FormData with image:', {
+        hasImage: !!paymentData.transactionImage,
+        imageName: paymentData.transactionImage?.name,
+        imageSize: paymentData.transactionImage?.size
+      });
+      
+      return apiRequest('/subscription-payments/create', {
+        method: 'POST',
+        body: formData, // FormData - don't set Content-Type header, browser will set it
+        headers: {
+          ...(localStorage.getItem('authToken') && {
+            'Authorization': `Bearer ${localStorage.getItem('authToken')}`
+          })
+        }
+      });
+    } else {
+      // No image, send as JSON
+      console.log('📤 Sending JSON data without image');
+      return apiRequest('/subscription-payments/create', {
+        method: 'POST',
+        body: JSON.stringify(paymentData)
+      });
+    }
   },
 
   // Get payment history for an account

@@ -426,7 +426,9 @@ export default function Subscription() {
           plan_name: orderDetails.plan,
           billing_cycle: 'Monthly',
           duration_months: 1
-        }
+        },
+        // Include transaction image if uploaded
+        ...(paymentData.transactionImage && { transactionImage: paymentData.transactionImage })
         // Note: created_by will be set automatically by the backend from JWT token
       };
 
