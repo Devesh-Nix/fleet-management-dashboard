@@ -27,17 +27,42 @@ const Documents = () => {
 
   const token = localStorage.getItem("authToken");
 
+  // Debug: Log token status
+  console.log("Auth token from localStorage:", token);
+  console.log("Token exists:", !!token);
+  console.log("Token length:", token ? token.length : 0);
+
   // Function to fetch vehicle documents from backend
   const fetchVehicleDocuments = async () => {
     try {
+      // Check if token exists
+      if (!token) {
+        setError("Authentication token not found. Please log in again.");
+        setLoading(false);
+        return;
+      }
+
       // Use the new API with days left calculation
       const response = await fetch("https://api.veyza.in/veyza-api/v0/vehicles/documents-with-days-left", {
         headers: {
           "Content-Type": "application/json",
-          "Authorization": token ? `Bearer ${token}` : "",
+          "Authorization": `Bearer ${token}`,
         },
         credentials: "include",
       });
+
+      console.log("API Response Status:", response.status);
+      
+      if (!response.ok) {
+        if (response.status === 401) {
+          setError("Authentication failed. Please log in again.");
+          setLoading(false);
+          return;
+        }
+        const errorData = await response.text();
+        console.error("API Error Response:", errorData);
+        throw new Error(`API request failed with status ${response.status}: ${errorData}`);
+      }
 
       if (response.ok) {
         const data = await response.json();
@@ -68,6 +93,9 @@ const Documents = () => {
       }
     } catch (error) {
       console.error('Error fetching vehicle documents:', error);
+      setError(`Failed to load vehicle documents: ${error.message}`);
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -197,6 +225,13 @@ const Documents = () => {
       const jsonData = XLSX.utils.sheet_to_json(worksheet, { header: 1 });
       
       console.log('Raw Excel data:', jsonData);
+      console.log('First few rows for debugging:');
+      jsonData.slice(0, 5).forEach((row, index) => {
+        console.log(`Row ${index}:`, row);
+        if (index > 0 && row.length > 1) {
+          console.log(`  Sample cell values:`, row.map((cell, i) => `Col${i}: ${cell} (${typeof cell})`));
+        }
+      });
       
       if (jsonData.length < 2) {
         throw new Error('Excel file must contain at least a header row and one data row');
@@ -248,36 +283,81 @@ const Documents = () => {
         
         // Helper function to process date from Excel
         const processExcelDate = (cellValue, columnName) => {
-          if (!cellValue) return null;
+          if (!cellValue && cellValue !== 0) return null;
+          
+          console.log(`Processing ${columnName} for vehicle ${vehicleNumber}:`, cellValue, typeof cellValue);
           
           // Convert to string first
           let dateStr = String(cellValue).trim();
           
-          // If it's a number (Excel date serial), convert it
+          // If it's a number, check if it's already in DDMMYYYY format or an Excel date serial
           if (!isNaN(cellValue) && typeof cellValue === 'number') {
-            // Excel date serial number - convert to JavaScript date
-            const excelDate = new Date((cellValue - 25569) * 86400 * 1000);
-            const day = String(excelDate.getDate()).padStart(2, '0');
-            const month = String(excelDate.getMonth() + 1).padStart(2, '0');
-            const year = excelDate.getFullYear();
-            dateStr = `${day}${month}${year}`;
+            // If it's an 8-digit number, it's likely already in DDMMYYYY format
+            if (dateStr.length === 8 && /^\d{8}$/.test(dateStr)) {
+              console.log(`Number appears to be DDMMYYYY format: ${dateStr}`);
+              // Keep as is, it's already in DDMMYYYY format
+            }
+            // If it's a small number (like Excel date serial), convert it
+            else if (cellValue > 1 && cellValue < 100000) {
+              console.log(`Number appears to be Excel date serial: ${cellValue}`);
+              try {
+                // Excel date serial number - convert to JavaScript date
+                const excelDate = new Date((cellValue - 25569) * 86400 * 1000);
+                if (!isNaN(excelDate.getTime())) {
+                  const day = String(excelDate.getDate()).padStart(2, '0');
+                  const month = String(excelDate.getMonth() + 1).padStart(2, '0');
+                  const year = excelDate.getFullYear();
+                  dateStr = `${day}${month}${year}`;
+                  console.log(`Converted Excel serial ${cellValue} to ${dateStr}`);
+                }
+              } catch (e) {
+                console.warn(`Failed to convert Excel date serial ${cellValue}:`, e);
+                return null;
+              }
+            }
           } else if (dateStr.includes('/') || dateStr.includes('-')) {
-            // Handle DD/MM/YYYY or DD-MM-YYYY format
+            // Handle DD/MM/YYYY, MM/DD/YYYY, or DD-MM-YYYY format
             const dateParts = dateStr.split(/[\/\-]/);
             if (dateParts.length === 3) {
-              const day = dateParts[0].padStart(2, '0');
-              const month = dateParts[1].padStart(2, '0');
-              const year = dateParts[2];
+              // Try DD/MM/YYYY first (most common)
+              let day = dateParts[0].padStart(2, '0');
+              let month = dateParts[1].padStart(2, '0');
+              let year = dateParts[2];
+              
+              // If year is 2-digit, assume 20xx
+              if (year.length === 2) {
+                year = '20' + year;
+              }
+              
               dateStr = `${day}${month}${year}`;
+              console.log(`Converted date parts to ${dateStr}`);
             }
           }
           
           // Validate DDMMYYYY format
           if (dateStr.length !== 8 || !/^\d{8}$/.test(dateStr)) {
-            errors.push(`Row ${i + 1}: Invalid date format for ${columnName} in vehicle ${vehicleNumber}. Expected DDMMYYYY format.`);
+            errors.push(`Row ${i + 1}: Invalid date format for ${columnName} in vehicle ${vehicleNumber}. Expected DDMMYYYY format, got "${dateStr}".`);
             return null;
           }
           
+          // Validate the actual date values
+          const day = parseInt(dateStr.substring(0, 2));
+          const month = parseInt(dateStr.substring(2, 4));
+          const year = parseInt(dateStr.substring(4, 8));
+          
+          if (day < 1 || day > 31 || month < 1 || month > 12 || year < 2000 || year > 2100) {
+            errors.push(`Row ${i + 1}: Invalid date values for ${columnName} in vehicle ${vehicleNumber}. Day: ${day}, Month: ${month}, Year: ${year}.`);
+            return null;
+          }
+          
+          // Test if it's a valid date
+          const testDate = new Date(year, month - 1, day);
+          if (testDate.getFullYear() !== year || testDate.getMonth() !== month - 1 || testDate.getDate() !== day) {
+            errors.push(`Row ${i + 1}: Invalid date for ${columnName} in vehicle ${vehicleNumber}. ${day}/${month}/${year} is not a valid date.`);
+            return null;
+          }
+          
+          console.log(`Successfully processed ${columnName} for ${vehicleNumber}: ${dateStr}`);
           return dateStr;
         };
         
