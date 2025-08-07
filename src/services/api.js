@@ -1,5 +1,5 @@
 // API base configuration
-const API_BASE_URL = 'http://localhost:4000/veyza-api/v0'; // Changed to localhost for testing
+const API_BASE_URL = 'https://api.veyza.in/veyza-api/v0';
 
 // Generic API request function
 const apiRequest = async (endpoint, options = {}) => {
