@@ -1,3 +1,25 @@
+// Generic: Parse Excel rows as raw objects (no schema transform)
+export const parseExcelRowsRaw = (file) => {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      try {
+        const data = e.target.result;
+        const workbook = XLSX.read(data, { type: 'binary' });
+        const sheetName = workbook.SheetNames[0];
+        const worksheet = workbook.Sheets[sheetName];
+        const jsonData = XLSX.utils.sheet_to_json(worksheet);
+        resolve(jsonData);
+      } catch (error) {
+        reject(new Error('Error parsing Excel file: ' + error.message));
+      }
+    };
+    reader.onerror = () => {
+      reject(new Error('Error reading file'));
+    };
+    reader.readAsBinaryString(file);
+  });
+};
 // src/utils/bulkUploadUtils.js
 import * as XLSX from 'xlsx';
 

@@ -3,6 +3,7 @@ import { Button, Typography } from "@material-tailwind/react";
 import ReactDOM from "react-dom";
 import AddDriverModal from "../../components/AddDriverModal";
 import BulkUploadDriverModal from "../../components/BulkUploadDriverModal";
+import BulkAssignVehicleDriverModal from "../../components/BulkAssignVehicleDriverModal";
 
 // --- SmartTrail API configuration (Now using fetch) ---
 const SMARTTRAIL_BASE_URL = 'https://smarttrail.telenity.com/trail-rest';
@@ -186,6 +187,7 @@ export default function DriverTab() {
   const [error, setError] = useState(null);
   const [showModal, setShowModal] = useState(false);
   const [showBulkModal, setShowBulkModal] = useState(false);
+  const [showBulkAssignModal, setShowBulkAssignModal] = useState(false);
   const [selectedDriver, setSelectedDriver] = useState(null);
   const [showFlyout, setShowFlyout] = useState(false);
   const [currentUserId, setCurrentUserId] = useState(null);
@@ -848,6 +850,12 @@ Data will remain confidential.
             Bulk Upload
           </Button>
           <Button
+            onClick={() => setShowBulkAssignModal(true)}
+            className="bg-purple-500 hover:bg-purple-700"
+          >
+            Bulk Assign
+          </Button>
+          <Button
             onClick={() => setShowModal(true)}
             className="bg-blue-500 hover:bg-blue-700"
           >
@@ -874,6 +882,18 @@ Data will remain confidential.
           open={showBulkModal}
           handleClose={() => setShowBulkModal(false)}
           onDriversAdded={handleDriverAdded}
+        />
+      )}
+
+      {showBulkAssignModal && (
+        <BulkAssignVehicleDriverModal
+          open={showBulkAssignModal}
+          handleClose={() => setShowBulkAssignModal(false)}
+          onAssignmentsCompleted={async (action) => {
+            if (action === "refresh") {
+              await fetchDrivers();
+            }
+          }}
         />
       )}
 
