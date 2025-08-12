@@ -12,12 +12,51 @@ const Topbar = () => {
   const [countryDropdownOpen, setCountryDropdownOpen] = useState(false);
   const [selectedCountry, setSelectedCountry] = useState("in");
   const [showResetModal, setShowResetModal] = useState(false);
+  // Notification dropdown state and sample data
+  const [showNotifications, setShowNotifications] = useState(false);
+  const [notifications, setNotifications] = useState([
+    {
+      title: "Trip Delay",
+      message: "Vehicle KA01AB1234 reported a delay due to traffic.",
+      time: "2 min ago",
+      read: false,
+    },
+    {
+      title: "Driver Checked In",
+      message: "Driver Ramesh checked in for trip #TRP1023.",
+      time: "10 min ago",
+      read: true,
+    },
+    {
+      title: "Document Uploaded",
+      message: "POD uploaded for trip #TRP1022.",
+      time: "30 min ago",
+      read: true,
+    },
+  ]);
+  const notificationButtonRef = useRef(null);
   const navigate = useNavigate();
   const location = useLocation(); // <-- Add this
 
   // Refs for click-outside detection
   const accountDropdownRef = useRef(null);
   const countryDropdownRef = useRef(null);
+
+  // Click outside to close notifications
+  useEffect(() => {
+    const handleClickOutside = (event) => {
+      if (
+        notificationButtonRef.current &&
+        !notificationButtonRef.current.contains(event.target)
+      ) {
+        setShowNotifications(false);
+      }
+    };
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => {
+      document.removeEventListener("mousedown", handleClickOutside);
+    };
+  }, []);
 
   // Countries configuration
   const countries = [
@@ -109,11 +148,44 @@ const Topbar = () => {
           </div>
 
           {/* Notifications */}
-          <button className="relative hover:text-black">
-            <BellIcon className="w-6 h-6 text-blue-500" />
-          </button>
+          <div className="relative">
+            <button
+              className="relative hover:text-black"
+              onClick={() => setShowNotifications((prev) => !prev)}
+              ref={notificationButtonRef}
+            >
+              <BellIcon className="w-6 h-6 text-blue-500" />
+              {notifications.some((n) => !n.read) && (
+                <span className="absolute top-0 right-0 w-2 h-2 bg-red-500 rounded-full"></span>
+              )}
+            </button>
+            {showNotifications && (
+              <div className="absolute right-0 mt-2 w-80 bg-white border border-gray-200 rounded shadow-lg z-20">
+                <div className="p-4 border-b font-semibold text-gray-700">Notifications</div>
+                <div className="max-h-72 overflow-y-auto">
+                  {notifications.length === 0 ? (
+                    <div className="p-4 text-gray-500 text-center">No notifications</div>
+                  ) : (
+                    notifications.map((note, idx) => (
+                      <div
+                        key={idx}
+                        className={`px-4 py-3 border-b last:border-b-0 flex items-start gap-2 ${note.read ? "bg-gray-50" : "bg-blue-50"}`}
+                      >
+                        <span className="mt-1 text-blue-400">🔔</span>
+                        <div className="flex-1">
+                          <div className="text-sm font-medium text-gray-800">{note.title}</div>
+                          <div className="text-xs text-gray-500">{note.message}</div>
+                          <div className="text-xs text-gray-400 mt-1">{note.time}</div>
+                        </div>
+                      </div>
+                    ))
+                  )}
+                </div>
+              </div>
+  )}
+</div>
 
-          {/* Account Button with Dropdown */}
+{/* Account Button with Dropdown */}
           <div className="relative" ref={accountDropdownRef}>
             <button
               onClick={() => setDropdownOpen(!dropdownOpen)}

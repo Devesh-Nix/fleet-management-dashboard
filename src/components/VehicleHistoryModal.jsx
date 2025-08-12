@@ -13,7 +13,7 @@ import {
   Spinner,
 } from "@material-tailwind/react";
 import { XMarkIcon, ClockIcon, MapPinIcon } from "@heroicons/react/24/outline";
-
+import { API_BASE_URL } from "../services/api";
 export default function VehicleHistoryModal({ 
   open, 
   onClose, 
@@ -64,7 +64,11 @@ export default function VehicleHistoryModal({
     try {
       // Try the vehicle-numbers endpoint first
       console.log("📡 Trying vehicle-numbers endpoint...");
-      const response = await fetch("https://api.veyza.in/veyza-api/v0/vehicle-numbers");
+      const response = await fetch(`${API_BASE_URL}/vehicle-numbers`, {
+        headers: {
+          'Authorization': `Bearer ${localStorage.getItem('authToken')}`,
+        },
+      });
       const data = await response.json();
       
       console.log("📊 Vehicle-numbers response:", data);
@@ -75,7 +79,11 @@ export default function VehicleHistoryModal({
       } else {
         // Fallback to live location endpoint
         console.log("⚠️ Falling back to live location endpoint for vehicles");
-        const liveLocationResponse = await fetch("https://api.veyza.in/veyza-api/v0/get-live-location");
+        const liveLocationResponse = await fetch(`${API_BASE_URL}/live-locations`, {
+          headers: {
+            'Authorization': `Bearer ${localStorage.getItem('authToken')}`,
+          },
+        });
         const liveLocationData = await liveLocationResponse.json();
         
         console.log("📊 Live location response:", liveLocationData);
@@ -134,7 +142,12 @@ export default function VehicleHistoryModal({
         endDate: endDateTime,
       });
 
-      const response = await fetch(`https://api.veyza.in/veyza-api/v0/vehicle-history?${params}`);
+      // const response = await fetch(`https://api.veyza.in/veyza-api/v0/vehicle-history?${params}`);
+      const response = await fetch(`${API_BASE_URL}/vehicle-history?${params}`, {
+        headers: {
+          'Authorization': `Bearer ${localStorage.getItem('authToken')}`,
+        },
+      });
       const data = await response.json();
 
       if (data.success) {

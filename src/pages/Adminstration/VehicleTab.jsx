@@ -14,7 +14,8 @@ import {
   Chip,
   IconButton,
 } from "@material-tailwind/react";
-import { PlusIcon, XMarkIcon, UserPlusIcon } from "@heroicons/react/24/outline";
+import { PlusIcon, XMarkIcon, UserPlusIcon, TruckIcon } from "@heroicons/react/24/outline";
+import BulkAssignVehicleDriverModal from "../../components/BulkAssignVehicleDriverModal";
 
 export default function VehicleTab() {
   const [vehicles, setVehicles] = useState([]);
@@ -26,6 +27,7 @@ export default function VehicleTab() {
   const [assignDialogOpen, setAssignDialogOpen] = useState(false);
   const [selectedVehicle, setSelectedVehicle] = useState(null);
   const [selectedDriverId, setSelectedDriverId] = useState("");
+  const [bulkAssignModalOpen, setBulkAssignModalOpen] = useState(false);
 
   const token = localStorage.getItem("authToken");
 
@@ -252,6 +254,14 @@ export default function VehicleTab() {
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
               />
+              <Button 
+                color="green" 
+                className="flex items-center gap-2"
+                onClick={() => setBulkAssignModalOpen(true)}
+              >
+                <TruckIcon className="w-4 h-4" />
+                Bulk Assign
+              </Button>
               <Button color="blue">EXPORT</Button>
             </div>
           </div>
@@ -441,6 +451,17 @@ export default function VehicleTab() {
           </div>
         </DialogFooter>
       </Dialog>
+
+      {/* Bulk Assignment Modal */}
+      <BulkAssignVehicleDriverModal
+        open={bulkAssignModalOpen}
+        handleClose={() => setBulkAssignModalOpen(false)}
+        onAssignmentsCompleted={async (action) => {
+          if (action === "refresh") {
+            await refetchVehicles();
+          }
+        }}
+      />
     </div>
   );
 }

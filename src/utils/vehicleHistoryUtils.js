@@ -1,3 +1,4 @@
+import { API_BASE_URL } from "../services/api";
 // Utility functions for vehicle history operations
 
 export const fetchVehicleHistory = async (vehicleNumber, startDate, endDate) => {
@@ -8,7 +9,12 @@ export const fetchVehicleHistory = async (vehicleNumber, startDate, endDate) => 
       endDate,
     });
 
-    const response = await fetch(`https://api.veyza.in/veyza-api/v0/vehicle-history?${params}`);
+    // const response = await fetch(`https://api.veyza.in/veyza-api/v0/vehicle-history?${params}`);
+    const response = await fetch(`${API_BASE_URL}/vehicle-history?${params}`, {
+      headers: {
+        'Authorization': `Bearer ${localStorage.getItem('authToken')}`,
+      },
+    });
     const data = await response.json();
 
     if (!data.success) {
