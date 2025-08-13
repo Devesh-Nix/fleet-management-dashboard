@@ -14,10 +14,6 @@ import {
 export default function Support() {
   return (
     <div>
-      <Typography variant="h4" className="mb-4">
-        Veyza Support
-      </Typography>
-
       {/* Form Card */}
       <Card className="mb-6 shadow-sm rounded-xl">
         <CardBody>

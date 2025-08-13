@@ -1513,14 +1513,6 @@ const FleetUtilization = () => {
     <div className="space-y-6 p-6">
       {/* Header Section */}
       <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
-        <div>
-          <Typography variant="h4" color="blue-gray" className="font-bold">
-            Fleet Utilization Dashboard
-          </Typography>
-          <Typography variant="small" color="gray" className="mt-1">
-            Monitor and analyze fleet performance metrics in real-time
-          </Typography>
-        </div>
 
         {/* Filters */}
         <div className="flex flex-col sm:flex-row gap-3">

@@ -170,9 +170,6 @@ export default function Alerts() {
   return (
     <Fragment>
       <div className="p-4">
-        <Typography variant="h4" className="mb-4">
-          Alerts
-        </Typography>
         <Card className="rounded-xl shadow-sm">
           <CardBody>
             <div className="flex items-center justify-between mb-4">

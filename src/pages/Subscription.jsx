@@ -1010,10 +1010,6 @@ export default function Subscription() {
 
   return (
     <div className="p-6">
-      <Typography variant="h4" className="mb-6 text-blue-gray-900">
-        Finance
-      </Typography>
-      
       {/* System Status Notice */}
       {paymentHistory.length === 0 && !loadingPayments && (
         <div className="mb-6 bg-gradient-to-r from-blue-50 to-indigo-50 border border-blue-200 rounded-lg p-4">
