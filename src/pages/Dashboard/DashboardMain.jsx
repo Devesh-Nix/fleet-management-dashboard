@@ -696,18 +696,15 @@ export default function DashboardMain() {
           </div>
 
           {/* List Heading with filter info */}
-          <div className="p-4 border-b bg-white">
+          
             <div className="flex justify-between items-center">
-              <Typography variant="h6">
-                {activeTab === "vehicles" ? "Vehicles" : "Drivers"}
-              </Typography>
               {activeFilter !== "all" && (
                 <Typography variant="small" className="text-blue-500 capitalize">
                   {activeFilter} ({activeTab === "vehicles" ? filteredVehicles.length : filteredDrivers.length})
                 </Typography>
               )}
             </div>
-          </div>
+          
 
           {/* Scrollable Content Area */}
           <div className="flex-1 overflow-y-auto p-4">

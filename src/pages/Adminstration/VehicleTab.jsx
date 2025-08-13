@@ -265,7 +265,6 @@ export default function VehicleTab() {
                   whiteSpace: 'nowrap'
                 }}
               >
-                <TruckIcon className="w-4 h-4 flex-shrink-0" />
                 <span className="inline-block">Bulk Assign</span>
               </Button>
               <Button 
