@@ -186,7 +186,9 @@ export default function TripReport() {
                       <div className="flex items-center gap-2">
                         <IconButton
                           variant="outlined"
-                          size="sm"
+                          size="md"
+                          className="p-3 border-2 bg-gradient-to-r from-purple-200 to-purple-300 text-purple-700 border-purple-300 hover:shadow-md transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
+                          style={{ minWidth: '40px', minHeight: '40px' }}
                           onClick={() => setPage(p => Math.max(1, p - 1))}
                           disabled={page === 1}
                         >
@@ -197,7 +199,9 @@ export default function TripReport() {
                         </Typography>
                         <IconButton
                           variant="outlined"
-                          size="sm"
+                          size="md"
+                          className="p-3 border-2 bg-gradient-to-r from-purple-200 to-purple-300 text-purple-700 border-purple-300 hover:shadow-md transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
+                          style={{ minWidth: '40px', minHeight: '40px' }}
                           onClick={() => setPage(p => Math.min(totalPages, p + 1))}
                           disabled={page === totalPages}
                         >

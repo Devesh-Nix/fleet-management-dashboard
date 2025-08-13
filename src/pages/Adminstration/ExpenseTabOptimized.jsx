@@ -251,10 +251,28 @@ export default function ExpenseTabs() {
       <div className="flex justify-between items-center mb-4">
         <Typography variant="h6">Filters</Typography>
         <div className="flex gap-2">
-          <Button size="sm" onClick={resetFilters} variant="outlined">
+          <Button 
+            size="md" 
+            onClick={resetFilters} 
+            variant="outlined"
+            className="px-6 py-3 bg-gradient-to-r from-purple-200 to-purple-300"
+            style={{ 
+              color: 'rgb(125, 0, 255)',
+              minWidth: '120px'
+            }}
+          >
             Clear Filters
           </Button>
-          <Button size="sm" onClick={handleExportCSV} color="green" variant="outlined">
+          <Button 
+            size="md" 
+            onClick={handleExportCSV} 
+            variant="outlined"
+            className="px-6 py-3 bg-gradient-to-r from-purple-200 to-purple-300"
+            style={{ 
+              color: 'rgb(125, 0, 255)',
+              minWidth: '120px'
+            }}
+          >
             Export CSV
           </Button>
         </div>
@@ -367,18 +385,28 @@ export default function ExpenseTabs() {
 
       <div className="flex gap-2">
         <Button
-          size="sm"
+          size="md"
           variant="outlined"
           disabled={pagination.currentPage === 1 || loading}
           onClick={() => changePage(pagination.currentPage - 1)}
+          className="px-6 py-3 bg-gradient-to-r from-purple-200 to-purple-300"
+          style={{ 
+            color: 'rgb(125, 0, 255)',
+            minWidth: '120px'
+          }}
         >
           Previous
         </Button>
         <Button
-          size="sm"
+          size="md"
           variant="outlined"
           disabled={pagination.currentPage === pagination.totalPages || loading}
           onClick={() => changePage(pagination.currentPage + 1)}
+          className="px-6 py-3 bg-gradient-to-r from-purple-200 to-purple-300"
+          style={{ 
+            color: 'rgb(125, 0, 255)',
+            minWidth: '120px'
+          }}
         >
           Next
         </Button>
@@ -468,10 +496,14 @@ export default function ExpenseTabs() {
         <div className="flex justify-between items-center px-4 py-2 border-b">
           <Typography variant="h6">File Preview</Typography>
           <Button
-            size="sm"
+            size="md"
             variant="text"
-            color="red"
             onClick={() => setPreviewOpen(false)}
+            className="px-6 py-3 bg-gradient-to-r from-purple-200 to-purple-300"
+            style={{ 
+              color: 'rgb(125, 0, 255)',
+              minWidth: '120px'
+            }}
           >
             Close
           </Button>
@@ -535,9 +567,13 @@ export default function ExpenseTabs() {
             Expense Added, Waiting For Approval
           </Typography>
           <Button
-            color="green"
-            size="sm"
+            size="md"
             onClick={() => setShowSuccessPopup(false)}
+            className="px-6 py-3 bg-gradient-to-r from-purple-400 to-purple-500"
+            style={{ 
+              color: 'white',
+              minWidth: '120px'
+            }}
           >
             OK
           </Button>

@@ -151,9 +151,11 @@ const GeofenceAlertNotifications = ({
               action={
                 <div className="flex items-center gap-2">
                   <Button
-                    size="sm"
+                    size="md"
                     variant="outlined"
                     color="white"
+                    className="px-4 py-2 bg-gradient-to-r from-purple-200 to-purple-300 text-purple-700 border-purple-300 font-medium rounded-lg hover:shadow-md transition-all duration-200"
+                    style={{ minWidth: '80px' }}
                     onClick={() => showAlertDetails(alert)}
                   >
                     Details
@@ -318,13 +320,18 @@ const GeofenceAlertNotifications = ({
           <Button
             variant="outlined"
             color="gray"
+            size="md"
+            className="mr-2 px-6 py-3 border-2 bg-gradient-to-r from-purple-200 to-purple-300 text-purple-700 border-purple-300 font-medium rounded-lg hover:shadow-md transition-all duration-200"
+            style={{ minWidth: '100px' }}
             onClick={() => setShowDialog(false)}
-            className="mr-2"
           >
             Close
           </Button>
           <Button
             color="red"
+            size="md"
+            className="px-6 py-3 bg-gradient-to-r from-red-400 to-red-500 text-white font-medium rounded-lg shadow-md hover:shadow-lg transition-all duration-200"
+            style={{ minWidth: '120px' }}
             onClick={() => {
               if (selectedAlert) {
                 dismissAlert(selectedAlert.id);

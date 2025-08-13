@@ -724,9 +724,13 @@ const Documents = () => {
           <div className="flex justify-between items-center mb-4">
             <Typography variant="h6">Vehicle Documents</Typography>
             <Button 
-              color="blue"
-              className="flex items-center gap-2"
+              size="md"
+              className="flex items-center gap-2 px-6 py-3 bg-gradient-to-r from-purple-400 to-purple-500"
               onClick={() => setUploadDialogOpen(true)}
+              style={{ 
+                color: 'white',
+                minWidth: '140px'
+              }}
             >
               <DocumentArrowUpIcon className="w-4 h-4" />
               Bulk Upload
@@ -807,11 +811,14 @@ const Documents = () => {
                       </td>
                       <td className="p-3">
                         <Button
-                          size="sm"
+                          size="md"
                           variant="outlined"
-                          color="blue"
-                          className="flex items-center gap-2"
+                          className="flex items-center gap-2 px-6 py-3 bg-gradient-to-r from-purple-200 to-purple-300"
                           onClick={() => handleEditDocument(vehicle)}
+                          style={{ 
+                            color: 'rgb(125, 0, 255)',
+                            minWidth: '140px'
+                          }}
                         >
                           <PencilIcon className="w-4 h-4" />
                           Edit Dates
@@ -877,11 +884,14 @@ const Documents = () => {
                     </div>
                   </div>
                   <Button
-                    size="sm"
+                    size="md"
                     variant="outlined"
-                    color="green"
-                    className="flex items-center gap-2"
+                    className="flex items-center gap-2 px-6 py-3 bg-gradient-to-r from-purple-200 to-purple-300"
                     onClick={generateExcelTemplate}
+                    style={{ 
+                      color: 'rgb(125, 0, 255)',
+                      minWidth: '160px'
+                    }}
                   >
                     <ArrowDownTrayIcon className="w-4 h-4" />
                     Download Template
@@ -948,25 +958,33 @@ const Documents = () => {
 
           <div className="flex gap-3">
             <Button
+              size="md"
               variant="outlined"
-              color="gray"
               onClick={() => {
                 setUploadDialogOpen(false);
                 setUploadedFile(null);
                 setUploadError("");
                 setUploadSuccess(false);
               }}
-              className="px-6"
+              className="px-6 py-3 bg-gradient-to-r from-purple-200 to-purple-300"
               disabled={uploadLoading}
+              style={{ 
+                color: 'rgb(125, 0, 255)',
+                minWidth: '120px'
+              }}
             >
               Cancel
             </Button>
             <Button
+              size="md"
               variant="filled"
-              color="blue"
               onClick={processExcelFile}
               disabled={!uploadedFile || uploadLoading || uploadSuccess}
-              className="px-6 flex items-center gap-2"
+              className="px-6 py-3 flex items-center gap-2 bg-gradient-to-r from-purple-400 to-purple-500"
+              style={{ 
+                color: 'white',
+                minWidth: '160px'
+              }}
             >
               {uploadLoading ? (
                 <>
@@ -1063,8 +1081,8 @@ const Documents = () => {
 
           <div className="flex gap-3">
             <Button
+              size="md"
               variant="outlined"
-              color="gray"
               onClick={() => {
                 setEditDialogOpen(false);
                 setSelectedVehicle(null);
@@ -1076,15 +1094,23 @@ const Documents = () => {
                   Insurance: ''
                 });
               }}
-              className="px-6"
+              className="px-6 py-3 bg-gradient-to-r from-purple-200 to-purple-300"
+              style={{ 
+                color: 'rgb(125, 0, 255)',
+                minWidth: '120px'
+              }}
             >
               Cancel
             </Button>
             <Button
+              size="md"
               variant="filled"
-              color="blue"
               onClick={saveDocumentDates}
-              className="px-6 flex items-center gap-2"
+              className="px-6 py-3 flex items-center gap-2 bg-gradient-to-r from-purple-400 to-purple-500"
+              style={{ 
+                color: 'white',
+                minWidth: '140px'
+              }}
             >
               <CheckCircleIcon className="w-4 h-4" />
               Save Dates

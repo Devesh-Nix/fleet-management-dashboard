@@ -1153,7 +1153,17 @@ export default function Trips() {
               Refresh Now
             </button>
           </div>
-          <Button color="blue" onClick={handleOpenModal}>Create Trip</Button>
+          <Button 
+            size="md"
+            onClick={handleOpenModal}
+            className="px-6 py-3 bg-gradient-to-r from-purple-400 to-purple-500"
+            style={{ 
+              color: 'white',
+              minWidth: '140px'
+            }}
+          >
+            Create Trip
+          </Button>
         </div>
       </div>
       

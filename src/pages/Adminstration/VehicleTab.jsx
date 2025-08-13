@@ -255,14 +255,31 @@ export default function VehicleTab() {
                 onChange={(e) => setSearchTerm(e.target.value)}
               />
               <Button 
-                color="green" 
-                className="flex items-center gap-2"
+                size="md"
+                className="flex items-center justify-center gap-2 px-6 py-3 text-xs bg-gradient-to-r from-purple-400 to-purple-500 text-white font-medium rounded-lg shadow-md hover:shadow-lg transition-all duration-200"
                 onClick={() => setBulkAssignModalOpen(true)}
+                style={{ 
+                  backgroundColor: 'rgb(125, 0, 255)',
+                  minWidth: '140px',
+                  height: '40px',
+                  whiteSpace: 'nowrap'
+                }}
               >
-                <TruckIcon className="w-4 h-4" />
-                Bulk Assign
+                <TruckIcon className="w-4 h-4 flex-shrink-0" />
+                <span className="inline-block">Bulk Assign</span>
               </Button>
-              <Button color="blue">EXPORT</Button>
+              <Button 
+                size="md"
+                className="flex items-center justify-center px-6 py-3 text-xs bg-gradient-to-r from-purple-400 to-purple-500 text-white font-medium rounded-lg shadow-md hover:shadow-lg transition-all duration-200"
+                style={{ 
+                  backgroundColor: 'rgb(125, 0, 255)',
+                  minWidth: '140px',
+                  height: '40px',
+                  whiteSpace: 'nowrap'
+                }}
+              >
+                <span className="inline-block">EXPORT</span>
+              </Button>
             </div>
           </div>
           {loading ? (
@@ -326,12 +343,14 @@ export default function VehicleTab() {
                         </td>
                         <td className="p-3">
                           <Button
-                            size="sm"
+                            size="md"
                             variant="outlined"
-                            color="blue"
-                            className="flex items-center gap-2"
+                            className="flex items-center gap-2 px-6 py-3 text-xs border-2 bg-gradient-to-r from-purple-200 to-purple-300 text-purple-700 border-purple-300 font-medium rounded-lg hover:shadow-md transition-all duration-200"
                             onClick={() => handleAssignDriver(veh)}
                             disabled={loadingDrivers}
+                            style={{ 
+                              minWidth: '140px'
+                            }}
                           >
                             <UserPlusIcon className="w-4 h-4" />
                             Assign Driver
@@ -431,19 +450,25 @@ export default function VehicleTab() {
 
           <div className="flex gap-3">
             <Button
+              size="md"
               variant="outlined"
-              color="gray"
               onClick={() => setAssignDialogOpen(false)}
-              className="px-6"
+              className="px-6 py-3 text-xs border-2 bg-gradient-to-r from-purple-200 to-purple-300 text-purple-700 border-purple-300 font-medium rounded-lg hover:shadow-md transition-all duration-200"
+              style={{ 
+                minWidth: '120px'
+              }}
             >
               Cancel
             </Button>
             <Button
-              variant="filled"
-              color="blue"
+              size="md"
               onClick={handleConfirmAssign}
               disabled={!selectedDriverId || loadingDrivers}
-              className="px-6 flex items-center gap-2"
+              className="px-6 py-3 text-xs flex items-center gap-2 bg-gradient-to-r from-purple-400 to-purple-500 text-white font-medium rounded-lg shadow-md hover:shadow-lg transition-all duration-200"
+              style={{ 
+                backgroundColor: 'rgb(125, 0, 255)',
+                minWidth: '140px'
+              }}
             >
               <UserPlusIcon className="w-4 h-4" />
               Assign Driver

@@ -456,12 +456,28 @@ export default function GeofenceTrackingSystem() {
             />
           </div>
 
-          <div className="flex gap-2 mb-6">
-            <Button color="blue" onClick={() => navigate("/bulk-upload-geofences")}>
-              Bulk Upload
+          <div className="flex flex-row gap-2 sm:gap-3 mb-6">
+            <Button 
+              size="md"
+              onClick={() => navigate("/bulk-upload-geofences")}
+              className="flex-1 px-2 sm:px-3 md:px-4 py-2.5 sm:py-3 text-xs bg-gradient-to-r from-purple-400 to-purple-500 text-white font-medium rounded-lg shadow-md hover:shadow-lg transition-all duration-200"
+              style={{ 
+                backgroundColor: 'rgb(125, 0, 255)',
+                minWidth: '100px'
+              }}
+            >
+              <span className="truncate">Bulk Upload</span>
             </Button>
-            <Button color="green" onClick={() => setOpenCreateModal(true)}>
-              Create new Geofence
+            <Button 
+              size="md"
+              onClick={() => setOpenCreateModal(true)}
+              className="flex-1 px-2 sm:px-3 md:px-4 py-2.5 sm:py-3 text-xs bg-gradient-to-r from-purple-400 to-purple-500 text-white font-medium rounded-lg shadow-md hover:shadow-lg transition-all duration-200"
+              style={{ 
+                backgroundColor: 'rgb(125, 0, 255)',
+                minWidth: '120px'
+              }}
+            >
+              <span className="truncate">Create Geofence</span>
             </Button>
           </div>
           
@@ -550,11 +566,27 @@ export default function GeofenceTrackingSystem() {
             />
           </div>
         </DialogBody>
-        <DialogFooter>
-          <Button variant="text" color="red" onClick={() => setOpenCreateModal(false)}>
+        <DialogFooter className="flex flex-row gap-2 sm:gap-3 md:gap-4 p-4 sm:p-6">
+          <Button 
+            size="md"
+            variant="outlined" 
+            onClick={() => setOpenCreateModal(false)}
+            className="flex-1 px-3 sm:px-4 md:px-6 py-2.5 sm:py-3 text-xs border-2 bg-gradient-to-r from-purple-200 to-purple-300 text-purple-700 border-purple-300 font-medium rounded-lg hover:shadow-md transition-all duration-200"
+            style={{ 
+              minWidth: '100px'
+            }}
+          >
             Cancel
           </Button>
-          <Button variant="gradient" color="green" onClick={handleCreateGeofence}>
+          <Button 
+            size="md"
+            onClick={handleCreateGeofence}
+            className="flex-1 px-3 sm:px-4 md:px-6 py-2.5 sm:py-3 text-xs bg-gradient-to-r from-purple-400 to-purple-500 text-white font-medium rounded-lg shadow-md hover:shadow-lg transition-all duration-200"
+            style={{ 
+              backgroundColor: 'rgb(125, 0, 255)',
+              minWidth: '100px'
+            }}
+          >
             Create
           </Button>
         </DialogFooter>

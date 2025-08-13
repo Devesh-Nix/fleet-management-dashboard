@@ -264,10 +264,14 @@ export default function AddVendorModal({
                       {formData.gstCertificate.name}
                     </Typography>
                     <Button
-                      size="sm"
-                      color="red"
+                      size="md"
                       variant="text"
                       onClick={removeFile}
+                      className="px-6 py-3 bg-gradient-to-r from-purple-200 to-purple-300"
+                      style={{ 
+                        color: 'rgb(125, 0, 255)',
+                        minWidth: '120px'
+                      }}
                     >
                       Remove
                     </Button>
@@ -288,10 +292,27 @@ export default function AddVendorModal({
         </div>
       </DialogBody>
       <DialogFooter className="space-x-2">
-        <Button variant="text" color="red" onClick={handleClose}>
+        <Button 
+          size="md"
+          variant="text" 
+          onClick={handleClose}
+          className="px-6 py-3 bg-gradient-to-r from-purple-200 to-purple-300"
+          style={{ 
+            color: 'rgb(125, 0, 255)',
+            minWidth: '120px'
+          }}
+        >
           Cancel
         </Button>
-        <Button color="blue" onClick={handleSubmit}>
+        <Button 
+          size="md"
+          onClick={handleSubmit}
+          className="px-6 py-3 bg-gradient-to-r from-purple-400 to-purple-500"
+          style={{ 
+            color: 'white',
+            minWidth: '140px'
+          }}
+        >
           Add Vendor
         </Button>
       </DialogFooter>

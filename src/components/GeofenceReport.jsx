@@ -212,8 +212,10 @@ const GeofenceEventsReport = () => {
           </div>
           <div className="flex items-end w-full">
             <Button
-              size="sm"
+              size="md"
               variant="outlined"
+              className="w-full px-6 py-3 border-2 bg-gradient-to-r from-purple-200 to-purple-300 text-purple-700 border-purple-300 font-medium rounded-lg hover:shadow-md transition-all duration-200"
+              style={{ minWidth: '120px' }}
               onClick={() => {
                 setEntityFilter('all');
                 setFromDate('');
@@ -222,7 +224,6 @@ const GeofenceEventsReport = () => {
                 setToTime('');
                 setPage(1);
               }}
-              className="w-full"
             >
               Clear Filters
             </Button>
@@ -308,11 +309,12 @@ const GeofenceEventsReport = () => {
         </div>
         <div className="flex flex-col sm:flex-row items-center justify-center gap-2 sm:gap-4 mt-4">
           <Button
-            size="sm"
+            size="md"
             variant="outlined"
+            className="w-full sm:w-auto px-6 py-3 border-2 bg-gradient-to-r from-purple-200 to-purple-300 text-purple-700 border-purple-300 font-medium rounded-lg hover:shadow-md transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
+            style={{ minWidth: '100px' }}
             onClick={() => setPage(p => Math.max(1, p - 1))}
             disabled={page === 1 || loading}
-            className="w-full sm:w-auto"
           >
             Prev
           </Button>
@@ -320,11 +322,12 @@ const GeofenceEventsReport = () => {
             Page {page} of {totalPages}
           </Typography>
           <Button
-            size="sm"
+            size="md"
             variant="outlined"
+            className="w-full sm:w-auto px-6 py-3 border-2 bg-gradient-to-r from-purple-200 to-purple-300 text-purple-700 border-purple-300 font-medium rounded-lg hover:shadow-md transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
+            style={{ minWidth: '100px' }}
             onClick={() => setPage(p => Math.min(totalPages, p + 1))}
             disabled={page === totalPages || loading}
-            className="w-full sm:w-auto"
           >
             Next
           </Button>

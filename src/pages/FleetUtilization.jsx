@@ -238,11 +238,14 @@ const DataTable = React.memo(({ title, data, columns, color, icon, onClose, load
             </Typography>
           </div>
           <Button
-            size="sm"
+            size="md"
             variant="text"
-            color="gray"
             onClick={onClose}
-            className="flex items-center gap-2"
+            className="flex items-center gap-2 px-6 py-3 bg-gradient-to-r from-purple-200 to-purple-300"
+            style={{ 
+              color: 'rgb(125, 0, 255)',
+              minWidth: '120px'
+            }}
           >
             ✕ Close
           </Button>

@@ -660,9 +660,13 @@ export default function Subscription() {
         {searchQuery && (
           <Button
             variant="text"
-            size="sm"
+            size="md"
             onClick={() => setSearchQuery("")}
-            className="text-blue-500 hover:text-blue-700"
+            className="px-6 py-3 bg-gradient-to-r from-purple-200 to-purple-300"
+            style={{ 
+              color: 'rgb(125, 0, 255)',
+              minWidth: '120px'
+            }}
           >
             Clear Search
           </Button>
@@ -714,10 +718,15 @@ export default function Subscription() {
         <div className="flex items-center space-x-2">
           <Button
             variant="outlined"
-            size="sm"
+            size="md"
             onClick={() => setCurrentPage(prev => Math.max(prev - 1, 1))}
             disabled={currentPage === 1}
-            className="flex items-center gap-2"
+            className="flex items-center gap-2 px-6 py-3 bg-gradient-to-r from-purple-200 to-purple-300"
+            style={{ 
+              borderColor: 'rgb(125, 0, 255)', 
+              color: 'rgb(125, 0, 255)',
+              minWidth: '120px'
+            }}
           >
             <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
@@ -730,16 +739,20 @@ export default function Subscription() {
               <Button
                 key={index}
                 variant={page === currentPage ? "filled" : "text"}
-                size="sm"
+                size="md"
                 onClick={() => typeof page === 'number' && setCurrentPage(page)}
                 disabled={page === '...'}
-                className={`min-w-[40px] ${
-                  page === currentPage 
-                    ? "bg-blue-500 text-white" 
-                    : page === '...' 
+                className={`min-w-[40px] px-3 py-3 ${
+                  page === '...' 
                     ? "cursor-default" 
-                    : "text-blue-gray-600 hover:bg-blue-gray-50"
+                    : page === currentPage
+                    ? "bg-gradient-to-r from-purple-400 to-purple-500 text-white"
+                    : "bg-gradient-to-r from-purple-200 to-purple-300"
                 }`}
+                style={{
+                  color: page === currentPage ? 'white' : 'rgb(125, 0, 255)',
+                  minWidth: '40px'
+                }}
               >
                 {page}
               </Button>
@@ -748,10 +761,15 @@ export default function Subscription() {
 
           <Button
             variant="outlined"
-            size="sm"
+            size="md"
             onClick={() => setCurrentPage(prev => Math.min(prev + 1, totalPages))}
             disabled={currentPage === totalPages}
-            className="flex items-center gap-2"
+            className="flex items-center gap-2 px-6 py-3 bg-gradient-to-r from-purple-200 to-purple-300"
+            style={{ 
+              borderColor: 'rgb(125, 0, 255)', 
+              color: 'rgb(125, 0, 255)',
+              minWidth: '120px'
+            }}
           >
             Next
             <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -868,12 +886,16 @@ export default function Subscription() {
               {(searchQuery || statusFilter !== "all") && (
                 <Button
                   variant="text"
-                  size="sm"
+                  size="md"
                   onClick={() => {
                     setSearchQuery("");
                     setStatusFilter("all");
                   }}
-                  className="mt-2 text-blue-500"
+                  className="mt-2 px-6 py-3 bg-gradient-to-r from-purple-200 to-purple-300"
+                  style={{ 
+                    color: 'rgb(125, 0, 255)',
+                    minWidth: '120px'
+                  }}
                 >
                   Clear Filters
                 </Button>
@@ -1078,9 +1100,12 @@ export default function Subscription() {
                             </Typography>
                           </div>
                           <Button
-                            size="sm"
-                            className="bg-gradient-to-r from-purple-500 to-purple-700 text-white"
+                            size="md"
                             onClick={handleProceedToPayment}
+                            className="px-6 py-3 bg-gradient-to-r from-purple-400 to-purple-500 text-white"
+                            style={{ 
+                              minWidth: '160px'
+                            }}
                           >
                             Proceed to Payment
                           </Button>
@@ -1122,9 +1147,12 @@ export default function Subscription() {
                             Payment History
                           </Typography>
                           <Button
-                            size="sm"
-                            className="bg-blue-500 text-white"
+                            size="md"
                             onClick={() => window.location.reload()}
+                            className="px-6 py-3 bg-gradient-to-r from-purple-400 to-purple-500 text-white"
+                            style={{ 
+                              minWidth: '120px'
+                            }}
                           >
                             Refresh
                           </Button>
@@ -1244,7 +1272,11 @@ export default function Subscription() {
                                         {payment.status === 'approved' && (
                                           <button
                                             onClick={() => handleDownloadInvoice(payment)}
-                                            className="text-blue-600 hover:text-blue-800 transition-colors p-1 rounded"
+                                            className="p-2 rounded bg-gradient-to-r from-purple-200 to-purple-300 transition-colors"
+                                            style={{ 
+                                              color: 'rgb(125, 0, 255)',
+                                              minWidth: '40px'
+                                            }}
                                             title="Download Invoice"
                                           >
                                             <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -1297,10 +1329,15 @@ export default function Subscription() {
           </Typography>
           <IconButton
             variant="text"
-            color="blue-gray"
+            size="md"
             onClick={() => {
               setShowOrderModal(false);
               setShowVehicleDropdown(false);
+            }}
+            className="p-2 bg-gradient-to-r from-purple-200 to-purple-300"
+            style={{ 
+              color: 'rgb(125, 0, 255)',
+              minWidth: '40px'
             }}
           >
             <XMarkIcon className="h-5 w-5" />
@@ -1491,7 +1528,7 @@ export default function Subscription() {
                       <Typography variant="small" className="text-blue-gray-500 mb-4">
                         PNG, JPG, GIF up to 5MB
                       </Typography>
-                      <label className="inline-flex items-center px-4 py-2 bg-blue-500 text-white rounded-lg cursor-pointer hover:bg-blue-600 transition-colors">
+                      <label className="inline-flex items-center px-6 py-3 rounded-lg cursor-pointer transition-colors bg-gradient-to-r from-purple-400 to-purple-500 text-white" style={{ minWidth: '120px' }}>
                         <svg className="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
                         </svg>
@@ -1512,7 +1549,11 @@ export default function Subscription() {
                         </Typography>
                         <button
                           onClick={handleRemoveImage}
-                          className="text-red-500 hover:text-red-700 transition-colors"
+                          className="p-2 rounded bg-gradient-to-r from-purple-200 to-purple-300 transition-colors"
+                          style={{ 
+                            color: 'rgb(125, 0, 255)',
+                            minWidth: '40px'
+                          }}
                         >
                           <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
@@ -1582,18 +1623,32 @@ export default function Subscription() {
           </div>
         </DialogBody>
         <DialogFooter className="border-t border-blue-gray-100 space-x-2">
-          <Button variant="text" color="red" onClick={() => {
-            setShowOrderModal(false);
-            setShowVehicleDropdown(false);
-          }}>
+          <Button 
+            variant="text" 
+            size="md"
+            onClick={() => {
+              setShowOrderModal(false);
+              setShowVehicleDropdown(false);
+            }}
+            className="px-6 py-3 bg-gradient-to-r from-purple-200 to-purple-300"
+            style={{ 
+              color: 'rgb(125, 0, 255)',
+              minWidth: '120px'
+            }}
+          >
             Cancel
           </Button>
           <Button
-            className={`${
+            size="md"
+            className={`px-6 py-3 ${
               paymentData.transactionId.trim() 
-                ? "bg-gradient-to-r from-purple-500 to-purple-700" 
+                ? "bg-gradient-to-r from-purple-400 to-purple-500" 
                 : "bg-gray-400 cursor-not-allowed"
             }`}
+            style={{ 
+              color: 'white',
+              minWidth: '160px'
+            }}
             onClick={handleCompletePayment}
             disabled={!paymentData.transactionId.trim()}
           >
@@ -1613,8 +1668,12 @@ export default function Subscription() {
           {/* Close button */}
           <IconButton
             variant="text"
-            color="white"
-            className="absolute top-2 right-2 z-10"
+            size="md"
+            className="absolute top-2 right-2 z-10 p-2 bg-gradient-to-r from-purple-200 to-purple-300"
+            style={{ 
+              color: 'rgb(125, 0, 255)',
+              minWidth: '40px'
+            }}
             onClick={() => setShowSuccessModal(false)}
           >
             <XMarkIcon className="h-5 w-5" />

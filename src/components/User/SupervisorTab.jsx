@@ -48,7 +48,15 @@ export default function SupervisorTab() {
         <Typography variant="h6" color="blue-gray">
           Supervisor Management
         </Typography>
-        <Button onClick={() => setShowModal(true)} color="blue" size="sm">
+        <Button 
+          onClick={() => setShowModal(true)} 
+          size="md"
+          className="px-6 py-3 bg-gradient-to-r from-purple-400 to-purple-500"
+          style={{ 
+            color: 'white',
+            minWidth: '150px'
+          }}
+        >
           Add Supervisor
         </Button>
       </div>
