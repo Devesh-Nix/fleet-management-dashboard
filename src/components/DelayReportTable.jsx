@@ -157,7 +157,12 @@ const DelayReportTable = ({
           <Typography color="red" className="mb-2">
             Error: {error}
           </Typography>
-          <Button onClick={loadDelayReports} size="sm">
+          <Button 
+            onClick={loadDelayReports} 
+            size="md"
+            className="px-6 py-3 bg-gradient-to-r from-purple-400 to-purple-500 text-white font-medium rounded-lg shadow-md hover:shadow-lg transition-all duration-200"
+            style={{ backgroundColor: 'rgb(125, 0, 255)', minWidth: '100px' }}
+          >
             Retry
           </Button>
         </CardBody>
@@ -221,8 +226,9 @@ const DelayReportTable = ({
                 <Button
                   onClick={exportToCSV}
                   variant="outlined"
-                  size="sm"
-                  className="flex items-center gap-1 sm:gap-2 w-full sm:w-auto text-xs sm:text-sm min-w-0 whitespace-nowrap"
+                  size="md"
+                  className="flex items-center gap-1 sm:gap-2 w-full sm:w-auto text-xs sm:text-sm min-w-0 whitespace-nowrap px-6 py-3 border-2 bg-gradient-to-r from-purple-200 to-purple-300 text-purple-700 border-purple-300 font-medium rounded-lg hover:shadow-md transition-all duration-200"
+                  style={{ minWidth: '120px' }}
                 >
                   <ArrowDownTrayIcon className="w-3 h-3 sm:w-4 sm:h-4 flex-shrink-0" />
                   <span className="hidden sm:inline truncate">Export CSV</span>
@@ -234,8 +240,10 @@ const DelayReportTable = ({
             <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3">
               <div className="flex flex-col sm:flex-row gap-2">
                 <Button
-                  size="sm"
+                  size="md"
                   variant="outlined"
+                  className="text-xs sm:text-sm whitespace-nowrap px-6 py-3 border-2 bg-gradient-to-r from-purple-200 to-purple-300 text-purple-700 border-purple-300 font-medium rounded-lg hover:shadow-md transition-all duration-200"
+                  style={{ minWidth: '120px' }}
                   onClick={() => {
                     setVehicleFilter("");
                     setReasonFilter("");
@@ -243,7 +251,6 @@ const DelayReportTable = ({
                     setDateFromFilter("");
                     setDateToFilter("");
                   }}
-                  className="text-xs sm:text-sm whitespace-nowrap"
                 >
                   Clear Filters
                 </Button>
@@ -279,10 +286,10 @@ const DelayReportTable = ({
               <div className="flex items-center justify-center gap-1 sm:gap-2 order-1 sm:order-2">
                 <IconButton
                   variant="outlined"
-                  size="sm"
+                  size="md"
+                  className="w-8 h-8 sm:w-10 sm:h-10 border-2 bg-gradient-to-r from-purple-200 to-purple-300 text-purple-700 border-purple-300 hover:shadow-md transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
                   onClick={() => setPage(p => Math.max(1, p - 1))}
                   disabled={page === 1}
-                  className="w-8 h-8 sm:w-10 sm:h-10"
                 >
                   <ChevronLeftIcon className="w-3 h-3 sm:w-4 sm:h-4" />
                 </IconButton>
@@ -292,10 +299,10 @@ const DelayReportTable = ({
                 </Typography>
                 <IconButton
                   variant="outlined"
-                  size="sm"
+                  size="md"
+                  className="w-8 h-8 sm:w-10 sm:h-10 border-2 bg-gradient-to-r from-purple-200 to-purple-300 text-purple-700 border-purple-300 hover:shadow-md transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
                   onClick={() => setPage(p => Math.min(totalPages, p + 1))}
                   disabled={page === totalPages}
-                  className="w-8 h-8 sm:w-10 sm:h-10"
                 >
                   <ChevronRightIcon className="w-3 h-3 sm:w-4 sm:h-4" />
                 </IconButton>

@@ -74,7 +74,7 @@ export default function FleetMaintenance() {
                         <TabsHeader
                             indicatorProps={{
                                 className:
-                                    "bg-gradient-to-r from-[#b39ddb] to-[#7e57c2]",
+                                    "bg-gradient-to-r from-purple-400 to-purple-500",
                             }}
                         >
                             <Tab value="tyre-maintenance">Tyre Maintenance</Tab>

@@ -313,7 +313,15 @@ export default function DriverAttendanceTab() {
             Error: {error}
           </Typography>
           <div className="flex justify-center mt-4">
-            <Button onClick={fetchAttendanceData} color="blue">
+            <Button 
+              onClick={fetchAttendanceData} 
+              size="md"
+              className="px-6 py-3 bg-gradient-to-r from-purple-400 to-purple-500"
+              style={{ 
+                color: 'white',
+                minWidth: '120px'
+              }}
+            >
               Retry
             </Button>
           </div>
@@ -335,10 +343,14 @@ export default function DriverAttendanceTab() {
               Showing: {activeFilter.charAt(0).toUpperCase() + activeFilter.slice(1).replace('-', ' ')} drivers ({filteredData.length})
             </Typography>
             <Button
-              size="sm"
+              size="md"
               variant="text"
-              color="blue"
               onClick={() => handleTileClick("all")}
+              className="px-6 py-3 bg-gradient-to-r from-purple-200 to-purple-300"
+              style={{ 
+                color: 'rgb(125, 0, 255)',
+                minWidth: '120px'
+              }}
             >
               Clear Filter
             </Button>

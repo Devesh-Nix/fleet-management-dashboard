@@ -144,10 +144,21 @@ export default function Alerts() {
             />
           </div>
           <div className="flex justify-end gap-2">
-            <Button color="red" variant="outlined" onClick={onClose}>
+            <Button 
+              size="md" 
+              variant="outlined" 
+              className="px-6 py-3 border-2 bg-gradient-to-r from-purple-200 to-purple-300 text-purple-700 border-purple-300 font-medium rounded-lg hover:shadow-md transition-all duration-200" 
+              style={{ minWidth: '100px' }}
+              onClick={onClose}
+            >
               Cancel
             </Button>
-            <Button color="green" onClick={handleSave}>
+            <Button 
+              size="md" 
+              className="px-6 py-3 bg-gradient-to-r from-purple-400 to-purple-500 text-white font-medium rounded-lg shadow-md hover:shadow-lg transition-all duration-200" 
+              style={{ backgroundColor: 'rgb(125, 0, 255)', minWidth: '100px' }}
+              onClick={handleSave}
+            >
               Save
             </Button>
           </div>
@@ -166,7 +177,12 @@ export default function Alerts() {
           <CardBody>
             <div className="flex items-center justify-between mb-4">
               <Typography variant="h6">Alerts Table</Typography>
-              <Button color="blue" onClick={() => setShowConfigureModal(true)}>
+              <Button 
+                size="md" 
+                className="px-6 py-3 bg-gradient-to-r from-purple-400 to-purple-500 text-white font-medium rounded-lg shadow-md hover:shadow-lg transition-all duration-200" 
+                style={{ backgroundColor: 'rgb(125, 0, 255)', minWidth: '140px' }}
+                onClick={() => setShowConfigureModal(true)}
+              >
                 Configure Alerts
               </Button>
             </div>

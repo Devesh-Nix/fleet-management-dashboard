@@ -451,17 +451,25 @@ const FuelInfoModal = ({ open, onClose, vehicleConfig, onConfigChange }) => {
             
             <DialogFooter className="flex justify-end gap-3 pt-4 border-t border-gray-200">
                 <Button 
+                    size="md"
                     variant="text" 
-                    color="gray" 
                     onClick={onClose}
-                    className="px-6 py-2 font-medium"
+                    className="px-6 py-3 bg-gradient-to-r from-purple-200 to-purple-300"
+                    style={{ 
+                      color: 'rgb(125, 0, 255)',
+                      minWidth: '120px'
+                    }}
                 >
                     Cancel
                 </Button>
                 <Button 
-                    color="blue" 
+                    size="md"
                     onClick={handleApply}
-                    className="px-6 py-2 font-medium bg-blue-600 hover:bg-blue-700 shadow-lg"
+                    className="px-6 py-3 bg-gradient-to-r from-purple-400 to-purple-500"
+                    style={{ 
+                      color: 'white',
+                      minWidth: '180px'
+                    }}
                 >
                     Apply Configuration
                 </Button>
@@ -937,10 +945,12 @@ export default function RouteOptimization() {
                                     <Button
                                         size="md"
                                         variant="gradient"
-                                        color="blue"
-                                        className="flex items-center justify-center gap-2 px-4 py-3 shadow-lg hover:shadow-xl transition-all duration-300"
+                                        className="flex items-center justify-center gap-2 px-6 py-3 bg-gradient-to-r from-purple-400 to-purple-500"
                                         onClick={() => setFuelInfoModalOpen(true)}
                                         fullWidth
+                                        style={{ 
+                                          color: 'white'
+                                        }}
                                     >
                                         <InformationCircleIcon className="h-5 w-5" />
                                         <span className="font-medium">Configure Vehicle & Fuel</span>

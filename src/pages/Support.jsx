@@ -61,10 +61,25 @@ export default function Support() {
 
               {/* Buttons - also span both columns, right-aligned */}
               <div className="md:col-span-2 flex justify-end gap-4 mt-2">
-                <Button color="red" variant="outlined" className="normal-case">
+                <Button 
+                  variant="outlined" 
+                  size="md"
+                  className="normal-case px-6 py-3 bg-gradient-to-r from-purple-200 to-purple-300"
+                  style={{ 
+                    borderColor: 'rgb(125, 0, 255)', 
+                    color: 'rgb(125, 0, 255)',
+                    minWidth: '120px'
+                  }}
+                >
                   Reset
                 </Button>
-                <Button color="green" className="normal-case">
+                <Button 
+                  size="md"
+                  className="normal-case px-6 py-3 bg-gradient-to-r from-purple-400 to-purple-500 text-white"
+                  style={{ 
+                    minWidth: '120px'
+                  }}
+                >
                   Submit
                 </Button>
               </div>

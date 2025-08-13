@@ -53,7 +53,15 @@ export default function VendorTab() {
         <Typography variant="h6" color="blue-gray">
           Vendor Management
         </Typography>
-        <Button onClick={() => setShowModal(true)} color="blue" size="sm">
+        <Button 
+          onClick={() => setShowModal(true)} 
+          size="md"
+          className="px-6 py-3 bg-gradient-to-r from-purple-400 to-purple-500"
+          style={{ 
+            color: 'white',
+            minWidth: '140px'
+          }}
+        >
           Add Vendor
         </Button>
       </div>

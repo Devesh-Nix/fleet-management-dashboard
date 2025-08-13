@@ -844,20 +844,35 @@ Data will remain confidential.
         </Typography>
         <div className="flex gap-2">
           <Button
+            size="md"
             onClick={() => setShowBulkModal(true)}
-            className="bg-green-500 hover:bg-green-700"
+            className="px-6 py-3 bg-gradient-to-r from-purple-400 to-purple-500"
+            style={{ 
+              color: 'white',
+              minWidth: '120px'
+            }}
           >
             Bulk Upload
           </Button>
           <Button
+            size="md"
             onClick={() => setShowBulkAssignModal(true)}
-            className="bg-purple-500 hover:bg-purple-700"
+            className="px-6 py-3 bg-gradient-to-r from-purple-400 to-purple-500"
+            style={{ 
+              color: 'white',
+              minWidth: '120px'
+            }}
           >
             Bulk Assign
           </Button>
           <Button
+            size="md"
             onClick={() => setShowModal(true)}
-            className="bg-blue-500 hover:bg-blue-700"
+            className="px-6 py-3 bg-gradient-to-r from-purple-400 to-purple-500"
+            style={{ 
+              color: 'white',
+              minWidth: '120px'
+            }}
           >
             Add Driver
           </Button>
@@ -904,7 +919,16 @@ Data will remain confidential.
             <Typography variant="h6" className="font-semibold">
               Driver Details
             </Typography>
-            <Button size="sm" variant="text" onClick={closeFlyout}>
+            <Button 
+              size="md" 
+              variant="text" 
+              onClick={closeFlyout}
+              className="px-6 py-3 bg-gradient-to-r from-purple-200 to-purple-300"
+              style={{ 
+                color: 'rgb(125, 0, 255)',
+                minWidth: '120px'
+              }}
+            >
               Close
             </Button>
           </div>
@@ -930,16 +954,26 @@ Data will remain confidential.
             <p><strong>Entity ID:</strong> {selectedDriver.simTrackEntityId || "N/A"}</p>
 
             <Button
+              size="md"
               onClick={() => enableTracking(selectedDriver._id)}
-              className="mt-4 bg-green-600 hover:bg-green-800"
+              className="mt-4 px-6 py-3 bg-gradient-to-r from-purple-400 to-purple-500"
               disabled={selectedDriver.trackingStatus === "Enabled"}
+              style={{ 
+                color: 'white',
+                minWidth: '140px'
+              }}
             >
               Enable Tracking
             </Button>
 
             <Button
+              size="md"
               onClick={() => sendSMSToDriver(selectedDriver.mobile, selectedDriver.driverName)}
-              className="mt-2 bg-blue-600 hover:bg-blue-800"
+              className="mt-2 px-6 py-3 bg-gradient-to-r from-purple-400 to-purple-500"
+              style={{ 
+                color: 'white',
+                minWidth: '160px'
+              }}
             >
               Send Consent SMS
             </Button>
