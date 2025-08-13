@@ -69,9 +69,6 @@ export default function FleetOperationsMain() {
 
   return (
     <div className="p-4">
-      <Typography variant="h4" className="mb-4">
-        Fleet Operations
-      </Typography>
       <Card className="rounded-xl shadow-sm">
         <CardBody>
           <Tabs

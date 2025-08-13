@@ -79,9 +79,6 @@ export default function Administration() {
 
   return (
     <div className="">
-      <Typography variant="h4" className="mb-4">
-        Management
-      </Typography>
       <Card className="rounded-xl shadow-sm">
         <CardBody>
           <Tabs value={activeTab}>
