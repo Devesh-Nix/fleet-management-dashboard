@@ -366,7 +366,7 @@ export const createStoppageIndicator = (stoppage, map, isActive = false) => {
 
   const infoWindow = new window.google.maps.InfoWindow({
     content: `
-      <div style="padding: 8px; font-family: Arial, sans-serif; min-width: 200px;">
+      <div style="padding: 8px; font-family: Poppins, sans-serif; min-width: 200px;">
         <div style="font-weight: bold; color: #1976d2; margin-bottom: 4px;">
           🛑 Stoppage Point
         </div>

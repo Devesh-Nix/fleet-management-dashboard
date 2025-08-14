@@ -1082,7 +1082,7 @@ export default function Trips() {
                               onChange={e => handleIntegerChange(idx, field, e.target.value)}
                               placeholder={fieldConfig.placeholder}
                               className={`w-full py-2 px-3 text-sm font-medium rounded-lg bg-gray-50 text-gray-800 border border-gray-200 transition-all duration-200 hover:shadow-md focus:border-gray-400 focus:bg-white ${isInvoiceValueField ? 'bg-blue-50 text-blue-800 font-bold cursor-not-allowed' : ''}`} // Styling for Invoice Value
-                              style={{ minWidth: 120, maxWidth: 140, textAlign: 'right', fontFamily: 'monospace', outline: 'none', boxShadow: 'none' }}
+                              style={{ minWidth: 120, maxWidth: 140, textAlign: 'right', outline: 'none', boxShadow: 'none' }}
                               onFocus={e => { e.target.select(); }}
                               onBlur={e => {
                                 const value = e.target.value;
