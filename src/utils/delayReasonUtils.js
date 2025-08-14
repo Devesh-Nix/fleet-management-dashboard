@@ -167,7 +167,7 @@ export const generateDelayReasonContent = (vehicleLocation, delayHistory = []) =
   `;
 
   return `
-    <div style="min-width: 350px; max-width: 420px; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;">
+    <div style="min-width: 350px; max-width: 420px; font-family: Poppins, sans-serif;">
       <!-- Header Section -->
       <div style="background: linear-gradient(135deg, #1e40af 0%, #3b82f6 100%); color: white; padding: 16px; border-radius: 12px 12px 0 0; margin: -10px -10px 0 -10px;">
         <div style="display: flex; align-items: center; gap: 12px;">

@@ -162,7 +162,7 @@ export const generateDriverInfoContentAsync = async (driver, vehicles = []) => {
     : 'Not available';
   
   return `
-    <div style="min-width: 280px; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;">
+    <div style="min-width: 280px; font-family: Poppins, sans-serif;">
       <!-- Driver Header -->
       <div style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 12px; border-radius: 8px 8px 0 0; margin: -10px -10px 0 -10px;">
         <div style="display: flex; align-items: center; gap: 8px;">
@@ -219,7 +219,7 @@ export const generateDriverInfoContentAsync = async (driver, vehicles = []) => {
           <span style="color: #a855f7;">🌍</span>
           <div>
             <strong style="font-size: 12px; color: #374151;">Coordinates:</strong>
-            <p style="margin: 0; font-size: 13px; color: #111827; font-family: monospace;">${coordinates}</p>
+            <p style="margin: 0; font-size: 13px; color: #111827;">${coordinates}</p>
           </div>
         </div>
         
@@ -261,7 +261,7 @@ export const generateDriverInfoContent = (driver, vehicles = []) => {
     : 'Not available';
   
   return `
-    <div style="min-width: 280px; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;">
+    <div style="min-width: 280px; font-family: Poppins, sans-serif;">
       <!-- Driver Header -->
       <div style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 12px; border-radius: 8px 8px 0 0; margin: -10px -10px 0 -10px;">
         <div style="display: flex; align-items: center; gap: 8px;">
@@ -318,7 +318,7 @@ export const generateDriverInfoContent = (driver, vehicles = []) => {
           <span style="color: #a855f7;">🌍</span>
           <div>
             <strong style="font-size: 12px; color: #374151;">Coordinates:</strong>
-            <p style="margin: 0; font-size: 13px; color: #111827; font-family: monospace;">${coordinates}</p>
+            <p style="margin: 0; font-size: 13px; color: #111827;">${coordinates}</p>
           </div>
         </div>
         
