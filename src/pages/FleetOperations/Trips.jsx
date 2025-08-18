@@ -17,7 +17,8 @@ export default function Trips() {
   const [error, setError] = useState("");
   const [lastUpdated, setLastUpdated] = useState(null);
   const [autoRefresh, setAutoRefresh] = useState(true);
-  const [refreshInterval, setRefreshInterval] = useState(30000); // 30 seconds
+  const [refreshInterval, setRefreshInterval] = useState(60000); // 60 seconds (increased from 30)
+  const [isPageVisible, setIsPageVisible] = useState(true);
   
   // Modal and UI states
   const [openModal, setOpenModal] = useState(false);
@@ -383,9 +384,19 @@ export default function Trips() {
     }
   }, [token, fetchTrips]);
 
+  // Page visibility detection to pause auto-refresh when page is not visible
+  useEffect(() => {
+    const handleVisibilityChange = () => {
+      setIsPageVisible(!document.hidden);
+    };
+
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+    return () => document.removeEventListener('visibilitychange', handleVisibilityChange);
+  }, []);
+
   // Enhanced auto-refresh with intelligent intervals
   useEffect(() => {
-    if (!autoRefresh) return;
+    if (!autoRefresh || !isPageVisible) return;
 
     // Initial fetch
     fetchTrips();
@@ -395,25 +406,25 @@ export default function Trips() {
       fetchTrips(false); // Silent refresh
     }, refreshInterval);
 
-    // Set up status sync interval (every 2 minutes)
+    // Set up status sync interval (every 5 minutes - reduced from 2)
     const statusSyncInterval = setInterval(() => {
       triggerStatusUpdate(true); // With notification
-    }, 120000);
+    }, 300000);
 
-    // Set up smart refresh for active trips (every 15 seconds for ongoing trips)
+    // Set up smart refresh for active trips (every 30 seconds for ongoing trips - reduced from 15)
     const smartInterval = setInterval(async () => {
       if (selectedTab === "ongoing") {
         // More frequent updates for ongoing trips
         await fetchTrips(false);
       }
-    }, 15000);
+    }, 30000);
 
     return () => {
       clearInterval(mainInterval);
       clearInterval(statusSyncInterval);
       clearInterval(smartInterval);
     };
-  }, [autoRefresh, refreshInterval, selectedTab, fetchTrips, triggerStatusUpdate]);
+  }, [autoRefresh, refreshInterval, selectedTab, fetchTrips, triggerStatusUpdate, isPageVisible]);
 
   // Real-time status monitoring for critical trip statuses
   const monitorCriticalTrips = useCallback(async () => {
