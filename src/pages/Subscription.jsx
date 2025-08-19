@@ -82,9 +82,13 @@ export default function Subscription() {
     transactionImage: null
   });
 
-  // New state for payment history and subscription data
+  // New state for subscription data
   const [paymentHistory, setPaymentHistory] = useState([]);
   const [vehicleSubscriptions, setVehicleSubscriptions] = useState([]);
+  const [subscriptionPlanInfo, setSubscriptionPlanInfo] = useState({
+    plan: 'Monthly',
+    daysPerPayment: 30
+  });
   const [loadingPayments, setLoadingPayments] = useState(false);
 
   // Pagination and search states
@@ -126,7 +130,8 @@ export default function Subscription() {
           subscription_start_date: null,
           subscription_end_date: null,
           days_remaining: 0,
-          is_active: false
+          is_active: false,
+          approved_payments_count: 0
         };
       }
     });
@@ -289,6 +294,14 @@ export default function Subscription() {
         const subscriptionsResponse = await subscriptionPaymentAPI.getVehicleSubscriptions(accountID);
         console.log('subscriptionsResponse:', subscriptionsResponse);
         setVehicleSubscriptions(subscriptionsResponse.data?.vehicleSubscriptions || []);
+        
+        // Update subscription plan info
+        if (subscriptionsResponse.data) {
+          setSubscriptionPlanInfo({
+            plan: subscriptionsResponse.data.subscriptionPlan || 'Monthly',
+            daysPerPayment: subscriptionsResponse.data.daysPerPayment || 30
+          });
+        }
       } catch (subscriptionError) {
         console.warn("Vehicle subscriptions API not available yet:", subscriptionError.message);
         setVehicleSubscriptions([]); // Set empty array if API not available
@@ -913,24 +926,26 @@ export default function Subscription() {
           const vehicleNumber = item.vehicleNumber || item.vehicle_number;
           const vehicleId = item._id || item.vehicle_id;
           
-          // Calculate days left for subscriptions
-          let daysLeft = "N/A";
-          let statusColor = "text-blue-gray-500";
-          
-          if (item.hasSubscription && item.subscription_end_date) {
-            if (item.days_remaining !== undefined) {
-              daysLeft = item.days_remaining > 0 ? item.days_remaining : "Expired";
-              if (item.days_remaining <= DAYS_LEFT_THRESHOLDS.CRITICAL) {
-                statusColor = "text-red-600";
-              } else if (item.days_remaining <= DAYS_LEFT_THRESHOLDS.WARNING) {
-                statusColor = "text-yellow-600";
-              } else {
-                statusColor = "text-green-600";
+              // Calculate days left for subscriptions
+              let daysLeft = "N/A";
+              let statusColor = "text-blue-gray-500";
+              
+              if (item.hasSubscription && item.subscription_end_date) {
+                if (item.days_remaining !== undefined) {
+                  daysLeft = item.days_remaining > 0 ? item.days_remaining : "Expired";
+                  if (item.days_remaining <= DAYS_LEFT_THRESHOLDS.CRITICAL) {
+                    statusColor = "text-red-600";
+                  } else if (item.days_remaining <= DAYS_LEFT_THRESHOLDS.WARNING) {
+                    statusColor = "text-yellow-600";
+                  } else {
+                    statusColor = "text-green-600";
+                  }
+                }
               }
-            }
-          }
 
-          return (
+              // Calculate total extended days from approved payments using dynamic days per payment
+              const daysPerPayment = item.days_per_payment || subscriptionPlanInfo.daysPerPayment || 30;
+              const extendedDays = (item.approved_payments_count || 0) * daysPerPayment;          return (
             <tr 
               key={vehicleId} 
               className={`${index % 2 === 1 ? "bg-blue-gray-50/50" : ""} hover:bg-blue-gray-50 transition-colors`}
@@ -979,15 +994,29 @@ export default function Subscription() {
               </td>
               
               <td className="p-2 border-b border-blue-gray-100">
-                <Typography variant="small" className="text-blue-gray-500">
-                  {item.subscription_end_date ? new Date(item.subscription_end_date).toLocaleDateString() : "N/A"}
-                </Typography>
+                <div className="space-y-1">
+                  <Typography variant="small" className="text-blue-gray-500">
+                    {item.subscription_end_date ? new Date(item.subscription_end_date).toLocaleDateString() : "N/A"}
+                  </Typography>
+                  {item.hasSubscription && item.approved_payments_count > 0 && (
+                    <Typography variant="small" className="text-green-600 text-xs">
+                      +{extendedDays} days from {item.approved_payments_count || 0} payments
+                    </Typography>
+                  )}
+                </div>
               </td>
               
               <td className="p-2 text-center border-b border-blue-gray-100">
-                <Typography variant="small" className={`font-medium ${statusColor}`}>
-                  {daysLeft}
-                </Typography>
+                <div className="space-y-1">
+                  <Typography variant="small" className={`font-medium ${statusColor}`}>
+                    {daysLeft}
+                  </Typography>
+                  {item.hasSubscription && item.approved_payments_count > 0 && (
+                    <Typography variant="small" className="text-blue-gray-400 text-xs">
+                      (Base + {extendedDays})
+                    </Typography>
+                  )}
+                </div>
               </td>
               
               <td className="p-2 text-center border-b border-blue-gray-100">
@@ -1070,6 +1099,62 @@ export default function Subscription() {
                     <Typography variant="h6" className="mb-4 text-blue-gray-900">
                       Vehicle Subscriptions
                     </Typography>
+                    
+                    {/* Subscription Counter Information Panel */}
+                    {vehicleSubscriptions.length > 0 && (
+                      <div className="mb-6 bg-gradient-to-r from-green-50 to-emerald-50 border border-green-200 rounded-lg p-4">
+                        <div className="flex items-center space-x-3 mb-3">
+                          <div className="flex-shrink-0">
+                            <svg className="h-5 w-5 text-green-600" fill="currentColor" viewBox="0 0 20 20">
+                              <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" />
+                            </svg>
+                          </div>
+                          <div>
+                            <Typography variant="small" className="text-green-800 font-bold">
+                              Subscription Status
+                            </Typography>
+                          </div>
+                        </div>
+                        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                          <div className="bg-white rounded-lg p-3 border border-green-200">
+                            <Typography variant="small" className="text-green-700 font-medium">
+                              Approved Payments
+                            </Typography>
+                            <Typography variant="h6" className="text-green-800 font-bold">
+                              {vehicleSubscriptions[0]?.approved_payments_count || 0}
+                            </Typography>
+                            <Typography variant="small" className="text-green-600">
+                              Total payments approved
+                            </Typography>
+                          </div>
+                          <div className="bg-white rounded-lg p-3 border border-green-200">
+                            <Typography variant="small" className="text-green-700 font-medium">
+                              Extended Days
+                            </Typography>
+                            <Typography variant="h6" className="text-green-800 font-bold">
+                              {(vehicleSubscriptions[0]?.approved_payments_count || 0) * (subscriptionPlanInfo.daysPerPayment || 30)}
+                            </Typography>
+                            <Typography variant="small" className="text-green-600">
+                              Days ({subscriptionPlanInfo.daysPerPayment || 30} days per {subscriptionPlanInfo.plan || 'Monthly'} payment)
+                            </Typography>
+                          </div>
+                          <div className="bg-white rounded-lg p-3 border border-green-200">
+                            <Typography variant="small" className="text-green-700 font-medium">
+                              Active Vehicles
+                            </Typography>
+                            <Typography variant="h6" className="text-green-800 font-bold">
+                              {vehicleSubscriptions.filter(v => v.is_active).length}/{vehicleSubscriptions.length}
+                            </Typography>
+                            <Typography variant="small" className="text-green-600">
+                              Currently subscribed
+                            </Typography>
+                          </div>
+                        </div>
+                        <Typography variant="small" className="text-green-700 mt-3 italic">
+                          💡 Each approved payment extends all vehicle subscriptions by {subscriptionPlanInfo.daysPerPayment || 30} days from their start date ({subscriptionPlanInfo.plan || 'Monthly'} plan)
+                        </Typography>
+                      </div>
+                    )}
                     
                     {/* Search and Filters */}
                     {renderSearchAndFilters()}
@@ -1688,15 +1773,16 @@ export default function Subscription() {
               Your subscription order has been placed successfully
             </Typography>
             {completedTransactionId && (
-              <Typography variant="small" className="text-green-100 mb-2">
-                Transaction ID: {completedTransactionId}
-              </Typography>
+            <Typography variant="small" className="text-green-100 mb-2">
+              Transaction ID: {completedTransactionId}
+            </Typography>
             )}
+            <Typography variant="small" className="text-green-100 mb-2">
+              🎉 All vehicle subscriptions extended by {subscriptionPlanInfo.daysPerPayment || 30} days ({subscriptionPlanInfo.plan || 'Monthly'} plan)!
+            </Typography>
             <Typography variant="small" className="text-green-100 mb-4">
               📄 Receipt is downloading automatically...
-            </Typography>
-            
-            {/* Auto-close countdown indicator */}
+            </Typography>            {/* Auto-close countdown indicator */}
             <div className="flex items-center justify-center space-x-2 text-green-100">
               <div className="w-4 h-4 border-2 border-green-300 border-t-transparent rounded-full animate-spin"></div>
               <Typography variant="small" className="text-green-100">
