@@ -47,7 +47,7 @@ export const generateReceipt = (orderDetails, accountData, paymentData) => {
     let yPos = 20;
     
     // Header Section
-    addText("INVOICE", 20, yPos, 24, darkGray, 'bold');
+    addText("TAX INVOICE", 20, yPos, 24, darkGray, 'bold');
     
     // Company info (top right) - compact
     const companyInfo = [
@@ -162,7 +162,7 @@ export const generateReceipt = (orderDetails, accountData, paymentData) => {
       day: 'numeric'
     })}`;
     
-    addText("Vehicle Tracking Subscription - Monthly Plan", 40, yPos, 9, textColor);
+    addText("Subscription", 40, yPos, 9, textColor);
     addText(dateRange, 40, yPos + 4, 8, lightGray);
     addText(`(${vehicleCount} vehicles)`, 40, yPos + 8, 7, lightGray);
     
