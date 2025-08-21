@@ -2,7 +2,7 @@
 import React, { useState } from "react";
 import { Button, Typography } from "@material-tailwind/react";
 import { Link } from "react-router-dom";
-import logo from "../../assets/logo.svg"; // adjust path as needed
+import logo from "../../assets/logo.png"; // adjust path as needed
 import menuConfig from "./MenuConfig";     // your separate config file
 import {
   MdOutlineKeyboardArrowDown,
