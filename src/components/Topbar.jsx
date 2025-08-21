@@ -3,7 +3,7 @@ import { Link, useNavigate, useLocation } from "react-router-dom";
 import { BellIcon, UserIcon } from "@heroicons/react/24/outline";
 import { MdKeyboardArrowDown, MdDownload } from "react-icons/md";
 import { downloadDriverApp } from "../utils/downloadUtils";
-import logo from "../assets/logo.svg"; // Adjust the path if needed
+import logo from "../assets/logo.png"; // Adjust the path if needed
 import menuConfig from "./Sidebar/MenuConfig";
 import ResetPasswordModal from "./ResetPasswordModal";
 
@@ -109,7 +109,7 @@ const Topbar = () => {
       {/* Row 1: Logo and Right-side Controls */}
       <div className="flex items-center justify-between px-16 py-4">
         {/* Logo */}
-        <img src={logo} alt="Taabi Logo" className="h-8" />
+        <img src={logo} alt="Taabi Logo" className="h-16 object-contain"  />
 
         {/* Right-side Controls */}
         <div className="flex items-center space-x-6">
