@@ -75,7 +75,7 @@ export default function FleetOperationsMain() {
                   variant={activeTab === "geofences" ? "primary" : "ghost"}
                   size="md"
                   onClick={() => setActiveTab("geofences")}
-                  className={`flex-shrink-0 min-w-[120px] ${
+                  className={`flex-shrink-0 min-w-[120px] focus:ring-0 focus:ring-offset-0 ${
                     activeTab === "geofences" 
                       ? "shadow-lg" 
                       : "hover:bg-gray-100"
@@ -87,7 +87,7 @@ export default function FleetOperationsMain() {
                   variant={activeTab === "trips" ? "primary" : "ghost"}
                   size="md"
                   onClick={() => setActiveTab("trips")}
-                  className={`flex-shrink-0 min-w-[120px] ${
+                  className={`flex-shrink-0 min-w-[120px] focus:ring-0 focus:ring-offset-0 ${
                     activeTab === "trips" 
                       ? "shadow-lg" 
                       : "hover:bg-gray-100"
@@ -99,7 +99,7 @@ export default function FleetOperationsMain() {
                   variant={activeTab === "route-optimization" ? "primary" : "ghost"}
                   size="md"
                   onClick={() => setActiveTab("route-optimization")}
-                  className={`flex-shrink-0 min-w-[140px] ${
+                  className={`flex-shrink-0 min-w-[140px] focus:ring-0 focus:ring-offset-0 ${
                     activeTab === "route-optimization" 
                       ? "shadow-lg" 
                       : "hover:bg-gray-100"
@@ -111,7 +111,7 @@ export default function FleetOperationsMain() {
                   variant={activeTab === "fuel" ? "primary" : "ghost"}
                   size="md"
                   onClick={() => setActiveTab("fuel")}
-                  className={`flex-shrink-0 min-w-[120px] ${
+                  className={`flex-shrink-0 min-w-[120px] focus:ring-0 focus:ring-offset-0 ${
                     activeTab === "fuel" 
                       ? "shadow-lg" 
                       : "hover:bg-gray-100"
@@ -123,7 +123,7 @@ export default function FleetOperationsMain() {
                   variant={activeTab === "tyre-maintenance" ? "primary" : "ghost"}
                   size="md"
                   onClick={() => setActiveTab("tyre-maintenance")}
-                  className={`flex-shrink-0 min-w-[140px] ${
+                  className={`flex-shrink-0 min-w-[140px] focus:ring-0 focus:ring-offset-0 ${
                     activeTab === "tyre-maintenance" 
                       ? "shadow-lg" 
                       : "hover:bg-gray-100"
@@ -135,7 +135,7 @@ export default function FleetOperationsMain() {
                   variant={activeTab === "workshop" ? "primary" : "ghost"}
                   size="md"
                   onClick={() => setActiveTab("workshop")}
-                  className={`flex-shrink-0 min-w-[120px] ${
+                  className={`flex-shrink-0 min-w-[120px] focus:ring-0 focus:ring-offset-0 ${
                     activeTab === "workshop" 
                       ? "shadow-lg" 
                       : "hover:bg-gray-100"
@@ -147,7 +147,7 @@ export default function FleetOperationsMain() {
                   variant={activeTab === "vehicle-service" ? "primary" : "ghost"}
                   size="md"
                   onClick={() => setActiveTab("vehicle-service")}
-                  className={`flex-shrink-0 min-w-[140px] ${
+                  className={`flex-shrink-0 min-w-[140px] focus:ring-0 focus:ring-offset-0 ${
                     activeTab === "vehicle-service" 
                       ? "shadow-lg" 
                       : "hover:bg-gray-100"
@@ -159,7 +159,7 @@ export default function FleetOperationsMain() {
                   variant={activeTab === "toll" ? "primary" : "ghost"}
                   size="md"
                   onClick={() => setActiveTab("toll")}
-                  className={`flex-shrink-0 min-w-[120px] ${
+                  className={`flex-shrink-0 min-w-[120px] focus:ring-0 focus:ring-offset-0 ${
                     activeTab === "toll" 
                       ? "shadow-lg" 
                       : "hover:bg-gray-100"
