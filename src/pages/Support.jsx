@@ -1,122 +1,338 @@
 // src/pages/Support.jsx
-import React from "react";
+import React, { useState } from "react";
 import {
   Card,
   CardBody,
   Typography,
   Input,
-  Button,
   Select,
   Option,
   Textarea,
+  Chip,
 } from "@material-tailwind/react";
+import Button from "../components/common/Button";
 
 export default function Support() {
+  const [formData, setFormData] = useState({
+    vehicleNumber: '',
+    contactName: '',
+    email: '',
+    contactNumber: '',
+    complaintType: '',
+    subject: '',
+    description: ''
+  });
+
+  const handleInputChange = (field, value) => {
+    setFormData(prev => ({
+      ...prev,
+      [field]: value
+    }));
+  };
+
+  const handleReset = () => {
+    setFormData({
+      vehicleNumber: '',
+      contactName: '',
+      email: '',
+      contactNumber: '',
+      complaintType: '',
+      subject: '',
+      description: ''
+    });
+  };
+
+  const handleSubmit = (e) => {
+    e.preventDefault();
+    console.log('Support form submitted:', formData);
+    // Add your submit logic here
+  };
+
   return (
-    <div>
-      {/* Form Card */}
-      <Card className="mb-6 shadow-sm rounded-xl">
-        <CardBody>
-          <Typography variant="h6" className="mb-2">
-            Need help? Please fill out the form below.
-          </Typography>
-          <form>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              {/* Left Column */}
-              <div>
-                <Input label="Vehicle Number" className="w-full" />
+    <div className="space-y-6">
+      {/* Support Form Card */}
+      <Card className="shadow-sm rounded-xl">
+        <CardBody className="p-6">
+          <div className="mb-6">
+            <Typography variant="h5" className="text-gray-900 font-semibold mb-2">
+              Get Support
+            </Typography>
+            <Typography variant="body2" className="text-gray-600">
+              Need help? Please fill out the form below and our support team will get back to you.
+            </Typography>
+          </div>
+          
+          <form onSubmit={handleSubmit}>
+            {/* Responsive Form Grid */}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
+              {/* Vehicle Number */}
+              <div className="col-span-1">
+                <Input 
+                  label="Vehicle Number" 
+                  value={formData.vehicleNumber}
+                  onChange={(e) => handleInputChange('vehicleNumber', e.target.value)}
+                  className="w-full"
+                  containerProps={{ className: "min-w-0" }}
+                />
               </div>
-              {/* Right Column */}
-              <div>
-                <Input label="Contact Name" className="w-full" />
+              
+              {/* Contact Name */}
+              <div className="col-span-1">
+                <Input 
+                  label="Contact Name" 
+                  value={formData.contactName}
+                  onChange={(e) => handleInputChange('contactName', e.target.value)}
+                  className="w-full"
+                  containerProps={{ className: "min-w-0" }}
+                />
               </div>
 
-              <div>
-                <Input label="Email" type="email" className="w-full" />
+              {/* Email */}
+              <div className="col-span-1">
+                <Input 
+                  label="Email" 
+                  type="email" 
+                  value={formData.email}
+                  onChange={(e) => handleInputChange('email', e.target.value)}
+                  className="w-full"
+                  containerProps={{ className: "min-w-0" }}
+                />
               </div>
-              <div>
-                <Input label="Contact Number" type="tel" className="w-full" />
+              
+              {/* Contact Number */}
+              <div className="col-span-1">
+                <Input 
+                  label="Contact Number" 
+                  type="tel" 
+                  value={formData.contactNumber}
+                  onChange={(e) => handleInputChange('contactNumber', e.target.value)}
+                  className="w-full"
+                  containerProps={{ className: "min-w-0" }}
+                />
               </div>
 
-              <div>
-                <Select label="Complaint Type" className="w-full">
-                  <Option>App Issue</Option>
-                  <Option>Device Issue</Option>
-                  <Option>Payment</Option>
-                  <Option>Other</Option>
+              {/* Complaint Type */}
+              <div className="col-span-1">
+                <Select 
+                  label="Complaint Type" 
+                  value={formData.complaintType}
+                  onChange={(value) => handleInputChange('complaintType', value)}
+                  className="w-full"
+                  containerProps={{ className: "min-w-0" }}
+                >
+                  <Option value="app-issue">App Issue</Option>
+                  <Option value="device-issue">Device Issue</Option>
+                  <Option value="payment">Payment Issue</Option>
+                  <Option value="billing">Billing Issue</Option>
+                  <Option value="technical">Technical Support</Option>
+                  <Option value="other">Other</Option>
                 </Select>
               </div>
-              <div>
-                <Input label="Subject" className="w-full" />
+              
+              {/* Subject */}
+              <div className="col-span-1">
+                <Input 
+                  label="Subject" 
+                  value={formData.subject}
+                  onChange={(e) => handleInputChange('subject', e.target.value)}
+                  className="w-full"
+                  containerProps={{ className: "min-w-0" }}
+                />
               </div>
 
               {/* Description spans both columns */}
-              <div className="md:col-span-2">
-                <Textarea label="Description" className="w-full" />
+              <div className="col-span-1 md:col-span-2">
+                <Textarea 
+                  label="Description" 
+                  rows={4}
+                  value={formData.description}
+                  onChange={(e) => handleInputChange('description', e.target.value)}
+                  className="w-full"
+                  containerProps={{ className: "min-w-0" }}
+                />
               </div>
+            </div>
 
-              {/* Buttons - also span both columns, right-aligned */}
-              <div className="md:col-span-2 flex justify-end gap-4 mt-2">
-                <Button 
-                  variant="outlined" 
-                  size="md"
-                  className="normal-case px-6 py-3 bg-gradient-to-r from-purple-200 to-purple-300"
-                  style={{ 
-                    borderColor: 'rgb(125, 0, 255)', 
-                    color: 'rgb(125, 0, 255)',
-                    minWidth: '120px'
-                  }}
-                >
-                  Reset
-                </Button>
-                <Button 
-                  size="md"
-                  className="normal-case px-6 py-3 bg-gradient-to-r from-purple-400 to-purple-500 text-white"
-                  style={{ 
-                    minWidth: '120px'
-                  }}
-                >
-                  Submit
-                </Button>
-              </div>
+            {/* Action Buttons */}
+            <div className="flex flex-col sm:flex-row justify-end gap-3">
+              <Button 
+                type="button"
+                variant="outline" 
+                size="md"
+                onClick={handleReset}
+                className="w-full sm:w-auto min-w-[120px]"
+              >
+                Reset Form
+              </Button>
+              <Button 
+                type="submit"
+                variant="primary"
+                size="md"
+                className="w-full sm:w-auto min-w-[120px]"
+              >
+                Submit Ticket
+              </Button>
             </div>
           </form>
         </CardBody>
       </Card>
 
-      {/* Existing Tickets Card */}
+      {/* Enhanced Existing Tickets Card */}
       <Card className="shadow-sm rounded-xl">
-        <CardBody>
-          <Typography variant="h6" className="mb-4">
-            Existing Tickets
-          </Typography>
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-max table-auto text-left">
+        <CardBody className="p-6">
+          <div className="mb-6">
+            <Typography variant="h5" className="text-gray-900 font-semibold mb-2">
+              Your Support Tickets
+            </Typography>
+            <Typography variant="body2" className="text-gray-600">
+              Track the status of your submitted support requests.
+            </Typography>
+          </div>
+          
+          {/* Responsive Table Container */}
+          <div className="w-full overflow-x-auto rounded-lg border border-gray-200 bg-white">
+            <table className="min-w-full w-full">
               <thead>
-                <tr className="bg-blue-gray-50">
-                  <th className="p-3">Vehicle No</th>
-                  <th className="p-3">Subject</th>
-                  <th className="p-3">Status</th>
-                  <th className="p-3">Date Created</th>
+                <tr className="bg-gray-50 border-b border-gray-200">
+                  <th className="px-4 py-3 text-left text-xs font-bold text-gray-700 uppercase tracking-wider">
+                    Ticket ID
+                  </th>
+                  <th className="px-4 py-3 text-left text-xs font-bold text-gray-700 uppercase tracking-wider">
+                    Vehicle No
+                  </th>
+                  <th className="px-4 py-3 text-left text-xs font-bold text-gray-700 uppercase tracking-wider">
+                    Subject
+                  </th>
+                  <th className="px-4 py-3 text-left text-xs font-bold text-gray-700 uppercase tracking-wider">
+                    Type
+                  </th>
+                  <th className="px-4 py-3 text-left text-xs font-bold text-gray-700 uppercase tracking-wider">
+                    Status
+                  </th>
+                  <th className="px-4 py-3 text-left text-xs font-bold text-gray-700 uppercase tracking-wider">
+                    Date Created
+                  </th>
+                  <th className="px-4 py-3 text-left text-xs font-bold text-gray-700 uppercase tracking-wider">
+                    Actions
+                  </th>
                 </tr>
               </thead>
-              <tbody>
-                {/* Example rows, replace with dynamic data */}
-                <tr className="even:bg-blue-gray-50/50">
-                  <td className="p-3">V123</td>
-                  <td className="p-3">Engine Issue</td>
-                  <td className="p-3">Open</td>
-                  <td className="p-3">2025-03-15</td>
+              <tbody className="divide-y divide-gray-200">
+                {/* Example rows - Replace with dynamic data */}
+                <tr className="hover:bg-gray-50">
+                  <td className="px-4 py-3 whitespace-nowrap text-sm font-medium text-gray-900">
+                    #TK001
+                  </td>
+                  <td className="px-4 py-3 whitespace-nowrap text-sm text-gray-800">
+                    V123
+                  </td>
+                  <td className="px-4 py-3 text-sm text-gray-800">
+                    Engine Issue
+                  </td>
+                  <td className="px-4 py-3 whitespace-nowrap text-sm text-gray-600">
+                    Technical
+                  </td>
+                  <td className="px-4 py-3 whitespace-nowrap">
+                    <Chip
+                      value="Open"
+                      color="orange"
+                      size="sm"
+                      className="w-fit"
+                    />
+                  </td>
+                  <td className="px-4 py-3 whitespace-nowrap text-sm text-gray-600">
+                    22/08/2025
+                  </td>
+                  <td className="px-4 py-3 whitespace-nowrap">
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="text-xs"
+                    >
+                      View Details
+                    </Button>
+                  </td>
                 </tr>
-                <tr className="even:bg-blue-gray-50/50">
-                  <td className="p-3">V250</td>
-                  <td className="p-3">Account Complaint</td>
-                  <td className="p-3">Closed</td>
-                  <td className="p-3">2025-03-10</td>
+                <tr className="hover:bg-gray-50">
+                  <td className="px-4 py-3 whitespace-nowrap text-sm font-medium text-gray-900">
+                    #TK002
+                  </td>
+                  <td className="px-4 py-3 whitespace-nowrap text-sm text-gray-800">
+                    V250
+                  </td>
+                  <td className="px-4 py-3 text-sm text-gray-800">
+                    Payment Issue
+                  </td>
+                  <td className="px-4 py-3 whitespace-nowrap text-sm text-gray-600">
+                    Billing
+                  </td>
+                  <td className="px-4 py-3 whitespace-nowrap">
+                    <Chip
+                      value="Resolved"
+                      color="green"
+                      size="sm"
+                      className="w-fit"
+                    />
+                  </td>
+                  <td className="px-4 py-3 whitespace-nowrap text-sm text-gray-600">
+                    20/08/2025
+                  </td>
+                  <td className="px-4 py-3 whitespace-nowrap">
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="text-xs"
+                    >
+                      View Details
+                    </Button>
+                  </td>
                 </tr>
-                {/* Add more rows as needed */}
+                <tr className="hover:bg-gray-50">
+                  <td className="px-4 py-3 whitespace-nowrap text-sm font-medium text-gray-900">
+                    #TK003
+                  </td>
+                  <td className="px-4 py-3 whitespace-nowrap text-sm text-gray-800">
+                    V188
+                  </td>
+                  <td className="px-4 py-3 text-sm text-gray-800">
+                    App Login Problem
+                  </td>
+                  <td className="px-4 py-3 whitespace-nowrap text-sm text-gray-600">
+                    App Issue
+                  </td>
+                  <td className="px-4 py-3 whitespace-nowrap">
+                    <Chip
+                      value="In Progress"
+                      color="blue"
+                      size="sm"
+                      className="w-fit"
+                    />
+                  </td>
+                  <td className="px-4 py-3 whitespace-nowrap text-sm text-gray-600">
+                    18/08/2025
+                  </td>
+                  <td className="px-4 py-3 whitespace-nowrap">
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="text-xs"
+                    >
+                      View Details
+                    </Button>
+                  </td>
+                </tr>
               </tbody>
             </table>
+          </div>
+          
+          {/* No tickets message - Show when no data */}
+          <div className="hidden text-center py-12">
+            <Typography color="gray" className="text-lg">
+              No support tickets found.
+            </Typography>
+            <Typography variant="small" color="gray" className="mt-2">
+              Submit a ticket above to get help from our support team.
+            </Typography>
           </div>
         </CardBody>
       </Card>

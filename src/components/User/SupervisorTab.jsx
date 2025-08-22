@@ -1,6 +1,7 @@
 // src/components/User/SupervisorTab.jsx
 import React, { useState } from "react";
-import { Button, Typography } from "@material-tailwind/react";
+import { Typography } from "@material-tailwind/react";
+import Button from "../common/Button";
 import SimpleTable from "../SimpleTable";
 import AddUserModal from "./AddUserModal";
 
@@ -51,11 +52,8 @@ export default function SupervisorTab() {
         <Button 
           onClick={() => setShowModal(true)} 
           size="md"
-          className="px-6 py-3 bg-gradient-to-r from-purple-400 to-purple-500"
-          style={{ 
-            color: 'white',
-            minWidth: '150px'
-          }}
+          variant="primary"
+          className="min-w-[150px]"
         >
           Add Supervisor
         </Button>

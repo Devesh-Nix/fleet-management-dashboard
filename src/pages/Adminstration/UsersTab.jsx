@@ -1,13 +1,9 @@
 // src/pages/Administration/UsersTab.jsx
 import React, { useState } from "react";
 import {
-  Tabs,
-  TabsHeader,
-  TabsBody,
-  Tab,
-  TabPanel,
   Typography,
 } from "@material-tailwind/react";
+import Button from "../../components/common/Button";
 import VendorTab from "../../components/User/VendorTab";
 import SubUserTab from "../../components/User/SubUserTab";
 import SupervisorTab from "../../components/User/SupervisorTab";
@@ -17,31 +13,56 @@ export default function UsersTab() {
 
   return (
     <div className="p-4">
-      <Typography variant="h5" className="mb-4">
+      <Typography variant="h5" className="mb-6">
         User Management
       </Typography>
-      <Tabs value={activeTab} onChange={(val) => setActiveTab(val)}>
-        <TabsHeader
-          indicatorProps={{
-            className: "bg-gradient-to-r from-[#b39ddb] to-[#7e57c2]",
-          }}
-        >
-          <Tab value="vendors">Vendors</Tab>
-          <Tab value="sub-users">Sub Users</Tab>
-          <Tab value="supervisors">Supervisors</Tab>
-        </TabsHeader>
-        <TabsBody>
-          <TabPanel value="vendors">
-            <VendorTab />
-          </TabPanel>
-          <TabPanel value="sub-users">
-            <SubUserTab />
-          </TabPanel>
-          <TabPanel value="supervisors">
-            <SupervisorTab />
-          </TabPanel>
-        </TabsBody>
-      </Tabs>
+      
+      {/* Custom Tab Navigation */}
+      <div className="mb-8">
+        <div className="flex items-center gap-2 p-1 bg-gray-50 rounded-xl border">
+          <Button
+            variant={activeTab === "vendors" ? "primary" : "ghost"}
+            size="md"
+            onClick={() => setActiveTab("vendors")}
+            className={`flex-1 ${
+              activeTab === "vendors" 
+                ? "shadow-lg" 
+                : "hover:bg-gray-100"
+            }`}
+          >
+            Vendors
+          </Button>
+          <Button
+            variant={activeTab === "sub-users" ? "primary" : "ghost"}
+            size="md"
+            onClick={() => setActiveTab("sub-users")}
+            className={`flex-1 ${
+              activeTab === "sub-users" 
+                ? "shadow-lg" 
+                : "hover:bg-gray-100"
+            }`}
+          >
+            Sub Users
+          </Button>
+          <Button
+            variant={activeTab === "supervisors" ? "primary" : "ghost"}
+            size="md"
+            onClick={() => setActiveTab("supervisors")}
+            className={`flex-1 ${
+              activeTab === "supervisors" 
+                ? "shadow-lg" 
+                : "hover:bg-gray-100"
+            }`}
+          >
+            Supervisors
+          </Button>
+        </div>
+      </div>
+
+      {/* Tab Content */}
+      {activeTab === "vendors" && <VendorTab />}
+      {activeTab === "sub-users" && <SubUserTab />}
+      {activeTab === "supervisors" && <SupervisorTab />}
     </div>
   );
 }

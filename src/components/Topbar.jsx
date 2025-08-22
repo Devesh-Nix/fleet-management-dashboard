@@ -3,6 +3,7 @@ import { Link, useNavigate, useLocation } from "react-router-dom";
 import { BellIcon, UserIcon } from "@heroicons/react/24/outline";
 import { MdKeyboardArrowDown, MdDownload } from "react-icons/md";
 import { downloadDriverApp } from "../utils/downloadUtils";
+import Button from "./common/Button";
 import logo from "../assets/logo.png"; // Adjust the path if needed
 import menuConfig from "./Sidebar/MenuConfig";
 import ResetPasswordModal from "./ResetPasswordModal";
@@ -112,12 +113,13 @@ const Topbar = () => {
         <img src={logo} alt="Taabi Logo" className="h-16 object-contain"  />
 
         {/* Right-side Controls */}
-        <div className="flex items-center space-x-6">
+        <div className="flex items-center space-x-1">
           {/* Country Selector */}
           <div className="relative" ref={countryDropdownRef}>
-            <button
+            <Button
+              variant="ghost"
               onClick={() => setCountryDropdownOpen(!countryDropdownOpen)}
-              className="flex items-center space-x-2 border rounded px-2 py-1 cursor-pointer hover:bg-gray-50"
+              className="flex items-center space-x-1 px-2 py-1 border-none shadow-none"
             >
               <img
                 src={currentCountry.flag}
@@ -126,14 +128,15 @@ const Topbar = () => {
               />
               <span>{currentCountry.name}</span>
               <MdKeyboardArrowDown className="w-4 h-4" />
-            </button>
+            </Button>
             {countryDropdownOpen && (
               <div className="absolute right-0 mt-2 w-32 bg-white border border-gray-200 rounded shadow-lg z-10">
                 {countries.map((country) => (
-                  <button
+                  <Button
                     key={country.code}
+                    variant="ghost"
                     onClick={() => handleCountrySelect(country.code)}
-                    className="flex items-center space-x-2 w-full text-left px-3 py-2 text-sm text-gray-700 hover:bg-gray-100"
+                    className="flex items-center space-x-2 w-full text-left justify-start px-3 py-2 text-sm"
                   >
                     <img
                       src={country.flag}
@@ -141,7 +144,7 @@ const Topbar = () => {
                       className="w-5 h-3"
                     />
                     <span>{country.name}</span>
-                  </button>
+                  </Button>
                 ))}
               </div>
             )}
@@ -149,16 +152,17 @@ const Topbar = () => {
 
           {/* Notifications */}
           <div className="relative">
-            <button
-              className="relative hover:text-black"
+            <Button
+              variant="ghost"
               onClick={() => setShowNotifications((prev) => !prev)}
               ref={notificationButtonRef}
+              className="relative p-1"
             >
-              <BellIcon className="w-6 h-6 text-blue-500" />
+              <BellIcon className="w-7 h-7 text-blue-500" />
               {notifications.some((n) => !n.read) && (
-                <span className="absolute top-0 right-0 w-2 h-2 bg-red-500 rounded-full"></span>
+                <span className="absolute -top-0.5 -right-0.5 w-2 h-2 bg-red-500 rounded-full"></span>
               )}
-            </button>
+            </Button>
             {showNotifications && (
               <div className="absolute right-0 mt-2 w-80 bg-white border border-gray-200 rounded shadow-lg z-20">
                 <div className="p-4 border-b font-semibold text-gray-700">Notifications</div>
@@ -187,41 +191,45 @@ const Topbar = () => {
 
 {/* Account Button with Dropdown */}
           <div className="relative" ref={accountDropdownRef}>
-            <button
+            <Button
+              variant="ghost"
               onClick={() => setDropdownOpen(!dropdownOpen)}
-              className="flex items-center space-x-1 hover:text-black"
+              className="flex items-center space-x-1"
             >
               <UserIcon className="w-5 h-5 text-gray-700" />
               <span>Account</span>
               <MdKeyboardArrowDown className="w-4 h-4" />
-            </button>
+            </Button>
             {dropdownOpen && (
               <div className="absolute right-0 mt-2 w-40 bg-white border border-gray-200 rounded shadow-lg z-10">
-                <button
+                <Button
+                  variant="ghost"
                   onClick={() => {
                     downloadDriverApp();
                     setDropdownOpen(false);
                   }}
-                  className="flex items-center space-x-2 w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-100"
+                  className="flex items-center space-x-2 w-full text-left justify-start px-4 py-2 text-sm"
                 >
                   <MdDownload className="w-4 h-4" />
                   <span>Driver App</span>
-                </button>
-                <button
+                </Button>
+                <Button
+                  variant="ghost"
                   onClick={() => {
                     setShowResetModal(true);
                     setDropdownOpen(false);
                   }}
-                  className="block w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-100"
+                  className="w-full text-left justify-start px-4 py-2 text-sm"
                 >
                   Reset Password
-                </button>
-                <button
+                </Button>
+                <Button
+                  variant="ghost"
                   onClick={handleLogout}
-                  className="block w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-100"
+                  className="w-full text-left justify-start px-4 py-2 text-sm"
                 >
                   Logout
-                </button>
+                </Button>
               </div>
             )}
           </div>
@@ -229,44 +237,37 @@ const Topbar = () => {
       </div>
 
       {/* Row 2: Main Navigation */}
-      <nav className="flex items-center justify-center gap-x-10 py-4 border-t">
+      <nav className="flex items-center justify-center gap-x-6 py-4 border-t">
         {menuConfig.map((item) => {
           const isActive = location.pathname === item.route;
           return (
-            <Link
-              key={item.route}
-              to={item.route}
-              className={`flex items-center px-1 py-1 rounded-lg transition-colors duration-150 ${
-                isActive
-                  ? "bg-white"
-                  : "text-gray-700 hover:text-blue-600 hover:bg-blue-gray-50"
-              }`}
-              style={isActive ? {} : {}}
-            >
-              <span className="flex items-center">
-                {isActive ? (
-                  <span
-                    className="bg-gradient-to-r from-[#7b1fa2] to-[#512da8] bg-clip-text text-transparent flex items-center"
-                  >
-                    {React.cloneElement(
-                      item.icon,
-                      {
-                        className:
-                          (item.icon.props.className || "") +
-                          " bg-gradient-to-r from-[#7b1fa2] to-[#512da8] bg-clip-text text-transparent"
-                      }
-                    )}
-                    <span className="ml-1 bg-gradient-to-r from-[#7b1fa2] to-[#512da8] bg-clip-text text-transparent">
-                      {item.name}
+            <Link key={item.route} to={item.route}>
+              <Button
+                variant="ghost"
+                className={`flex items-center px-2 py-2 transition-colors duration-150 border-none shadow-none ${
+                  isActive
+                    ? "text-green-700 hover:bg-transparent"
+                    : "hover:bg-gray-100"
+                }`}
+              >
+                <span className="flex items-center">
+                  {isActive ? (
+                    <span className="flex items-center text-green-700">
+                      {React.cloneElement(item.icon, {
+                        className: (item.icon.props.className || "") + " text-green-700"
+                      })}
+                      <span className="ml-1 text-green-700 font-semibold">
+                        {item.name}
+                      </span>
                     </span>
-                  </span>
-                ) : (
-                  <>
-                    {item.icon}
-                    <span className="ml-1">{item.name}</span>
-                  </>
-                )}
-              </span>
+                  ) : (
+                    <>
+                      {item.icon}
+                      <span className="ml-1">{item.name}</span>
+                    </>
+                  )}
+                </span>
+              </Button>
             </Link>
           );
         })}

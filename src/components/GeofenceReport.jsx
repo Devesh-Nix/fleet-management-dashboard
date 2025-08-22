@@ -3,12 +3,12 @@ import {
   Card,
   CardBody,
   Input,
-  Button,
   Typography,
   Chip,
   Select,
   Option,
 } from "@material-tailwind/react";
+import Button from './common/Button';
 import { enhancedGeofenceAPI } from '../services/api';
 
 // Simplified component - no tab prop needed
@@ -154,68 +154,76 @@ const GeofenceEventsReport = () => {
 
   return (
     <Card className="w-full shadow-sm">
-      <CardBody className="p-2 sm:p-4">
-        {/* Filters Section */}
-        <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-6 gap-12 mb-4 w-full">
-          <div className="w-full">
-            <Select
-              label="View Records"
-              value={entityFilter}
-              onChange={(value) => setEntityFilter(value)}
-              className="w-full"
-              containerProps={{ className: "min-w-0" }}
-            >
-              <Option value="all">All (Vehicle & Driver)</Option>
-              <Option value="vehicle">Vehicle Based</Option>
-              <Option value="driver">Driver Based</Option>
-            </Select>
+      <CardBody className="p-4">
+        {/* Responsive Filters Section */}
+        <div className="mb-6">
+          {/* Filter Grid - Responsive Layout */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-4 mb-4">
+            <div className="col-span-1">
+              <Select
+                label="View Records"
+                value={entityFilter}
+                onChange={(value) => setEntityFilter(value)}
+                className="w-full"
+                containerProps={{ className: "min-w-0" }}
+              >
+                <Option value="all">All (Vehicle & Driver)</Option>
+                <Option value="vehicle">Vehicle Based</Option>
+                <Option value="driver">Driver Based</Option>
+              </Select>
+            </div>
+            
+            <div className="col-span-1">
+              <Input
+                type="date"
+                label="From Date"
+                value={fromDate}
+                onChange={(e) => setFromDate(e.target.value)}
+                className="w-full"
+                containerProps={{ className: "min-w-0" }}
+              />
+            </div>
+            
+            <div className="col-span-1">
+              <Input
+                type="time"
+                label="From Time"
+                value={fromTime}
+                onChange={(e) => setFromTime(e.target.value)}
+                className="w-full"
+                containerProps={{ className: "min-w-0" }}
+              />
+            </div>
+            
+            <div className="col-span-1">
+              <Input
+                type="date"
+                label="To Date"
+                value={toDate}
+                onChange={(e) => setToDate(e.target.value)}
+                className="w-full"
+                containerProps={{ className: "min-w-0" }}
+              />
+            </div>
+            
+            <div className="col-span-1">
+              <Input
+                type="time"
+                label="To Time"
+                value={toTime}
+                onChange={(e) => setToTime(e.target.value)}
+                className="w-full"
+                containerProps={{ className: "min-w-0" }}
+              />
+            </div>
           </div>
-          <div className="w-full">
-            <Input
-              type="date"
-              label="From Date"
-              value={fromDate}
-              onChange={(e) => setFromDate(e.target.value)}
-              className="w-full"
-              containerProps={{ className: "min-w-0" }}
-            />
-          </div>
-          <div className="w-full">
-            <Input
-              type="time"
-              label="From Time"
-              value={fromTime}
-              onChange={(e) => setFromTime(e.target.value)}
-              className="w-full"
-              containerProps={{ className: "min-w-0" }}
-            />
-          </div>
-          <div className="w-full">
-            <Input
-              type="date"
-              label="To Date"
-              value={toDate}
-              onChange={(e) => setToDate(e.target.value)}
-              className="w-full"
-              containerProps={{ className: "min-w-0" }}
-            />
-          </div>
-          <div className="w-full">
-            <Input
-              type="time"
-              label="To Time"
-              value={toTime}
-              onChange={(e) => setToTime(e.target.value)}
-              className="w-full"
-              containerProps={{ className: "min-w-0" }}
-            />
-          </div>
-          <div className="flex items-end w-full">
+          
+          {/* Clear Filters Button - Separate Row for Better Mobile Experience */}
+          <div className="flex justify-center sm:justify-end">
             <Button
+              variant="outline"
               size="md"
-              variant="outlined"
-              className="w-full px-6 py-3 border-2 bg-gradient-to-r from-purple-200 to-purple-300 text-purple-700 border-purple-300 font-medium rounded-lg hover:shadow-md transition-all duration-200"
-              style={{ minWidth: '120px' }}
+              className="w-full sm:w-auto min-w-[140px]"
               onClick={() => {
                 setEntityFilter('all');
                 setFromDate('');
@@ -307,30 +315,45 @@ const GeofenceEventsReport = () => {
             </tbody>
           </table>
         </div>
-        <div className="flex flex-col sm:flex-row items-center justify-center gap-2 sm:gap-4 mt-4">
-          <Button
-            size="md"
-            variant="outlined"
-            className="w-full sm:w-auto px-6 py-3 border-2 bg-gradient-to-r from-purple-200 to-purple-300 text-purple-700 border-purple-300 font-medium rounded-lg hover:shadow-md transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
-            style={{ minWidth: '100px' }}
-            onClick={() => setPage(p => Math.max(1, p - 1))}
-            disabled={page === 1 || loading}
-          >
-            Prev
-          </Button>
-          <Typography variant="small" className="text-gray-700">
-            Page {page} of {totalPages}
-          </Typography>
-          <Button
-            size="md"
-            variant="outlined"
-            className="w-full sm:w-auto px-6 py-3 border-2 bg-gradient-to-r from-purple-200 to-purple-300 text-purple-700 border-purple-300 font-medium rounded-lg hover:shadow-md transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
-            style={{ minWidth: '100px' }}
-            onClick={() => setPage(p => Math.min(totalPages, p + 1))}
-            disabled={page === totalPages || loading}
-          >
-            Next
-          </Button>
+        {/* Enhanced Responsive Pagination */}
+        <div className="mt-6 pt-4 border-t border-gray-200">
+          <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
+            <Typography variant="small" color="gray" className="font-medium text-center sm:text-left">
+              Showing <span className="font-bold text-[#064737]">{events.length}</span> geofence event(s) on page <span className="font-bold text-[#064737]">{page}</span>
+            </Typography>
+            
+            <div className="flex items-center gap-4">
+              <Button
+                variant="outline"
+                size="md"
+                onClick={() => setPage(p => Math.max(1, p - 1))}
+                disabled={page === 1 || loading}
+                className="flex items-center gap-2 min-w-[100px]"
+              >
+                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
+                </svg>
+                Previous
+              </Button>
+              
+              <div className="text-sm text-gray-600 font-medium bg-gray-50 px-4 py-2 rounded-lg">
+                Page <span className="font-bold text-[#064737]">{page}</span> of <span className="font-bold text-[#064737]">{totalPages}</span>
+              </div>
+              
+              <Button
+                variant="outline"
+                size="md"
+                onClick={() => setPage(p => Math.min(totalPages, p + 1))}
+                disabled={page === totalPages || loading}
+                className="flex items-center gap-2 min-w-[100px]"
+              >
+                Next
+                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+                </svg>
+              </Button>
+            </div>
+          </div>
         </div>
       </CardBody>
     </Card>

@@ -1,6 +1,7 @@
 // src/pages/Administration/TripReport.jsx
 import React, { useState, useEffect } from "react";
-import { Card, CardBody, Typography, Button, IconButton, Tabs, TabsHeader, TabsBody, Tab, TabPanel } from "@material-tailwind/react";
+import { Card, CardBody, Typography, IconButton } from "@material-tailwind/react";
+import Button from "../components/common/Button";
 import { ChevronLeftIcon, ChevronRightIcon } from "@heroicons/react/24/outline";
 import { useNavigate } from "react-router-dom";
 import * as XLSX from "xlsx";
@@ -139,131 +140,195 @@ export default function TripReport() {
 
       <Card className="rounded-xl shadow-sm">
         <CardBody>
-          <Tabs value={activeTab}>
-            <TabsHeader
-              indicatorProps={{
-                className: "bg-gradient-to-r from-[#b39ddb] to-[#7e57c2]",
-              }}
-            >
-              {tabsData.map(({ label, value }) => (
-                <Tab
-                  key={value}
-                  value={value}
-                  onClick={() => setActiveTab(value)}
+          {/* Custom Tab Navigation */}
+          <div className="mb-8">
+            <div className="flex items-center justify-center bg-gray-50 rounded-xl border p-1">
+              <div className="flex items-center w-full max-w-4xl">
+                <Button
+                  variant={activeTab === "report-trip" ? "primary" : "ghost"}
+                  size="md"
+                  onClick={() => setActiveTab("report-trip")}
+                  className={`flex-1 min-w-0 ${
+                    activeTab === "report-trip" 
+                      ? "shadow-lg" 
+                      : "hover:bg-gray-100"
+                  }`}
                 >
-                  {label}
-                </Tab>
-              ))}
-            </TabsHeader>
-            <TabsBody>
-              <TabPanel value="overview" className="p-0 pt-4">
-                <div className="text-center py-8">
-                  <Typography variant="h6" color="blue-gray" className="mb-2">
-                    Trip Report Dashboard
-                  </Typography>
-                  <Typography color="gray" className="mb-4">
-                    Welcome to the Trip Detail Report system. Click on the "Report Trip" tab to view the detailed trip data.
-                  </Typography>
-                  <Typography variant="small" color="gray">
-                    Total Records Available: {data.length}
-                  </Typography>
-                </div>
-              </TabPanel>
-              
-              <TabPanel value="report-trip" className="p-0 pt-4">
-                {columns.length > 0 && data.length >= 0 ? (
-                  <>
-                    <SimpleTable
-                      title="Trip Detail Report"
-                      columns={columns}
-                      data={paginatedData}
-                    />
-                    {/* Pagination controls */}
-                    <div className="flex items-center justify-between mt-4">
-                      <Typography variant="small" color="gray">
-                        Showing {paginatedData.length} of {data.length} trip record(s)
-                      </Typography>
-                      <div className="flex items-center gap-2">
-                        <IconButton
-                          variant="outlined"
-                          size="md"
-                          className="p-3 border-2 bg-gradient-to-r from-purple-200 to-purple-300 text-purple-700 border-purple-300 hover:shadow-md transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
-                          style={{ minWidth: '40px', minHeight: '40px' }}
-                          onClick={() => setPage(p => Math.max(1, p - 1))}
-                          disabled={page === 1}
-                        >
-                          <ChevronLeftIcon className="w-4 h-4" />
-                        </IconButton>
-                        <Typography variant="small" className="mx-2">
-                          Page {page} of {totalPages}
-                        </Typography>
-                        <IconButton
-                          variant="outlined"
-                          size="md"
-                          className="p-3 border-2 bg-gradient-to-r from-purple-200 to-purple-300 text-purple-700 border-purple-300 hover:shadow-md transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
-                          style={{ minWidth: '40px', minHeight: '40px' }}
-                          onClick={() => setPage(p => Math.min(totalPages, p + 1))}
-                          disabled={page === totalPages}
-                        >
-                          <ChevronRightIcon className="w-4 h-4" />
-                        </IconButton>
-                      </div>
-                    </div>
-                  </>
-                ) : (
-                  <div className="text-center py-8">
-                    <Typography color="gray">
-                      No trip data available.
-                    </Typography>
-                  </div>
-                )}
-              </TabPanel>
+                  Trip Report
+                </Button>
+                <Button
+                  variant={activeTab === "summary-report" ? "primary" : "ghost"}
+                  size="md"
+                  onClick={() => setActiveTab("summary-report")}
+                  className={`flex-1 min-w-0 ${
+                    activeTab === "summary-report" 
+                      ? "shadow-lg" 
+                      : "hover:bg-gray-100"
+                  }`}
+                >
+                  Summary Report
+                </Button>
+                <Button
+                  variant={activeTab === "geofence-report" ? "primary" : "ghost"}
+                  size="md"
+                  onClick={() => setActiveTab("geofence-report")}
+                  className={`flex-1 min-w-0 ${
+                    activeTab === "geofence-report" 
+                      ? "shadow-lg" 
+                      : "hover:bg-gray-100"
+                  }`}
+                >
+                  Geofence Report
+                </Button>
+                <Button
+                  variant={activeTab === "delay-report" ? "primary" : "ghost"}
+                  size="md"
+                  onClick={() => setActiveTab("delay-report")}
+                  className={`flex-1 min-w-0 ${
+                    activeTab === "delay-report" 
+                      ? "shadow-lg" 
+                      : "hover:bg-gray-100"
+                  }`}
+                >
+                  Delay Report
+                </Button>
+                <Button
+                  variant={activeTab === "custom" ? "primary" : "ghost"}
+                  size="md"
+                  onClick={() => setActiveTab("custom")}
+                  className={`flex-1 min-w-0 ${
+                    activeTab === "custom" 
+                      ? "shadow-lg" 
+                      : "hover:bg-gray-100"
+                  }`}
+                >
+                  Custom
+                </Button>
+              </div>
+            </div>
+          </div>
 
-              <TabPanel value="summary-report" className="p-0 pt-4">
-                <div className="text-center py-12">
-                  <Typography variant="h6" color="blue-gray" className="mb-2">
-                    Summary Report
-                  </Typography>
-                  <Typography color="gray" className="mb-4">
-                    This section will display summary statistics and analytics for trip data.
-                  </Typography>
-                  <Typography variant="small" color="gray">
-                    Content coming soon...
-                  </Typography>
-                </div>
-              </TabPanel>
-
-              <TabPanel value="geofence-report" className="p-0 pt-4">
-                <GeofenceEventsReport />
-              </TabPanel>
-
-              <TabPanel value="delay-report" className="p-0 pt-4">
+          {/* Tab Content */}
+          {activeTab === "overview" && (
+            <div className="p-0 pt-4">
+              <div className="text-center py-8">
                 <Typography variant="h6" color="blue-gray" className="mb-2">
-                  Vehicle Delay Management Report
+                  Trip Report Dashboard
                 </Typography>
-                <DelayReportTable
-                  title="Vehicle Delay Report"
-                  showFilters={true}
-                  showPagination={true}
-                  pageSize={25}
-                />
-              </TabPanel>
-
-              <TabPanel value="custom" className="p-0 pt-4">
-                <div className="text-center py-12">
-                  <Typography variant="h6" color="blue-gray" className="mb-2">
-                    Custom Reports
-                  </Typography>
-                  <Typography color="gray" className="mb-4">
-                    This section will allow you to create and view custom reports based on your specific requirements.
-                  </Typography>
-                  <Typography variant="small" color="gray">
-                    Content coming soon...
+                <Typography color="gray" className="mb-4">
+                  Welcome to the Trip Detail Report system. Click on the "Report Trip" tab to view the detailed trip data.
+                </Typography>
+                <Typography variant="small" color="gray">
+                  Total Records Available: {data.length}
+                </Typography>
+              </div>
+            </div>
+          )}
+          
+          {activeTab === "report-trip" && (
+            <div className="p-0 pt-4">
+              {columns.length > 0 && data.length >= 0 ? (
+                <>
+                  <SimpleTable
+                    title="Trip Detail Report"
+                    columns={columns}
+                    data={paginatedData}
+                  />
+                  {/* Perfect Pagination controls */}
+                  <div className="mt-8 flex items-center justify-between border-t pt-6">
+                    <Typography variant="small" color="gray" className="font-medium">
+                      Showing <span className="font-bold text-[#064737]">{paginatedData.length}</span> of <span className="font-bold text-[#064737]">{data.length}</span> trip record(s)
+                    </Typography>
+                    <div className="flex items-center gap-4">
+                      <Button
+                        variant="outline"
+                        size="md"
+                        onClick={() => setPage(p => Math.max(1, p - 1))}
+                        disabled={page === 1}
+                        className="flex items-center gap-2 min-w-[100px]"
+                      >
+                        <ChevronLeftIcon className="w-4 h-4" />
+                        Previous
+                      </Button>
+                      
+                      <div className="text-sm text-gray-600 font-medium bg-gray-50 px-4 py-2 rounded-lg">
+                        Page <span className="font-bold text-[#064737]">{page}</span> of <span className="font-bold text-[#064737]">{totalPages}</span>
+                      </div>
+                      
+                      <Button
+                        variant="outline"
+                        size="md"
+                        onClick={() => setPage(p => Math.min(totalPages, p + 1))}
+                        disabled={page === totalPages}
+                        className="flex items-center gap-2 min-w-[100px]"
+                      >
+                        Next
+                        <ChevronRightIcon className="w-4 h-4" />
+                      </Button>
+                    </div>
+                  </div>
+                </>
+              ) : (
+                <div className="text-center py-8">
+                  <Typography color="gray">
+                    No trip data available.
                   </Typography>
                 </div>
-              </TabPanel>
-            </TabsBody>
-          </Tabs>
+              )}
+            </div>
+          )}
+
+          {activeTab === "summary-report" && (
+            <div className="p-0 pt-4">
+              <div className="text-center py-12">
+                <Typography variant="h6" color="blue-gray" className="mb-2">
+                  Summary Report
+                </Typography>
+                <Typography color="gray" className="mb-4">
+                  This section will display summary statistics and analytics for trip data.
+                </Typography>
+                <Typography variant="small" color="gray">
+                  Content coming soon...
+                </Typography>
+              </div>
+            </div>
+          )}
+
+          {activeTab === "geofence-report" && (
+            <div className="p-0 pt-4">
+              <GeofenceEventsReport />
+            </div>
+          )}
+
+          {activeTab === "delay-report" && (
+            <div className="p-0 pt-4">
+              <Typography variant="h6" color="blue-gray" className="mb-2">
+                Vehicle Delay Management Report
+              </Typography>
+              <DelayReportTable
+                title="Vehicle Delay Report"
+                showFilters={true}
+                showPagination={true}
+                pageSize={25}
+              />
+            </div>
+          )}
+
+          {activeTab === "custom" && (
+            <div className="p-0 pt-4">
+              <div className="text-center py-12">
+                <Typography variant="h6" color="blue-gray" className="mb-2">
+                  Custom Reports
+                </Typography>
+                <Typography color="gray" className="mb-4">
+                  This section will allow you to create and view custom reports based on your specific requirements.
+                </Typography>
+                <Typography variant="small" color="gray">
+                  Content coming soon...
+                </Typography>
+              </div>
+            </div>
+          )}
         </CardBody>
       </Card>
     </div>

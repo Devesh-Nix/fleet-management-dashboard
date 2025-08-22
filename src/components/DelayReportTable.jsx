@@ -3,7 +3,6 @@ import {
   Card, 
   CardBody, 
   Typography, 
-  Button, 
   IconButton,
   Input,
   Select,
@@ -11,6 +10,7 @@ import {
   Chip
 } from "@material-tailwind/react";
 import { ChevronLeftIcon, ChevronRightIcon, ArrowDownTrayIcon } from "@heroicons/react/24/outline";
+import Button from './common/Button';
 import { fetchDelayReports, formatDate, calculateDuration } from "../utils/delayReasonUtils.js";
 import { downloadCSV } from "../utils/downloadUtils";
 import SimpleTable from "./SimpleTable";
@@ -159,9 +159,9 @@ const DelayReportTable = ({
           </Typography>
           <Button 
             onClick={loadDelayReports} 
+            variant="primary"
             size="md"
-            className="px-6 py-3 bg-gradient-to-r from-purple-400 to-purple-500 text-white font-medium rounded-lg shadow-md hover:shadow-lg transition-all duration-200"
-            style={{ backgroundColor: 'rgb(125, 0, 255)', minWidth: '100px' }}
+            className="min-w-[100px]"
           >
             Retry
           </Button>
@@ -170,95 +170,109 @@ const DelayReportTable = ({
     );
   }  return (
     <div className="space-y-4">
-      {/* Filters */}
+      {/* Responsive Filters */}
       {showFilters && (
         <Card>
-          <CardBody>
-            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 2xl:grid-cols-6 gap-16 mb-4">
-              <Input
-                label="Vehicle Number"
-                value={vehicleFilter}
-                onChange={(e) => setVehicleFilter(e.target.value)}
-                placeholder="Filter by vehicle"
-                className="text-sm w-full"
-              />
-              
-              <Select
-                label="Delay Reason"
-                value={reasonFilter}
-                onChange={(value) => setReasonFilter(value)}
-                className="text-sm w-full"
-              >
-                <Option value="">All Reasons</Option>
-                {uniqueReasons.map(reason => (
-                  <Option key={reason} value={reason}>{reason}</Option>
-                ))}
-              </Select>
-              
-              <Select
-                label="Status"
-                value={statusFilter}
-                onChange={(value) => setStatusFilter(value)}
-                className="text-sm w-full"
-              >
-                <Option value="all">All Status</Option>
-                <Option value="resolved">Resolved</Option>
-                <Option value="pending">Pending</Option>
-              </Select>
-              
-              <Input
-                type="date"
-                label="From Date"
-                value={dateFromFilter}
-                onChange={(e) => setDateFromFilter(e.target.value)}
-                className="text-sm w-full"
-              />
-              
-              <Input
-                type="date"
-                label="To Date"
-                value={dateToFilter}
-                onChange={(e) => setDateToFilter(e.target.value)}
-                className="text-sm w-full"
-              />
-              
-              <div className="flex items-end justify-start col-span-1 sm:col-span-2 md:col-span-2 lg:col-span-3 xl:col-span-1 2xl:col-span-1">
-                <Button
-                  onClick={exportToCSV}
-                  variant="outlined"
-                  size="md"
-                  className="flex items-center gap-1 sm:gap-2 w-full sm:w-auto text-xs sm:text-sm min-w-0 whitespace-nowrap px-6 py-3 border-2 bg-gradient-to-r from-purple-200 to-purple-300 text-purple-700 border-purple-300 font-medium rounded-lg hover:shadow-md transition-all duration-200"
-                  style={{ minWidth: '120px' }}
-                >
-                  <ArrowDownTrayIcon className="w-3 h-3 sm:w-4 sm:h-4 flex-shrink-0" />
-                  <span className="hidden sm:inline truncate">Export CSV</span>
-                  <span className="sm:hidden">Export</span>
-                </Button>
-              </div>
-            </div>
-            
-            <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3">
-              <div className="flex flex-col sm:flex-row gap-2">
-                <Button
-                  size="md"
-                  variant="outlined"
-                  className="text-xs sm:text-sm whitespace-nowrap px-6 py-3 border-2 bg-gradient-to-r from-purple-200 to-purple-300 text-purple-700 border-purple-300 font-medium rounded-lg hover:shadow-md transition-all duration-200"
-                  style={{ minWidth: '120px' }}
-                  onClick={() => {
-                    setVehicleFilter("");
-                    setReasonFilter("");
-                    setStatusFilter("all");
-                    setDateFromFilter("");
-                    setDateToFilter("");
-                  }}
-                >
-                  Clear Filters
-                </Button>
+          <CardBody className="p-4">
+            {/* Filter Grid - Improved Responsive Layout */}
+            <div className="mb-6">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-4 mb-4">
+                <div className="col-span-1">
+                  <Input
+                    label="Vehicle Number"
+                    value={vehicleFilter}
+                    onChange={(e) => setVehicleFilter(e.target.value)}
+                    placeholder="Filter by vehicle"
+                    className="w-full"
+                    containerProps={{ className: "min-w-0" }}
+                  />
+                </div>
+                
+                <div className="col-span-1">
+                  <Select
+                    label="Delay Reason"
+                    value={reasonFilter}
+                    onChange={(value) => setReasonFilter(value)}
+                    className="w-full"
+                    containerProps={{ className: "min-w-0" }}
+                  >
+                    <Option value="">All Reasons</Option>
+                    {uniqueReasons.map(reason => (
+                      <Option key={reason} value={reason}>{reason}</Option>
+                    ))}
+                  </Select>
+                </div>
+                
+                <div className="col-span-1">
+                  <Select
+                    label="Status"
+                    value={statusFilter}
+                    onChange={(value) => setStatusFilter(value)}
+                    className="w-full"
+                    containerProps={{ className: "min-w-0" }}
+                  >
+                    <Option value="all">All Status</Option>
+                    <Option value="resolved">Resolved</Option>
+                    <Option value="pending">Pending</Option>
+                  </Select>
+                </div>
+                
+                <div className="col-span-1">
+                  <Input
+                    type="date"
+                    label="From Date"
+                    value={dateFromFilter}
+                    onChange={(e) => setDateFromFilter(e.target.value)}
+                    className="w-full"
+                    containerProps={{ className: "min-w-0" }}
+                  />
+                </div>
+                
+                <div className="col-span-1">
+                  <Input
+                    type="date"
+                    label="To Date"
+                    value={dateToFilter}
+                    onChange={(e) => setDateToFilter(e.target.value)}
+                    className="w-full"
+                    containerProps={{ className: "min-w-0" }}
+                  />
+                </div>
               </div>
               
-              <Typography variant="small" color="gray" className="text-xs sm:text-sm text-center sm:text-right">
-                Showing {paginatedData.length} of {tableData.length} records
-              </Typography>
+              {/* Action Buttons - Separate Row for Better Mobile Experience */}
+              <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-4">
+                <div className="flex flex-col sm:flex-row gap-3">
+                  <Button
+                    variant="outline"
+                    size="md"
+                    onClick={() => {
+                      setVehicleFilter("");
+                      setReasonFilter("");
+                      setStatusFilter("all");
+                      setDateFromFilter("");
+                      setDateToFilter("");
+                    }}
+                    className="w-full sm:w-auto min-w-[140px]"
+                  >
+                    Clear Filters
+                  </Button>
+                  
+                  <Button
+                    variant="secondary"
+                    size="md"
+                    onClick={exportToCSV}
+                    className="w-full sm:w-auto min-w-[140px] flex items-center gap-2"
+                  >
+                    <ArrowDownTrayIcon className="w-4 h-4" />
+                    Export CSV
+                  </Button>
+                </div>
+                
+                <Typography variant="small" color="gray" className="font-medium text-center sm:text-right">
+                  Showing <span className="font-bold text-[#064737]">{paginatedData.length}</span> of <span className="font-bold text-[#064737]">{tableData.length}</span> record(s)
+                </Typography>
+              </div>
             </div>
           </CardBody>
         </Card>
@@ -277,35 +291,41 @@ const DelayReportTable = ({
             </div>
           </div>
           
-          {/* Pagination */}
+          {/* Enhanced Responsive Pagination */}
           {showPagination && totalPages > 1 && (
-            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mt-4 p-2 sm:p-0">
-              <Typography variant="small" color="gray" className="text-xs sm:text-sm text-center sm:text-left order-2 sm:order-1">
-                Showing {((page - 1) * pageSize) + 1} to {Math.min(page * pageSize, tableData.length)} of {tableData.length} records
-              </Typography>
-              <div className="flex items-center justify-center gap-1 sm:gap-2 order-1 sm:order-2">
-                <IconButton
-                  variant="outlined"
-                  size="md"
-                  className="w-8 h-8 sm:w-10 sm:h-10 border-2 bg-gradient-to-r from-purple-200 to-purple-300 text-purple-700 border-purple-300 hover:shadow-md transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
-                  onClick={() => setPage(p => Math.max(1, p - 1))}
-                  disabled={page === 1}
-                >
-                  <ChevronLeftIcon className="w-3 h-3 sm:w-4 sm:h-4" />
-                </IconButton>
-                <Typography variant="small" className="mx-1 sm:mx-2 text-xs sm:text-sm whitespace-nowrap">
-                  <span className="hidden sm:inline">Page </span>{page}<span className="hidden sm:inline"> of {totalPages}</span>
-                  <span className="sm:hidden">/{totalPages}</span>
+            <div className="mt-6 pt-4 border-t border-gray-200">
+              <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
+                <Typography variant="small" color="gray" className="font-medium text-center sm:text-left">
+                  Showing <span className="font-bold text-[#064737]">{((page - 1) * pageSize) + 1}</span> to <span className="font-bold text-[#064737]">{Math.min(page * pageSize, tableData.length)}</span> of <span className="font-bold text-[#064737]">{tableData.length}</span> delay report(s)
                 </Typography>
-                <IconButton
-                  variant="outlined"
-                  size="md"
-                  className="w-8 h-8 sm:w-10 sm:h-10 border-2 bg-gradient-to-r from-purple-200 to-purple-300 text-purple-700 border-purple-300 hover:shadow-md transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
-                  onClick={() => setPage(p => Math.min(totalPages, p + 1))}
-                  disabled={page === totalPages}
-                >
-                  <ChevronRightIcon className="w-3 h-3 sm:w-4 sm:h-4" />
-                </IconButton>
+                
+                <div className="flex items-center gap-4">
+                  <Button
+                    variant="outline"
+                    size="md"
+                    onClick={() => setPage(p => Math.max(1, p - 1))}
+                    disabled={page === 1}
+                    className="flex items-center gap-2 min-w-[100px]"
+                  >
+                    <ChevronLeftIcon className="w-4 h-4" />
+                    Previous
+                  </Button>
+                  
+                  <div className="text-sm text-gray-600 font-medium bg-gray-50 px-4 py-2 rounded-lg">
+                    Page <span className="font-bold text-[#064737]">{page}</span> of <span className="font-bold text-[#064737]">{totalPages}</span>
+                  </div>
+                  
+                  <Button
+                    variant="outline"
+                    size="md"
+                    onClick={() => setPage(p => Math.min(totalPages, p + 1))}
+                    disabled={page === totalPages}
+                    className="flex items-center gap-2 min-w-[100px]"
+                  >
+                    Next
+                    <ChevronRightIcon className="w-4 h-4" />
+                  </Button>
+                </div>
               </div>
             </div>
           )}

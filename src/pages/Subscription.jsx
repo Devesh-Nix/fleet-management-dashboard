@@ -1,15 +1,8 @@
-// src/pages/Subscription.jsx
 import React, { useState, useEffect, useCallback } from "react";
 import {
   Card,
   CardBody,
-  Tabs,
-  TabsHeader,
-  TabsBody,
-  Tab,
-  TabPanel,
   Typography,
-  Button,
   Input,
   Select,
   Option,
@@ -19,6 +12,7 @@ import {
   DialogFooter,
   IconButton,
 } from "@material-tailwind/react";
+import Button from "../components/common/Button";
 import { XMarkIcon } from "@heroicons/react/24/outline";
 import { vehicleAPI, subscriptionPaymentAPI, accountAPI } from "../services/api";
 import { generateReceipt } from "../utils/receiptGenerator";
@@ -672,14 +666,10 @@ export default function Subscription() {
         </span>
         {searchQuery && (
           <Button
-            variant="text"
+            variant="ghost"
             size="md"
             onClick={() => setSearchQuery("")}
-            className="px-6 py-3 bg-gradient-to-r from-purple-200 to-purple-300"
-            style={{ 
-              color: 'rgb(125, 0, 255)',
-              minWidth: '120px'
-            }}
+            className="min-w-[120px]"
           >
             Clear Search
           </Button>
@@ -727,45 +717,38 @@ export default function Subscription() {
     };
 
     return (
-      <div className="mt-6 flex items-center justify-between">
-        <div className="flex items-center space-x-2">
+      <div className="mt-8 flex items-center justify-between border-t pt-6">
+        <div className="flex items-center gap-4">
           <Button
-            variant="outlined"
+            variant="outline"
             size="md"
             onClick={() => setCurrentPage(prev => Math.max(prev - 1, 1))}
             disabled={currentPage === 1}
-            className="flex items-center gap-2 px-6 py-3 bg-gradient-to-r from-purple-200 to-purple-300"
-            style={{ 
-              borderColor: 'rgb(125, 0, 255)', 
-              color: 'rgb(125, 0, 255)',
-              minWidth: '120px'
-            }}
+            className="flex items-center gap-2 min-w-[110px]"
           >
-            <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
+            <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={2.5}>
+              <path strokeLinecap="round" strokeLinejoin="round" d="M15 19l-7-7 7-7" />
             </svg>
             Previous
           </Button>
 
-          <div className="flex items-center space-x-1">
+          <div className="flex items-center gap-1">
             {getPageNumbers().map((page, index) => (
               <Button
                 key={index}
-                variant={page === currentPage ? "filled" : "text"}
+                variant={page === currentPage ? "primary" : "ghost"}
                 size="md"
                 onClick={() => typeof page === 'number' && setCurrentPage(page)}
                 disabled={page === '...'}
-                className={`min-w-[40px] px-3 py-3 ${
+                className={`min-w-[44px] h-10 ${
                   page === '...' 
-                    ? "cursor-default" 
-                    : page === currentPage
-                    ? "bg-gradient-to-r from-purple-400 to-purple-500 text-white"
-                    : "bg-gradient-to-r from-purple-200 to-purple-300"
+                    ? "cursor-default hover:scale-100 active:scale-100 opacity-60" 
+                    : ""
+                } ${
+                  page === currentPage 
+                    ? "font-bold shadow-lg" 
+                    : "font-medium"
                 }`}
-                style={{
-                  color: page === currentPage ? 'white' : 'rgb(125, 0, 255)',
-                  minWidth: '40px'
-                }}
               >
                 {page}
               </Button>
@@ -773,27 +756,22 @@ export default function Subscription() {
           </div>
 
           <Button
-            variant="outlined"
+            variant="outline"
             size="md"
             onClick={() => setCurrentPage(prev => Math.min(prev + 1, totalPages))}
             disabled={currentPage === totalPages}
-            className="flex items-center gap-2 px-6 py-3 bg-gradient-to-r from-purple-200 to-purple-300"
-            style={{ 
-              borderColor: 'rgb(125, 0, 255)', 
-              color: 'rgb(125, 0, 255)',
-              minWidth: '120px'
-            }}
+            className="flex items-center gap-2 min-w-[110px]"
           >
             Next
-            <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+            <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={2.5}>
+              <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
             </svg>
           </Button>
         </div>
 
-        <Typography variant="small" className="text-blue-gray-600">
-          Page {currentPage} of {totalPages}
-        </Typography>
+        <div className="text-sm text-gray-600 font-medium bg-gray-50 px-4 py-2 rounded-lg">
+          Page <span className="font-bold text-[#064737]">{currentPage}</span> of <span className="font-bold text-[#064737]">{totalPages}</span>
+        </div>
       </div>
     );
   };
@@ -898,17 +876,13 @@ export default function Subscription() {
               </Typography>
               {(searchQuery || statusFilter !== "all") && (
                 <Button
-                  variant="text"
+                  variant="ghost"
                   size="md"
                   onClick={() => {
                     setSearchQuery("");
                     setStatusFilter("all");
                   }}
-                  className="mt-2 px-6 py-3 bg-gradient-to-r from-purple-200 to-purple-300"
-                  style={{ 
-                    color: 'rgb(125, 0, 255)',
-                    minWidth: '120px'
-                  }}
+                  className="mt-2 min-w-[120px]"
                 >
                   Clear Filters
                 </Button>
@@ -1062,42 +1036,55 @@ export default function Subscription() {
       
       <Card className="rounded-xl shadow-lg border border-blue-gray-100">
         <CardBody className="p-6">
-          <Tabs value={activeTab}>
-            <TabsHeader
-              className="rounded-lg bg-blue-gray-50 p-1"
-              indicatorProps={{
-                className: "bg-gradient-to-r from-[#b39ddb] to-[#7e57c2] shadow-md rounded-md",
-              }}
-            >
-              <Tab
-                value="order-subscription"
-                className="text-blue-gray-700 font-medium"
+          {/* Custom Tab Navigation */}
+          <div className="mb-8">
+            <div className="flex items-center gap-2 p-1 bg-gray-50 rounded-xl border">
+              <Button
+                variant={activeTab === "order-subscription" ? "primary" : "ghost"}
+                size="md"
                 onClick={() => setActiveTab("order-subscription")}
+                className={`flex-1 ${
+                  activeTab === "order-subscription" 
+                    ? "shadow-lg" 
+                    : "hover:bg-gray-100"
+                }`}
               >
                 Order Subscription
-              </Tab>
-              <Tab
-                value="payments"
-                className="text-blue-gray-700 font-medium"
+              </Button>
+              <Button
+                variant={activeTab === "payments" ? "primary" : "ghost"}
+                size="md"
                 onClick={() => setActiveTab("payments")}
+                className={`flex-1 ${
+                  activeTab === "payments" 
+                    ? "shadow-lg" 
+                    : "hover:bg-gray-100"
+                }`}
               >
                 Payments
-              </Tab>
-              <Tab
-                value="payout"
-                className="text-blue-gray-700 font-medium"
+              </Button>
+              <Button
+                variant={activeTab === "payout" ? "primary" : "ghost"}
+                size="md"
                 onClick={() => setActiveTab("payout")}
+                className={`flex-1 ${
+                  activeTab === "payout" 
+                    ? "shadow-lg" 
+                    : "hover:bg-gray-100"
+                }`}
               >
                 Payout
-              </Tab>
-            </TabsHeader>
-            
-            <TabsBody className="mt-6">
-              <TabPanel value="order-subscription" className="p-0">
-                <Card className="shadow-sm border border-blue-gray-100">
-                  <CardBody className="p-6">
-                    <Typography variant="h6" className="mb-4 text-blue-gray-900">
-                      Vehicle Subscriptions
+              </Button>
+            </div>
+          </div>
+
+          {/* Tab Content */}
+          {activeTab === "order-subscription" && (
+            <div className="p-0">
+              <Card className="shadow-sm border border-blue-gray-100">
+                <CardBody className="p-6">
+                  <Typography variant="h6" className="mb-4 text-blue-gray-900">
+                    Vehicle Subscriptions
                     </Typography>
                     
                     {/* Subscription Counter Information Panel */}
@@ -1182,11 +1169,9 @@ export default function Subscription() {
                           </div>
                           <Button
                             size="md"
+                            variant="primary"
                             onClick={handleProceedToPayment}
-                            className="px-6 py-3 bg-gradient-to-r from-purple-400 to-purple-500 text-white"
-                            style={{ 
-                              minWidth: '160px'
-                            }}
+                            className="min-w-[160px]"
                           >
                             Proceed to Payment
                           </Button>
@@ -1195,9 +1180,11 @@ export default function Subscription() {
                     )}
                   </CardBody>
                 </Card>
-              </TabPanel>
-              
-              <TabPanel value="payments" className="p-0">
+              </div>
+            )}
+            
+            {activeTab === "payments" && (
+              <div className="p-0">
                 <Card className="shadow-sm border border-blue-gray-100">
                   <CardBody className="p-6">
                     {isPaymentMode ? (
@@ -1229,11 +1216,9 @@ export default function Subscription() {
                           </Typography>
                           <Button
                             size="md"
+                            variant="outline"
                             onClick={() => window.location.reload()}
-                            className="px-6 py-3 bg-gradient-to-r from-purple-400 to-purple-500 text-white"
-                            style={{ 
-                              minWidth: '120px'
-                            }}
+                            className="min-w-[120px]"
                           >
                             Refresh
                           </Button>
@@ -1380,9 +1365,11 @@ export default function Subscription() {
                     )}
                   </CardBody>
                 </Card>
-              </TabPanel>
-              
-              <TabPanel value="payout" className="p-0">
+              </div>
+            )}
+            
+            {activeTab === "payout" && (
+              <div className="p-0">
                 <Card className="shadow-sm border border-blue-gray-100">
                   <CardBody className="p-6">
                     <Typography variant="h6" className="text-blue-gray-900">
@@ -1393,9 +1380,8 @@ export default function Subscription() {
                     </Typography>
                   </CardBody>
                 </Card>
-              </TabPanel>
-            </TabsBody>
-          </Tabs>
+              </div>
+            )}
         </CardBody>
       </Card>
 
@@ -1705,33 +1691,22 @@ export default function Subscription() {
         </DialogBody>
         <DialogFooter className="border-t border-blue-gray-100 space-x-2">
           <Button 
-            variant="text" 
+            variant="outline"
             size="md"
             onClick={() => {
               setShowOrderModal(false);
               setShowVehicleDropdown(false);
             }}
-            className="px-6 py-3 bg-gradient-to-r from-purple-200 to-purple-300"
-            style={{ 
-              color: 'rgb(125, 0, 255)',
-              minWidth: '120px'
-            }}
+            className="min-w-[120px]"
           >
             Cancel
           </Button>
           <Button
             size="md"
-            className={`px-6 py-3 ${
-              paymentData.transactionId.trim() 
-                ? "bg-gradient-to-r from-purple-400 to-purple-500" 
-                : "bg-gray-400 cursor-not-allowed"
-            }`}
-            style={{ 
-              color: 'white',
-              minWidth: '160px'
-            }}
+            variant={paymentData.transactionId.trim() ? "primary" : "ghost"}
             onClick={handleCompletePayment}
             disabled={!paymentData.transactionId.trim()}
+            className="min-w-[160px]"
           >
             {paymentData.transactionId.trim() ? "Complete Payment" : "Enter Transaction ID"}
           </Button>

@@ -4,7 +4,6 @@ import {
   CardBody,
   Typography,
   Input,
-  Button,
   Dialog,
   DialogHeader,
   DialogBody,
@@ -14,6 +13,7 @@ import {
   Chip,
   IconButton,
 } from "@material-tailwind/react";
+import { Button } from "../../components/common";
 import { PlusIcon, XMarkIcon, UserPlusIcon, TruckIcon } from "@heroicons/react/24/outline";
 import BulkAssignVehicleDriverModal from "../../components/BulkAssignVehicleDriverModal";
 
@@ -256,28 +256,16 @@ export default function VehicleTab() {
               />
               <Button 
                 size="md"
-                className="flex items-center justify-center gap-2 px-6 py-3 text-xs bg-gradient-to-r from-purple-400 to-purple-500 text-white font-medium rounded-lg shadow-md hover:shadow-lg transition-all duration-200"
                 onClick={() => setBulkAssignModalOpen(true)}
-                style={{ 
-                  backgroundColor: 'rgb(125, 0, 255)',
-                  minWidth: '140px',
-                  height: '40px',
-                  whiteSpace: 'nowrap'
-                }}
+                className="min-w-[140px] h-10 whitespace-nowrap"
               >
-                <span className="inline-block">Bulk Assign</span>
+                <span>Bulk Assign</span>
               </Button>
               <Button 
                 size="md"
-                className="flex items-center justify-center px-6 py-3 text-xs bg-gradient-to-r from-purple-400 to-purple-500 text-white font-medium rounded-lg shadow-md hover:shadow-lg transition-all duration-200"
-                style={{ 
-                  backgroundColor: 'rgb(125, 0, 255)',
-                  minWidth: '140px',
-                  height: '40px',
-                  whiteSpace: 'nowrap'
-                }}
+                className="min-w-[140px] h-10 whitespace-nowrap"
               >
-                <span className="inline-block">EXPORT</span>
+                <span>EXPORT</span>
               </Button>
             </div>
           </div>
@@ -343,15 +331,12 @@ export default function VehicleTab() {
                         <td className="p-3">
                           <Button
                             size="md"
-                            variant="outlined"
-                            className="flex items-center gap-2 px-6 py-3 text-xs border-2 bg-gradient-to-r from-purple-200 to-purple-300 text-purple-700 border-purple-300 font-medium rounded-lg hover:shadow-md transition-all duration-200"
+                            variant="outline"
                             onClick={() => handleAssignDriver(veh)}
                             disabled={loadingDrivers}
-                            style={{ 
-                              minWidth: '140px'
-                            }}
+                            className="min-w-[140px]"
+                            icon={UserPlusIcon}
                           >
-                            <UserPlusIcon className="w-4 h-4" />
                             Assign Driver
                           </Button>
                         </td>
@@ -450,12 +435,9 @@ export default function VehicleTab() {
           <div className="flex gap-3">
             <Button
               size="md"
-              variant="outlined"
+              variant="secondary"
               onClick={() => setAssignDialogOpen(false)}
-              className="px-6 py-3 text-xs border-2 bg-gradient-to-r from-purple-200 to-purple-300 text-purple-700 border-purple-300 font-medium rounded-lg hover:shadow-md transition-all duration-200"
-              style={{ 
-                minWidth: '120px'
-              }}
+              className="min-w-[120px]"
             >
               Cancel
             </Button>
@@ -463,13 +445,9 @@ export default function VehicleTab() {
               size="md"
               onClick={handleConfirmAssign}
               disabled={!selectedDriverId || loadingDrivers}
-              className="px-6 py-3 text-xs flex items-center gap-2 bg-gradient-to-r from-purple-400 to-purple-500 text-white font-medium rounded-lg shadow-md hover:shadow-lg transition-all duration-200"
-              style={{ 
-                backgroundColor: 'rgb(125, 0, 255)',
-                minWidth: '140px'
-              }}
+              className="min-w-[140px]"
+              icon={UserPlusIcon}
             >
-              <UserPlusIcon className="w-4 h-4" />
               Assign Driver
             </Button>
           </div>
