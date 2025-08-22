@@ -3,13 +3,9 @@ import {
   Card,
   CardBody,
   Typography,
-  Button,
   Alert,
   Chip,
   IconButton,
-  Tabs,
-  TabsHeader,
-  Tab,
   Input,
   Select,
   Option,
@@ -18,6 +14,9 @@ import {
   DialogBody,
   DialogFooter,
 } from "@material-tailwind/react";
+import Button from '../components/common/Button';
+import CreateAlert from './Alerts/CreateAlert';
+import ViewAlerts from './Alerts/ViewAlerts';
 import {
   ExclamationTriangleIcon,
   ClockIcon,
@@ -30,6 +29,8 @@ import {
   FunnelIcon,
   ArrowPathIcon,
   MagnifyingGlassIcon,
+  TruckIcon,
+  ExclamationCircleIcon,
 } from "@heroicons/react/24/outline";
 import { vehicleAPI, enhancedGeofenceAPI, API_BASE_URL } from '../services/api';
 
@@ -45,15 +46,20 @@ const Alerts = () => {
   const [statusFilter, setStatusFilter] = useState("all");
   const [selectedAlert, setSelectedAlert] = useState(null);
   const [showDetailDialog, setShowDetailDialog] = useState(false);
+  const [showCreateAlertDialog, setShowCreateAlertDialog] = useState(false);
   const [lastUpdate, setLastUpdate] = useState(null);
   const [autoRefresh, setAutoRefresh] = useState(true);
+  const [currentView, setCurrentView] = useState('alerts'); // 'alerts' or 'viewAlerts'
+  const [viewAlertsKey, setViewAlertsKey] = useState(0); // Force remount of ViewAlerts
 
   // Alert types
   const ALERT_TYPES = {
-    GEOFENCE: 'geofence',
-    STOPPAGE: 'stoppage',
+    GEOFENCE: 'geofence_entry_exit',
+    STOPPAGE: 'unscheduled_stoppage',
     IDLING: 'idling',
-    GPS: 'gps'
+    GPS: 'gps_disconnect',
+    TRIP_ALERT: 'trip_alert',
+    TRIP_DELAY: 'trip_delay'
   };
 
   // Alert categories
@@ -62,7 +68,9 @@ const Alerts = () => {
     [ALERT_TYPES.GEOFENCE]: "Geofence Alerts",
     [ALERT_TYPES.STOPPAGE]: "Unscheduled Stoppages", 
     [ALERT_TYPES.IDLING]: "Excessive Idling",
-    [ALERT_TYPES.GPS]: "GPS Disconnections"
+    [ALERT_TYPES.GPS]: "GPS Disconnections",
+    [ALERT_TYPES.TRIP_ALERT]: "Trip Alerts",
+    [ALERT_TYPES.TRIP_DELAY]: "Trip Delays"
   };
 
   // Severity levels
@@ -227,8 +235,118 @@ const Alerts = () => {
     }
   }, []);
 
-  // Generate alerts based on real vehicle status
-  const generateAlertsFromVehicles = useCallback((vehiclesData) => {
+  // Get user-defined alert rules from localStorage
+  const getUserAlertRules = () => {
+    try {
+      return JSON.parse(localStorage.getItem('alertRules') || '[]')
+    } catch (error) {
+      console.error('Error loading alert rules:', error)
+      return []
+    }
+  }
+
+  // Fetch trips data for trip-related alerts
+  const fetchTripsData = useCallback(async () => {
+    try {
+      const accountId = getAccountId();
+      const token = getAuthToken();
+      
+      if (!accountId || !token) {
+        console.warn('⚠️ Missing authentication for trips data');
+        return [];
+      }
+
+      console.log('🚚 Fetching trips data for alert analysis...');
+      
+      const response = await fetch(`https://api.veyza.in/veyza-api/v0/accounts/${accountId}/trips`, {
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": `Bearer ${token}`,
+        },
+        credentials: "include",
+      });
+
+      if (!response.ok) {
+        throw new Error(`HTTP error! status: ${response.status}`);
+      }
+
+      const data = await response.json();
+      console.log('📊 Trips data fetched:', data);
+      
+      return Array.isArray(data.trips) ? data.trips : data.data || [];
+    } catch (error) {
+      console.error('❌ Error fetching trips data:', error);
+      return [];
+    }
+  }, []);
+
+  // Calculate trip status and delays
+  const calculateTripStatus = (trip) => {
+    const now = new Date();
+    const scheduledDeparture = new Date(trip.departure_datetime);
+    const scheduledArrival = new Date(scheduledDeparture.getTime() + (trip.estimatedTripDuration * 60000));
+    
+    let status = {
+      isDelayed: false,
+      delayMinutes: 0,
+      delayType: null,
+      phase: 'scheduled'
+    };
+
+    if (trip.status === 'Scheduled') {
+      // Check if departure is delayed
+      if (now > scheduledDeparture && !trip.actualStartTime) {
+        status.isDelayed = true;
+        status.delayMinutes = Math.floor((now - scheduledDeparture) / (1000 * 60));
+        status.delayType = 'departure';
+        status.phase = 'departure_delayed';
+      }
+    } else if (trip.status === 'In Progress') {
+      status.phase = 'in_progress';
+      
+      // Check if trip started late
+      if (trip.actualStartTime) {
+        const actualStart = new Date(trip.actualStartTime);
+        const departureDelay = Math.floor((actualStart - scheduledDeparture) / (1000 * 60));
+        
+        if (departureDelay > 0) {
+          status.isDelayed = true;
+          status.delayMinutes = departureDelay;
+          status.delayType = 'departure';
+        }
+      }
+      
+      // Check if trip is taking longer than expected (arrival delay)
+      const expectedArrivalWithDepartureDelay = new Date(scheduledArrival.getTime() + (status.delayMinutes * 60000));
+      if (now > expectedArrivalWithDepartureDelay) {
+        const totalDelay = Math.floor((now - scheduledArrival) / (1000 * 60));
+        if (totalDelay > status.delayMinutes) {
+          status.isDelayed = true;
+          status.delayMinutes = totalDelay;
+          status.delayType = 'arrival';
+          status.phase = 'arrival_delayed';
+        }
+      }
+    } else if (trip.status === 'Completed') {
+      status.phase = 'completed';
+      
+      if (trip.actualEndTime) {
+        const actualEnd = new Date(trip.actualEndTime);
+        const arrivalDelay = Math.floor((actualEnd - scheduledArrival) / (1000 * 60));
+        
+        if (arrivalDelay > 0) {
+          status.isDelayed = true;
+          status.delayMinutes = arrivalDelay;
+          status.delayType = 'arrival';
+        }
+      }
+    }
+
+    return status;
+  };
+
+  // Generate alerts based on user-defined rules
+  const generateAlertsFromVehicles = useCallback(async (vehiclesData) => {
     if (!vehiclesData || vehiclesData.length === 0) {
       console.log('⚠️ No vehicles to generate alerts from');
       return [];
@@ -236,8 +354,20 @@ const Alerts = () => {
 
     const generatedAlerts = [];
     const now = new Date();
+    const userAlertRules = getUserAlertRules();
+
+    // Only proceed if there are user-defined rules
+    if (userAlertRules.length === 0) {
+      console.log('ℹ️ No user-defined alert rules found. No alerts will be generated.');
+      return [];
+    }
+
+    // Fetch trips data for trip-related alerts
+    const tripsData = await fetchTripsData();
+    console.log(`🚚 Fetched ${tripsData.length} trips for analysis`);
 
     console.log(`🔍 Analyzing ${vehiclesData.length} vehicles for alert conditions...`);
+    console.log(`📋 Found ${userAlertRules.length} user-defined alert rules`);
 
     vehiclesData.forEach((vehicle) => {
       if (!vehicle.vehicleNumber) return;
@@ -248,371 +378,243 @@ const Alerts = () => {
 
       console.log(`🚛 ${vehicle.vehicleNumber}: status="${status}", speed="${vehicle.speed}", ignition="${vehicle.ignition}", last_update=${lastUpdate.toLocaleString()}, duration=${durationMinutes.toFixed(1)}min`);
 
-      // GPS Disconnect/Communication Loss alerts
-      // Check for various patterns that indicate GPS issues
-      const gpsIssuePatterns = [
-        'no data since',
-        'communication lost',
-        'gps not found',
-        'device offline',
-        'signal lost'
-      ];
-      
-      const hasGpsIssue = gpsIssuePatterns.some(pattern => status.includes(pattern)) || 
-                         durationMinutes > 30 || // No update for more than 30 minutes
-                         !vehicle.latitude || !vehicle.longitude; // Missing location data
+      // Check user-defined alert rules only
+      userAlertRules.forEach(rule => {
+        if (!rule.isActive) return;
 
-      if (hasGpsIssue) {
-        generatedAlerts.push({
-          id: `gps_${vehicle.vehicleNumber}_${Date.now()}`,
-          type: ALERT_TYPES.GPS,
-          vehicleNumber: vehicle.vehicleNumber,
-          title: 'GPS Connection Lost',
-          description: `Vehicle ${vehicle.vehicleNumber} has lost GPS connection${durationMinutes > 30 ? ` for ${formatDuration(durationMinutes)}` : ''}`,
-          severity: calculateSeverity(durationMinutes),
-          startTime: lastUpdate,
-          duration: durationMinutes,
-          location: vehicle.lastKnownLocation || 'Unknown Location',
-          status: durationMinutes > 240 ? 'critical' : 'active',
-          metadata: {
-            lastLocation: vehicle.lastKnownLocation,
-            signal: 'Lost',
-            provider: vehicle.provider || 'Unknown',
-            speed: vehicle.speed || 'Unknown',
-            ignition: vehicle.ignition || 'Unknown'
-          }
-        });
-      }
+        // Check if this rule applies to this vehicle
+        const appliesToVehicle = rule.isAllVehicles || rule.vehicleNumber === vehicle.vehicleNumber;
+        if (!appliesToVehicle) return;
 
-      // Idling alerts - check for various idle patterns and conditions
-      const idlePatterns = [
-        'idle',
-        'idling',
-        'engine on',
-        'stationary',
-        'stopped with engine on',
-        'parking',
-        'park',
-        'halt',
-        'waiting'
-      ];
-      
-      // Check multiple conditions for idling detection
-      const statusContainsIdlePattern = idlePatterns.some(pattern => status.includes(pattern));
-      const isVehicleStationary = vehicle.speed === 0 || vehicle.speed === '0' || vehicle.speed === '0 km/h';
-      const hasIgnitionOn = vehicle.ignition === 'on' || vehicle.ignition === 'On' || vehicle.ignition === true || vehicle.ignition === 1;
-      const isLowSpeed = vehicle.speed && parseFloat(vehicle.speed.toString().replace(/[^\d.]/g, '')) <= 2; // Less than 2 km/h
-      
-      // More comprehensive idling detection
-      const isIdling = statusContainsIdlePattern || 
-                      (isVehicleStationary && hasIgnitionOn && durationMinutes > 10) ||
-                      (isLowSpeed && hasIgnitionOn && durationMinutes > 15) ||
-                      (status.includes('stopped') && hasIgnitionOn && durationMinutes > 10);
-      
-      console.log(`🔍 Idling check for ${vehicle.vehicleNumber}: status="${status}", speed="${vehicle.speed}", ignition="${vehicle.ignition}", duration=${durationMinutes}min, isIdling=${isIdling}`);
-      
-      if (isIdling && durationMinutes > 10) { // Reduced threshold from 15 to 10 minutes
-        // Calculate environmental impact
-        const fuelWastedLiters = Math.round(durationMinutes * 0.5); // ~0.5L per minute
-        const co2EmissionsKg = Math.round(durationMinutes * 2.3); // ~2.3kg CO2 per minute
-        const estimatedCost = fuelWastedLiters * 100; // ₹100 per liter
-        
-        console.log(`🚨 Creating idling alert for ${vehicle.vehicleNumber} - Duration: ${durationMinutes}min`);
-        
-        generatedAlerts.push({
-          id: `idle_${vehicle.vehicleNumber}_${Date.now()}`,
-          type: ALERT_TYPES.IDLING,
-          vehicleNumber: vehicle.vehicleNumber,
-          title: 'Excessive Idling Detected',
-          description: `Vehicle ${vehicle.vehicleNumber} has been idling for ${formatDuration(durationMinutes)}`,
-          severity: calculateSeverity(durationMinutes),
-          startTime: lastUpdate,
-          duration: durationMinutes,
-          location: vehicle.lastKnownLocation || 'Unknown Location',
-          status: 'active',
-          metadata: {
-            fuelWasted: `${fuelWastedLiters}L`,
-            co2Emissions: `${co2EmissionsKg}kg`,
-            estimatedCost: `₹${estimatedCost}`,
-            engineStatus: hasIgnitionOn ? 'Running' : 'Unknown',
-            ignition: vehicle.ignition || 'Unknown',
-            speed: vehicle.speed || '0 km/h',
-            detectionReason: statusContainsIdlePattern ? 'Status pattern match' : 
-                           (isVehicleStationary && hasIgnitionOn) ? 'Stationary with ignition on' :
-                           (isLowSpeed && hasIgnitionOn) ? 'Low speed with ignition on' : 'Extended stop with ignition on',
-            rawStatus: status,
-            rawSpeed: vehicle.speed,
-            rawIgnition: vehicle.ignition
-          }
-        });
-      }
+        let shouldTriggerAlert = false;
+        let alertTitle = '';
+        let alertDescription = '';
 
-      // Unscheduled Stoppage alerts
-      const stoppagePatterns = [
-        'stopped',
-        'parked',
-        'halted',
-        'stationary'
-      ];
-      
-      const isStopped = stoppagePatterns.some(pattern => status.includes(pattern));
-      
-      if (isStopped && durationMinutes > 30) {
-        // Check if this might be a scheduled stop (you could enhance this with geofence data)
-        const isLikelyScheduled = status.includes('scheduled') || 
-                                status.includes('depot') || 
-                                status.includes('terminal') ||
-                                status.includes('hub');
-        
-        if (!isLikelyScheduled) {
-          generatedAlerts.push({
-            id: `stoppage_${vehicle.vehicleNumber}_${Date.now()}`,
-            type: ALERT_TYPES.STOPPAGE,
-            vehicleNumber: vehicle.vehicleNumber,
-            title: 'Unscheduled Stoppage',
-            description: `Vehicle ${vehicle.vehicleNumber} has stopped unexpectedly for ${formatDuration(durationMinutes)}`,
-            severity: calculateSeverity(durationMinutes),
-            startTime: lastUpdate,
-            duration: durationMinutes,
-            location: vehicle.lastKnownLocation || 'Unknown Location',
-            status: 'active',
-            metadata: {
-              stopReason: 'Unknown',
-              ignition: vehicle.ignition || 'Unknown',
-              speed: vehicle.speed || '0 km/h',
-              odometer: vehicle.odometer || 'Unknown'
+        switch (rule.alertType) {
+          case 'idling':
+            // Check for various idle patterns and conditions
+            const idlePatterns = [
+              'idle', 'idling', 'engine on', 'stationary', 'stopped with engine on', 'parking', 'park', 'halt', 'waiting'
+            ];
+            const statusContainsIdlePattern = idlePatterns.some(pattern => status.includes(pattern));
+            const isVehicleStationary = vehicle.speed === 0 || vehicle.speed === '0' || vehicle.speed === '0 km/h';
+            const hasIgnitionOn = vehicle.ignition === 'on' || vehicle.ignition === 'On' || vehicle.ignition === true || vehicle.ignition === 1;
+            const isLowSpeed = vehicle.speed && parseFloat(vehicle.speed.toString().replace(/[^\d.]/g, '')) <= 2;
+            
+            const isIdling = statusContainsIdlePattern || 
+                            (isVehicleStationary && hasIgnitionOn && durationMinutes > rule.thresholdTime) ||
+                            (isLowSpeed && hasIgnitionOn && durationMinutes > rule.thresholdTime) ||
+                            (status.includes('stopped') && hasIgnitionOn && durationMinutes > rule.thresholdTime);
+
+            if (isIdling && durationMinutes >= rule.thresholdTime) {
+              shouldTriggerAlert = true;
+              alertTitle = `Excessive Idling Alert (${rule.thresholdTime}min rule)`;
+              alertDescription = `Vehicle ${vehicle.vehicleNumber} has been idling for ${formatDuration(durationMinutes)} (exceeds ${rule.thresholdTime}min threshold)`;
             }
-          });
+            break;
+
+          case 'unscheduled_stoppage':
+            const stoppagePatterns = ['stopped', 'parked', 'halted', 'stationary'];
+            const isStopped = stoppagePatterns.some(pattern => status.includes(pattern));
+            const isLikelyScheduled = status.includes('scheduled') || status.includes('depot') || status.includes('terminal') || status.includes('hub');
+            
+            if (isStopped && !isLikelyScheduled && durationMinutes >= rule.thresholdTime) {
+              shouldTriggerAlert = true;
+              alertTitle = `Unscheduled Stoppage Alert (${rule.thresholdTime}min rule)`;
+              alertDescription = `Vehicle ${vehicle.vehicleNumber} has stopped unexpectedly for ${formatDuration(durationMinutes)} (exceeds ${rule.thresholdTime}min threshold)`;
+            }
+            break;
+
+          case 'gps_disconnect':
+            const gpsIssuePatterns = ['no data since', 'communication lost', 'gps not found', 'device offline', 'signal lost'];
+            const hasGpsIssue = gpsIssuePatterns.some(pattern => status.includes(pattern)) || 
+                               durationMinutes >= rule.thresholdTime || 
+                               !vehicle.latitude || !vehicle.longitude;
+
+            if (hasGpsIssue && durationMinutes >= rule.thresholdTime) {
+              shouldTriggerAlert = true;
+              alertTitle = `GPS Disconnection Alert (${rule.thresholdTime}min rule)`;
+              alertDescription = `Vehicle ${vehicle.vehicleNumber} has lost GPS connection for ${formatDuration(durationMinutes)} (exceeds ${rule.thresholdTime}min threshold)`;
+            }
+            break;
+
+          case 'geofence_entry_exit':
+            // This would require geofence data - for now, we'll create a placeholder
+            // You would need to implement actual geofence checking logic here
+            console.log(`📍 Geofence rule for ${vehicle.vehicleNumber} - would need geofence data to implement`);
+            break;
+
+          case 'trip_alert':
+          case 'trip_delay':
+            // Find trips for this vehicle
+            const vehicleTrips = tripsData.filter(trip => 
+              trip.vehicle?.number === vehicle.vehicleNumber || 
+              trip.vehicle?.vehicleNumber === vehicle.vehicleNumber
+            );
+            
+            console.log(`🚚 Found ${vehicleTrips.length} trips for vehicle ${vehicle.vehicleNumber}`);
+            
+            vehicleTrips.forEach(trip => {
+              const tripStatus = calculateTripStatus(trip);
+              console.log(`🔍 Trip ${trip._id} status:`, tripStatus);
+              
+              // Check if trip alert should be triggered based on rule type
+              let shouldTriggerTripAlert = false;
+              let tripAlertTitle = '';
+              let tripAlertDescription = '';
+              
+              if (rule.alertType === 'trip_delay') {
+                // Trip delay alert - trigger when trip is delayed beyond threshold
+                if (tripStatus.isDelayed && tripStatus.delayMinutes >= rule.thresholdTime) {
+                  shouldTriggerTripAlert = true;
+                  tripAlertTitle = `Trip Delay Alert (${rule.thresholdTime}min rule)`;
+                  tripAlertDescription = `Trip for vehicle ${vehicle.vehicleNumber} is delayed by ${tripStatus.delayMinutes} minutes (${tripStatus.delayType} delay) - exceeds ${rule.thresholdTime}min threshold`;
+                }
+              } else if (rule.alertType === 'trip_alert') {
+                // General trip alert - can be for various trip issues
+                const isOverdue = tripStatus.phase === 'departure_delayed' || tripStatus.phase === 'arrival_delayed';
+                const isLongOverdue = tripStatus.delayMinutes >= rule.thresholdTime;
+                
+                if (isOverdue && isLongOverdue) {
+                  shouldTriggerTripAlert = true;
+                  tripAlertTitle = `Trip Alert (${rule.thresholdTime}min rule)`;
+                  
+                  if (tripStatus.phase === 'departure_delayed') {
+                    tripAlertDescription = `Vehicle ${vehicle.vehicleNumber} has not departed as scheduled - ${tripStatus.delayMinutes} minutes overdue (exceeds ${rule.thresholdTime}min threshold)`;
+                  } else if (tripStatus.phase === 'arrival_delayed') {
+                    tripAlertDescription = `Trip for vehicle ${vehicle.vehicleNumber} is running behind schedule - ${tripStatus.delayMinutes} minutes delayed (exceeds ${rule.thresholdTime}min threshold)`;
+                  }
+                }
+              }
+              
+              if (shouldTriggerTripAlert) {
+                // Create unique ID for trip alert to avoid duplicates
+                const tripAlertId = `${rule.alertType}_${vehicle.vehicleNumber}_${trip._id}_${rule.id}`;
+                const hasExistingTripAlert = generatedAlerts.some(alert => alert.id === tripAlertId);
+                
+                if (!hasExistingTripAlert) {
+                  console.log(`� Creating trip alert for ${vehicle.vehicleNumber} - Trip: ${trip._id}`);
+                  
+                  // Calculate potential cost impact of delays
+                  const estimatedCostImpact = tripStatus.delayMinutes * 50; // ₹50 per minute delay
+                  
+                  const tripMetadata = {
+                    ruleId: rule.id,
+                    thresholdTime: `${rule.thresholdTime} minutes`,
+                    actualDelay: `${tripStatus.delayMinutes} minutes`,
+                    delayType: tripStatus.delayType,
+                    tripPhase: tripStatus.phase,
+                    tripId: trip._id,
+                    source: trip.source?.name || 'Unknown',
+                    destination: trip.destination?.name || 'Unknown',
+                    scheduledDeparture: trip.departure_datetime,
+                    actualDeparture: trip.actualStartTime || 'Not started',
+                    tripStatus: trip.status,
+                    estimatedCostImpact: `₹${estimatedCostImpact}`,
+                    delayReason: trip.delayReason || 'Unknown',
+                    driverName: trip.driver?.name || 'Unknown',
+                    ruleCreatedAt: rule.createdAt,
+                    source: 'user_defined_rule'
+                  };
+                  
+                  generatedAlerts.push({
+                    id: tripAlertId,
+                    type: rule.alertType,
+                    vehicleNumber: vehicle.vehicleNumber,
+                    title: tripAlertTitle,
+                    description: tripAlertDescription,
+                    severity: calculateSeverity(tripStatus.delayMinutes),
+                    startTime: new Date(trip.departure_datetime),
+                    duration: tripStatus.delayMinutes,
+                    location: `${trip.source?.name || 'Unknown'} → ${trip.destination?.name || 'Unknown'}`,
+                    status: 'active',
+                    metadata: tripMetadata,
+                    isUserDefinedRule: true,
+                    isTripAlert: true
+                  });
+                }
+              }
+            });
+            break;
         }
-      }
+
+        if (shouldTriggerAlert) {
+          // Check if we already have an alert for this vehicle and rule to avoid duplicates
+          const existingAlertId = `${rule.alertType}_${vehicle.vehicleNumber}_${rule.id}`;
+          const hasExistingAlert = generatedAlerts.some(alert => alert.id === existingAlertId);
+          
+          if (!hasExistingAlert) {
+            console.log(`🚨 Creating user-defined alert for ${vehicle.vehicleNumber} - ${rule.alertType}`);
+            
+            // Calculate environmental impact for idling
+            let metadata = {
+              ruleId: rule.id,
+              thresholdTime: `${rule.thresholdTime} minutes`,
+              actualDuration: `${durationMinutes.toFixed(1)} minutes`,
+              ruleCreatedAt: rule.createdAt,
+              source: 'user_defined_rule'
+            };
+
+            if (rule.alertType === 'idling') {
+              const fuelWastedLiters = Math.round(durationMinutes * 0.5);
+              const co2EmissionsKg = Math.round(durationMinutes * 2.3);
+              const estimatedCost = fuelWastedLiters * 100;
+              
+              metadata = {
+                ...metadata,
+                fuelWasted: `${fuelWastedLiters}L`,
+                co2Emissions: `${co2EmissionsKg}kg`,
+                estimatedCost: `₹${estimatedCost}`,
+                engineStatus: vehicle.ignition || 'Unknown'
+              };
+            }
+
+            generatedAlerts.push({
+              id: existingAlertId,
+              type: rule.alertType,
+              vehicleNumber: vehicle.vehicleNumber,
+              title: alertTitle,
+              description: alertDescription,
+              severity: calculateSeverity(durationMinutes),
+              startTime: lastUpdate,
+              duration: durationMinutes,
+              location: vehicle.lastKnownLocation || 'Unknown Location',
+              status: 'active',
+              metadata: metadata,
+              isUserDefinedRule: true
+            });
+          }
+        }
+      });
     });
 
-    console.log(`✅ Generated ${generatedAlerts.length} alerts from real vehicle data`);
+    console.log(`✅ Generated ${generatedAlerts.length} alerts from user-defined rules only`);
     return generatedAlerts;
   }, []);
 
-  // Fetch real geofence alerts from API
+  // Generate geofence alerts based only on user-defined rules
   const fetchGeofenceAlerts = useCallback(async () => {
-    try {
-      console.log('📍 Fetching geofence alerts from multiple sources...');
-      
-      const accountId = getAccountId();
-      const token = getAuthToken();
-      
-      if (!accountId || !token) {
-        console.warn('⚠️ Missing authentication for geofence alerts');
-        return [];
-      }
-
-      console.log(`🔑 Using account: ${accountId}`);
-      
-      const geofenceAlerts = [];
-      let totalEventsFound = 0;
-
-      // Try 1: Get active geofence events
-      try {
-        console.log('🔄 Trying active geofence events API...');
-        const activeEventsResponse = await enhancedGeofenceAPI.getActiveEvents();
-        console.log('📡 Active geofence events response:', activeEventsResponse);
-
-        if (activeEventsResponse && activeEventsResponse.success && activeEventsResponse.data && Array.isArray(activeEventsResponse.data)) {
-          console.log(`✅ Found ${activeEventsResponse.data.length} active geofence events`);
-          totalEventsFound += activeEventsResponse.data.length;
-          
-          activeEventsResponse.data.forEach(event => {
-            const entryTime = new Date(event.entryTimestamp);
-            const now = new Date();
-            const durationMinutes = getTimeDifferenceInMinutes(entryTime, now);
-
-            geofenceAlerts.push({
-              id: `geofence_active_${event._id}`,
-              type: ALERT_TYPES.GEOFENCE,
-              vehicleNumber: event.vehicleNumber || event.entityIdentifier || 'Unknown Vehicle',
-              title: 'Active Geofence Alert',
-              description: `${event.entityType === 'vehicle' ? 'Vehicle' : 'Driver'} ${event.entityName || event.entityIdentifier} is currently at: ${event.geofenceName}`,
-              severity: calculateSeverity(durationMinutes),
-              startTime: entryTime,
-              duration: durationMinutes,
-              location: event.geofenceName || 'Unknown Geofence',
-              status: 'active',
-              metadata: {
-                geofenceName: event.geofenceName,
-                entityType: event.entityType,
-                entityId: event.entityIdentifier,
-                geofenceId: event.geofenceId,
-                entryLatitude: event.entryLatitude,
-                entryLongitude: event.entryLongitude,
-                exitLatitude: event.exitLatitude,
-                exitLongitude: event.exitLongitude,
-                stopDuration: event.stopDuration,
-                entryDate: event.entryDate,
-                entryTime: event.entryTime,
-                source: 'active_events'
-              }
-            });
-          });
-        } else {
-          console.log('ℹ️ No active geofence events found or unexpected response format');
-        }
-      } catch (activeErr) {
-        console.error('❌ Error fetching active geofence events:', activeErr);
-      }
-
-      // Try 2: Get all recent geofence events
-      try {
-        console.log('🔄 Trying all geofence events API...');
-        const allEventsResponse = await enhancedGeofenceAPI.getEvents({ 
-          limit: 50, 
-          sortBy: 'entryTimestamp', 
-          sortOrder: 'desc' 
-        });
-        console.log('📡 All geofence events response:', allEventsResponse);
-
-        if (allEventsResponse && allEventsResponse.success && allEventsResponse.data && Array.isArray(allEventsResponse.data)) {
-          console.log(`✅ Found ${allEventsResponse.data.length} total geofence events`);
-          
-          // Filter for events with meaningful duration and not already added
-          const existingIds = new Set(geofenceAlerts.map(alert => alert.id.replace('geofence_active_', '')));
-          
-          allEventsResponse.data.forEach(event => {
-            if (existingIds.has(event._id)) {
-              return; // Skip duplicates
-            }
-
-            const hasExitTime = event.exitTimestamp && event.exitTimestamp !== null;
-            const entryTime = new Date(event.entryTimestamp);
-            let durationMinutes = 0;
-            let isCompleted = false;
-            let alertTitle = '';
-            let alertDescription = '';
-
-            if (hasExitTime) {
-              // Completed event
-              const exitTime = new Date(event.exitTimestamp);
-              durationMinutes = event.totalDurationMs ? event.totalDurationMs / (1000 * 60) : getTimeDifferenceInMinutes(entryTime, exitTime);
-              isCompleted = true;
-              alertTitle = 'Completed Geofence Alert';
-              alertDescription = `${event.entityType === 'vehicle' ? 'Vehicle' : 'Driver'} ${event.entityName || event.entityIdentifier} spent ${formatDuration(durationMinutes)} at: ${event.geofenceName}`;
-            } else {
-              // Ongoing event
-              const now = new Date();
-              durationMinutes = getTimeDifferenceInMinutes(entryTime, now);
-              isCompleted = false;
-              alertTitle = 'Active Geofence Alert';
-              alertDescription = `${event.entityType === 'vehicle' ? 'Vehicle' : 'Driver'} ${event.entityName || event.entityIdentifier} is at: ${event.geofenceName} for ${formatDuration(durationMinutes)}`;
-            }
-
-            // Only add events with meaningful duration (at least 1 minute)
-            if (durationMinutes >= 1) {
-              geofenceAlerts.push({
-                id: `geofence_${isCompleted ? 'completed' : 'ongoing'}_${event._id}`,
-                type: ALERT_TYPES.GEOFENCE,
-                vehicleNumber: event.vehicleNumber || event.entityIdentifier || 'Unknown Vehicle',
-                title: alertTitle,
-                description: alertDescription,
-                severity: isCompleted ? null : calculateSeverity(durationMinutes), // No severity for completed alerts
-                startTime: entryTime,
-                endTime: hasExitTime ? new Date(event.exitTimestamp) : null,
-                duration: durationMinutes,
-                location: event.geofenceName || 'Unknown Geofence',
-                status: isCompleted ? 'resolved' : 'active',
-                isCompleted: isCompleted, // Flag to identify completed geofence alerts
-                metadata: {
-                  geofenceName: event.geofenceName,
-                  entityType: event.entityType,
-                  entityId: event.entityIdentifier || event.vehicleNumber,
-                  geofenceId: event.geofenceId,
-                  entryLatitude: event.entryLatitude,
-                  entryLongitude: event.entryLongitude,
-                  exitLatitude: event.exitLatitude,
-                  exitLongitude: event.exitLongitude,
-                  totalDuration: formatDuration(durationMinutes),
-                  entryDateTime: entryTime.toLocaleString(),
-                  exitDateTime: hasExitTime ? new Date(event.exitTimestamp).toLocaleString() : 'Still inside',
-                  completionStatus: isCompleted ? 'Completed' : 'Active',
-                  source: 'all_events'
-                }
-              });
-              totalEventsFound++;
-            }
-          });
-        } else {
-          console.log('ℹ️ No geofence events found in all events API or unexpected response format');
-        }
-      } catch (allErr) {
-        console.error('❌ Error fetching all geofence events:', allErr);
-      }
-
-      console.log(`✅ Generated ${geofenceAlerts.length} geofence alerts from ${totalEventsFound} total events`);
-
-      // If no real data found, create some sample data for testing (remove this in production)
-      if (geofenceAlerts.length === 0 && process.env.NODE_ENV === 'development') {
-        console.log('🧪 No real geofence data found, creating sample data for testing...');
-        
-        // Sample geofence alert for testing
-        const sampleAlert = {
-          id: 'geofence_sample_123',
-          type: ALERT_TYPES.GEOFENCE,
-          vehicleNumber: 'SAMPLE-001',
-          title: 'Sample Geofence Alert',
-          description: 'Vehicle SAMPLE-001 spent 45 minutes at: Test Geofence Area',
-          severity: null, // No severity for completed geofence alerts
-          startTime: new Date(Date.now() - 45 * 60 * 1000), // 45 minutes ago
-          endTime: new Date(),
-          duration: 45,
-          location: 'Test Geofence Area',
-          status: 'resolved',
-          isCompleted: true, // Flag to identify completed geofence alerts
-          status: 'resolved',
-          metadata: {
-            geofenceName: 'Test Geofence Area',
-            entityType: 'vehicle',
-            entityId: 'SAMPLE-001',
-            geofenceId: 'test_geofence_001',
-            totalDuration: '45m',
-            entryDateTime: new Date(Date.now() - 45 * 60 * 1000).toLocaleString(),
-            exitDateTime: new Date().toLocaleString(),
-            completionStatus: 'Completed',
-            source: 'sample_data',
-            note: 'This is sample data for testing - remove in production'
-          }
-        };
-
-        geofenceAlerts.push(sampleAlert);
-        console.log('✅ Added sample geofence alert for testing');
-      }
-
-      return geofenceAlerts;
-    } catch (err) {
-      console.error('❌ Error fetching geofence alerts:', err);
-      console.error('Error details:', err.message);
-      
-      // Return empty array instead of mock data
-      return [];
-    }
+    console.log('� Geofence alerts now handled by user-defined rules only');
+    
+    // Geofence alerts are now generated only through user-defined rules in generateAlertsFromVehicles
+    // This function returns empty array as geofence logic is integrated into the main alert generation
+    return [];
   }, []);
 
-  // Combine all alerts
+  // Combine all alerts (now only user-defined rules)
   const fetchAllAlerts = useCallback(async () => {
     setLoading(true);
     setError("");
     
     try {
-      console.log('🔄 Fetching all alerts...');
+      console.log('🔄 Fetching all alerts from user-defined rules only...');
       
-      // Fetch geofence alerts
-      const geofenceAlerts = await fetchGeofenceAlerts();
+      // Generate alerts from vehicle status and trip data based on user-defined rules only
+      const vehicleAlerts = await generateAlertsFromVehicles(vehicles);
       
-      // Generate alerts from vehicle status
-      const vehicleAlerts = generateAlertsFromVehicles(vehicles);
-      
-      // Combine and sort by priority
-      const allAlerts = [...geofenceAlerts, ...vehicleAlerts]
+      // Sort by priority
+      const allAlerts = vehicleAlerts
         .sort((a, b) => {
-          // Put completed geofence alerts at the bottom
-          if (a.isCompleted && !b.isCompleted) return 1;
-          if (!a.isCompleted && b.isCompleted) return -1;
-          
           // Sort by severity first (handle null severity)
           const severityOrder = { critical: 4, high: 3, medium: 2, low: 1 };
           const aSeverity = a.severity ? severityOrder[a.severity] || 0 : 0;
@@ -627,7 +629,8 @@ const Alerts = () => {
       setAlerts(allAlerts);
       setLastUpdate(new Date());
       
-      console.log(`✅ Total alerts loaded: ${allAlerts.length}`);
+      console.log(`✅ Total alerts loaded: ${allAlerts.length} (from user-defined rules only)`);
+      console.log(`🚚 Trip alerts: ${allAlerts.filter(a => a.isTripAlert).length}`);
       
     } catch (err) {
       setError(err.message || 'Failed to fetch alerts');
@@ -635,7 +638,7 @@ const Alerts = () => {
     } finally {
       setLoading(false);
     }
-  }, [vehicles, fetchGeofenceAlerts, generateAlertsFromVehicles]);
+  }, [vehicles, generateAlertsFromVehicles]);
 
   // Initial data fetch
   useEffect(() => {
@@ -728,6 +731,8 @@ const Alerts = () => {
       [ALERT_TYPES.STOPPAGE]: alerts.filter(a => a.type === ALERT_TYPES.STOPPAGE).length,
       [ALERT_TYPES.IDLING]: alerts.filter(a => a.type === ALERT_TYPES.IDLING).length,
       [ALERT_TYPES.GPS]: alerts.filter(a => a.type === ALERT_TYPES.GPS).length,
+      [ALERT_TYPES.TRIP_ALERT]: alerts.filter(a => a.type === ALERT_TYPES.TRIP_ALERT).length,
+      [ALERT_TYPES.TRIP_DELAY]: alerts.filter(a => a.type === ALERT_TYPES.TRIP_DELAY).length,
     };
     
     return counts;
@@ -751,6 +756,8 @@ const Alerts = () => {
       case ALERT_TYPES.STOPPAGE: return StopIcon;
       case ALERT_TYPES.IDLING: return ClockIcon;
       case ALERT_TYPES.GPS: return SignalSlashIcon;
+      case ALERT_TYPES.TRIP_ALERT: return TruckIcon;
+      case ALERT_TYPES.TRIP_DELAY: return ExclamationCircleIcon;
       default: return ExclamationTriangleIcon;
     }
   };
@@ -787,79 +794,69 @@ const Alerts = () => {
 
   return (
     <div className="p-6 space-y-6">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+      {/* Show ViewAlerts component if currentView is 'viewAlerts' */}
+      {currentView === 'viewAlerts' && (
         <div>
-          <Typography variant="h4" className="font-bold">
-            Fleet Alerts
-          </Typography>
-          <Typography variant="small" color="gray">
-            Real-time monitoring of geofence violations, stoppages, idling, and GPS issues
-          </Typography>
-          {lastUpdate && (
-            <Typography variant="small" color="gray" className="mt-1">
-              Last updated: {lastUpdate.toLocaleTimeString()}
-            </Typography>
-          )}
+          <div className="mb-6">
+            <Button
+              variant="outline"
+              onClick={() => setCurrentView('alerts')}
+              className="flex items-center gap-2"
+            >
+              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 19l-7-7m0 0l7-7m-7 7h18" />
+              </svg>
+              Back to Alerts
+            </Button>
+          </div>
+          <ViewAlerts key={viewAlertsKey} />
         </div>
+      )}
+      
+      {/* Show main alerts view if currentView is 'alerts' */}
+      {currentView === 'alerts' && (
+        <>
+          {/* Header */}
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+            <div>
+              <Typography variant="h4" className="font-bold">
+                Fleet Alerts
+              </Typography>
+              {lastUpdate && (
+                <Typography variant="small" color="gray" className="mt-1">
+                  Last updated: {lastUpdate.toLocaleTimeString()}
+                </Typography>
+              )}
+            </div>
         
         <div className="flex items-center gap-2">
           <Button
             size="md"
-            variant={autoRefresh ? "filled" : "outlined"}
-            onClick={() => setAutoRefresh(!autoRefresh)}
-            className={`flex items-center gap-2 ${autoRefresh ? 'bg-green-500' : ''}`}
+            variant="primary"
+            onClick={() => setShowCreateAlertDialog(true)}
+            className="flex items-center gap-2"
           >
-            <ArrowPathIcon className={`w-4 h-4 ${autoRefresh ? 'animate-spin' : ''}`} />
-            Auto Refresh
+            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
+            </svg>
+            Create Alert 
           </Button>
           
           <Button
             size="md"
-            onClick={fetchAllAlerts}
-            disabled={loading}
-            className="flex items-center gap-2 bg-purple-500"
+            variant="outline"
+            onClick={() => {
+              setCurrentView('viewAlerts');
+              setViewAlertsKey(prev => prev + 1); // Force ViewAlerts to remount with fresh data
+            }}
+            className="flex items-center gap-2"
           >
-            <ArrowPathIcon className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
-            Refresh
+            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5H7a2 2 0 00-2 2v10a2 2 0 002 2h8a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
+            </svg>
+            View Alert Rules ({getUserAlertRules().filter(r => r.isActive).length})
           </Button>
         </div>
-      </div>
-
-      {/* Alert Statistics */}
-      <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
-        <Card>
-          <CardBody className="text-center">
-            <Typography variant="h4" className="font-bold text-blue-600">
-              {alertStats.total}
-            </Typography>
-            <Typography variant="small" color="gray">
-              Total Alerts
-            </Typography>
-          </CardBody>
-        </Card>
-        
-        <Card>
-          <CardBody className="text-center">
-            <Typography variant="h4" className="font-bold text-red-600">
-              {alertStats.critical}
-            </Typography>
-            <Typography variant="small" color="gray">
-              Critical Alerts
-            </Typography>
-          </CardBody>
-        </Card>
-        
-        <Card>
-          <CardBody className="text-center">
-            <Typography variant="h4" className="font-bold text-orange-600">
-              {alertStats.bySeverity.high || 0}
-            </Typography>
-            <Typography variant="small" color="gray">
-              High Priority
-            </Typography>
-          </CardBody>
-        </Card>
       </div>
 
       {/* Error Alert */}
@@ -877,42 +874,33 @@ const Alerts = () => {
       {/* Alert Tabs */}
       <Card>
         <CardBody>
-          <Tabs value={activeTab} className="w-full">
-            <TabsHeader
-              className="rounded-none border-b border-blue-gray-50 bg-transparent p-0"
-              indicatorProps={{
-                className: "bg-transparent border-b-2 border-blue-500 shadow-none rounded-none",
-              }}
-            >
-              {Object.entries(alertCategories).map(([key, label]) => (
-                <Tab 
-                  key={key} 
-                  value={key}
-                  onClick={() => handleTabChange(key)}
-                  className={`${
-                    activeTab === key 
-                      ? 'text-blue-600 border-b-2 border-blue-600 bg-blue-50' 
-                      : 'text-gray-600 hover:text-blue-600 hover:bg-gray-50'
-                  } py-3 px-4 font-medium transition-all duration-200 cursor-pointer relative`}
-                >
-                  <div className="flex items-center gap-2">
-                    <span>{label}</span>
-                    {alertCounts[key] > 0 && (
-                      <Chip
-                        size="sm"
-                        value={alertCounts[key]}
-                        className={`${
-                          activeTab === key 
-                            ? 'bg-blue-500 text-white' 
-                            : 'bg-red-500 text-white'
-                        } min-w-[20px] h-5 text-xs`}
-                      />
-                    )}
-                  </div>
-                </Tab>
-              ))}
-            </TabsHeader>
-          </Tabs>
+          <div className="flex flex-wrap justify-center gap-2 p-2 bg-gray-50 rounded-lg overflow-x-auto">
+            {Object.entries(alertCategories).map(([key, label]) => (
+              <Button
+                key={key}
+                variant={activeTab === key ? 'primary' : 'ghost'}
+                size="sm"
+                onClick={() => handleTabChange(key)}
+                className="whitespace-nowrap flex-shrink-0"
+              >
+                <div className="flex items-center gap-2">
+                  <span>{label}</span>
+                  {alertCounts[key] > 0 && (
+                    <span className={`
+                      inline-flex items-center justify-center min-w-[20px] h-5 px-2 
+                      text-xs font-medium rounded-full
+                      ${activeTab === key 
+                        ? 'bg-white/20 text-white' 
+                        : 'bg-red-500 text-white'
+                      }
+                    `}>
+                      {alertCounts[key]}
+                    </span>
+                  )}
+                </div>
+              </Button>
+            ))}
+          </div>
           
           {/* Tab Content Info */}
           <div className="mt-4 p-3 bg-gray-50 rounded-lg">
@@ -922,55 +910,6 @@ const Alerts = () => {
                 : `Showing ${filteredAlerts.length} ${alertCategories[activeTab].toLowerCase()}`
               }
             </Typography>
-          </div>
-        </CardBody>
-      </Card>
-
-      {/* Filters */}
-      <Card>
-        <CardBody>
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-            <Input
-              label="Search alerts"
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              icon={<FunnelIcon className="w-4 h-4" />}
-            />
-            
-            <Select
-              label="Severity"
-              value={severityFilter}
-              onChange={(value) => setSeverityFilter(value)}
-            >
-              <Option value="all">All Severities</Option>
-              {Object.entries(SEVERITY_LEVELS).map(([key, level]) => (
-                <Option key={key} value={key}>{level.label}</Option>
-              ))}
-            </Select>
-            
-            <Select
-              label="Status"
-              value={statusFilter}
-              onChange={(value) => setStatusFilter(value)}
-            >
-              <Option value="all">All Status</Option>
-              <Option value="active">Active</Option>
-              <Option value="critical">Critical</Option>
-              <Option value="resolved">Resolved</Option>
-            </Select>
-            
-            <Button
-              variant="outlined"
-              onClick={() => {
-                setSearchTerm("");
-                setSeverityFilter("all");
-                setStatusFilter("all");
-              }}
-              className="flex items-center gap-2"
-            >
-              <XMarkIcon className="w-4 h-4" />
-              Clear Filters
-            </Button>
           </div>
         </CardBody>
       </Card>
@@ -1000,7 +939,7 @@ const Alerts = () => {
               {(searchTerm || severityFilter !== 'all' || statusFilter !== 'all') && (
                 <Button
                   size="sm"
-                  variant="outlined"
+                  variant="outline"
                   onClick={() => {
                     setSearchTerm("");
                     setSeverityFilter("all");
@@ -1014,11 +953,12 @@ const Alerts = () => {
               {error && (
                 <Button
                   size="sm"
+                  variant="primary"
                   onClick={() => {
                     setError("");
                     fetchVehicles();
                   }}
-                  className="mt-4 bg-blue-500"
+                  className="mt-4"
                 >
                   <ArrowPathIcon className="w-4 h-4 mr-2" />
                   Retry
@@ -1259,14 +1199,14 @@ const Alerts = () => {
         
         <DialogFooter>
           <Button
-            variant="outlined"
+            variant="outline"
             onClick={() => setShowDetailDialog(false)}
             className="mr-2"
           >
             Close
           </Button>
           <Button
-            color="red"
+            variant="danger"
             onClick={() => {
               if (selectedAlert) {
                 dismissAlert(selectedAlert.id);
@@ -1278,6 +1218,29 @@ const Alerts = () => {
           </Button>
         </DialogFooter>
       </Dialog>
+
+      {/* Create Alert Dialog */}
+      <Dialog
+        open={showCreateAlertDialog}
+        handler={() => setShowCreateAlertDialog(false)}
+        size="lg"
+      >
+        <DialogHeader className="flex items-center justify-between">
+          <span>Create New Alert Rule</span>
+          <IconButton
+            variant="text"
+            onClick={() => setShowCreateAlertDialog(false)}
+          >
+            <XMarkIcon className="w-5 h-5" />
+          </IconButton>
+        </DialogHeader>
+        
+        <DialogBody divider className="p-0">
+          <CreateAlert onClose={() => setShowCreateAlertDialog(false)} />
+        </DialogBody>
+      </Dialog>
+      </>
+      )}
     </div>
   );
 };

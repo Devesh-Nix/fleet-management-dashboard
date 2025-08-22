@@ -2,14 +2,10 @@ import React, { useState, useEffect } from "react";
 import {
   Card,
   CardBody,
-  Tabs,
-  TabsHeader,
-  TabsBody,
-  Tab,
-  TabPanel,
   Typography,
 } from "@material-tailwind/react";
 import { MagnifyingGlassIcon, PlusIcon } from "@heroicons/react/24/outline";
+import Button from "../components/common/Button";
 import RouteOptimization from "./FleetOperations/RouteOptimization";
 import GeofenceScreenGoogleMaps from "./FleetOperations/GeoFence";
 import Trips from "./FleetOperations/Trips";
@@ -71,123 +67,196 @@ export default function FleetOperationsMain() {
     <div className="p-4">
       <Card className="rounded-xl shadow-sm">
         <CardBody>
-          <Tabs
-            value={activeTab}
-          >
-            <TabsHeader
-              className="flex-nowrap overflow-x-auto whitespace-nowrap scrollbar-hide bg-blue-gray-50 p-4"
-              indicatorProps={{
-                className: "bg-gradient-to-r from-[#b39ddb] to-[#7e57c2]",
-              }}
-            >
-              <Tab value="geofences" onClick={() => setActiveTab("geofences")}>
-                Geofences
-              </Tab>
-              <Tab value="trips" onClick={() => setActiveTab("trips")}>
-                Trips
-              </Tab>
-              <Tab
-                value="route-optimization"
-                onClick={() => setActiveTab("route-optimization")}
-              >
-                Route Optimization
-              </Tab>
-              <Tab value="fuel" onClick={() => setActiveTab("fuel")}>
-                Fuel
-              </Tab>
-              <Tab
-                value="tyre-maintenance"
-                onClick={() => setActiveTab("tyre-maintenance")}
-              >
-                Tyre Management
-              </Tab>
-              <Tab value="workshop" onClick={() => setActiveTab("workshop")}>
-                Workshop
-              </Tab>
-              <Tab
-                value="vehicle-service"
-                onClick={() => setActiveTab("vehicle-service")}
-              >
-                Vehicle Service
-              </Tab>
-              <Tab value="toll" onClick={() => setActiveTab("toll")}>
-                Toll Tax
-              </Tab>
-            </TabsHeader>
-            <TabsBody>
-              {/* Fleet Ops Tabs */}
-              <TabPanel value="geofences">
-                <GeofenceScreenGoogleMaps />
-              </TabPanel>
-              {/* <TabPanel value="geofence-monitoring">
-                <GeofenceMonitoringDashboard />
-              </TabPanel> */}
-              {/* <TabPanel value="driver-history">
-                <DriverGeofenceHistory />
-              </TabPanel> */}
-              <TabPanel value="route-optimization">
-                <RouteOptimization />
-              </TabPanel>
-              <TabPanel value="trips">
-                <Trips />
-              </TabPanel>
-              <TabPanel value="fuel">
-                <Typography variant="h5" className="mb-4">
-                  Fuel Management
-                </Typography>
-                <div className="flex h-60 w-full flex-col items-center justify-center">
-                  <Typography variant="h5" className="mb-4">
-                    Coming soon
-                  </Typography>
-                </div>
-              </TabPanel>
-              <TabPanel value="toll">
-                <Typography variant="h5" className="mb-4">
-                  Toll Tax Management
-                </Typography>
-                <div className="flex h-60 w-full flex-col items-center justify-center">
-                  <Typography variant="h5" className="mb-4">
-                    Coming soon
-                  </Typography>
-                </div>
-              </TabPanel>
+          {/* Custom Tab Navigation - Responsive Scrollable */}
+          <div className="mb-8">
+            <div className="bg-gray-50 rounded-xl p-2">
+              <div className="flex items-center justify-center gap-1 overflow-x-auto scrollbar-hide">
+                <Button
+                  variant={activeTab === "geofences" ? "primary" : "ghost"}
+                  size="md"
+                  onClick={() => setActiveTab("geofences")}
+                  className={`flex-shrink-0 min-w-[120px] ${
+                    activeTab === "geofences" 
+                      ? "shadow-lg" 
+                      : "hover:bg-gray-100"
+                  }`}
+                >
+                  Geofences
+                </Button>
+                <Button
+                  variant={activeTab === "trips" ? "primary" : "ghost"}
+                  size="md"
+                  onClick={() => setActiveTab("trips")}
+                  className={`flex-shrink-0 min-w-[120px] ${
+                    activeTab === "trips" 
+                      ? "shadow-lg" 
+                      : "hover:bg-gray-100"
+                  }`}
+                >
+                  Trips
+                </Button>
+                <Button
+                  variant={activeTab === "route-optimization" ? "primary" : "ghost"}
+                  size="md"
+                  onClick={() => setActiveTab("route-optimization")}
+                  className={`flex-shrink-0 min-w-[140px] ${
+                    activeTab === "route-optimization" 
+                      ? "shadow-lg" 
+                      : "hover:bg-gray-100"
+                  }`}
+                >
+                  Route Optimization
+                </Button>
+                <Button
+                  variant={activeTab === "fuel" ? "primary" : "ghost"}
+                  size="md"
+                  onClick={() => setActiveTab("fuel")}
+                  className={`flex-shrink-0 min-w-[120px] ${
+                    activeTab === "fuel" 
+                      ? "shadow-lg" 
+                      : "hover:bg-gray-100"
+                  }`}
+                >
+                  Fuel
+                </Button>
+                <Button
+                  variant={activeTab === "tyre-maintenance" ? "primary" : "ghost"}
+                  size="md"
+                  onClick={() => setActiveTab("tyre-maintenance")}
+                  className={`flex-shrink-0 min-w-[140px] ${
+                    activeTab === "tyre-maintenance" 
+                      ? "shadow-lg" 
+                      : "hover:bg-gray-100"
+                  }`}
+                >
+                  Tyre Management
+                </Button>
+                <Button
+                  variant={activeTab === "workshop" ? "primary" : "ghost"}
+                  size="md"
+                  onClick={() => setActiveTab("workshop")}
+                  className={`flex-shrink-0 min-w-[120px] ${
+                    activeTab === "workshop" 
+                      ? "shadow-lg" 
+                      : "hover:bg-gray-100"
+                  }`}
+                >
+                  Workshop
+                </Button>
+                <Button
+                  variant={activeTab === "vehicle-service" ? "primary" : "ghost"}
+                  size="md"
+                  onClick={() => setActiveTab("vehicle-service")}
+                  className={`flex-shrink-0 min-w-[140px] ${
+                    activeTab === "vehicle-service" 
+                      ? "shadow-lg" 
+                      : "hover:bg-gray-100"
+                  }`}
+                >
+                  Vehicle Service
+                </Button>
+                <Button
+                  variant={activeTab === "toll" ? "primary" : "ghost"}
+                  size="md"
+                  onClick={() => setActiveTab("toll")}
+                  className={`flex-shrink-0 min-w-[120px] ${
+                    activeTab === "toll" 
+                      ? "shadow-lg" 
+                      : "hover:bg-gray-100"
+                  }`}
+                >
+                  Toll Tax
+                </Button>
+              </div>
+            </div>
+          </div>
 
-              {/* Fleet Maintenance Tabs */}
-              <TabPanel value="tyre-maintenance">
-                <div className="flex flex-col lg:flex-row gap-4">
-                  <div className="w-full lg:w-1/2">
-                    <RandomPieChart />
-                  </div>
-                  <div className="w-full lg:w-1/2">
-                    <RandomPieChart />
-                  </div>
+          {/* Tab Content */}
+          {activeTab === "geofences" && (
+            <div className="p-0 pt-4">
+              <GeofenceScreenGoogleMaps />
+            </div>
+          )}
+
+          {activeTab === "route-optimization" && (
+            <div className="p-0 pt-4">
+              <RouteOptimization />
+            </div>
+          )}
+
+          {activeTab === "trips" && (
+            <div className="p-0 pt-4">
+              <Trips />
+            </div>
+          )}
+
+          {activeTab === "fuel" && (
+            <div className="p-0 pt-4">
+              <Typography variant="h5" className="mb-4">
+                Fuel Management
+              </Typography>
+              <div className="flex h-60 w-full flex-col items-center justify-center">
+                <Typography variant="h5" className="mb-4">
+                  Coming soon
+                </Typography>
+              </div>
+            </div>
+          )}
+
+          {activeTab === "toll" && (
+            <div className="p-0 pt-4">
+              <Typography variant="h5" className="mb-4">
+                Toll Tax Management
+              </Typography>
+              <div className="flex h-60 w-full flex-col items-center justify-center">
+                <Typography variant="h5" className="mb-4">
+                  Coming soon
+                </Typography>
+              </div>
+            </div>
+          )}
+
+          {activeTab === "tyre-maintenance" && (
+            <div className="p-0 pt-4">
+              <div className="flex flex-col lg:flex-row gap-4">
+                <div className="w-full lg:w-1/2">
+                  <RandomPieChart />
                 </div>
-                <PlaceholderTable title="List View" />
-              </TabPanel>
-              <TabPanel value="vehicle-service">
-                <div className="flex flex-col lg:flex-row gap-4">
-                  <div className="w-full lg:w-1/2">
-                    <RandomPieChart />
-                  </div>
-                  <div className="w-full lg:w-1/2">
-                    <RandomPieChart />
-                  </div>
+                <div className="w-full lg:w-1/2">
+                  <RandomPieChart />
                 </div>
-                <PlaceholderTable title="Service - Days Since Last Service" />
-              </TabPanel>
-              <TabPanel value="workshop">
-                <div className="flex flex-col lg:flex-row gap-4">
-                  <div className="w-full lg:w-1/2">
-                    <RandomPieChart />
-                  </div>
-                  <div className="w-full lg:w-1/2">
-                    <RandomPieChart />
-                  </div>
+              </div>
+              <PlaceholderTable title="List View" />
+            </div>
+          )}
+
+          {activeTab === "vehicle-service" && (
+            <div className="p-0 pt-4">
+              <div className="flex flex-col lg:flex-row gap-4">
+                <div className="w-full lg:w-1/2">
+                  <RandomPieChart />
                 </div>
-                <PlaceholderTable title="Workshop Record" />
-              </TabPanel>
-            </TabsBody>
-          </Tabs>
+                <div className="w-full lg:w-1/2">
+                  <RandomPieChart />
+                </div>
+              </div>
+              <PlaceholderTable title="Service - Days Since Last Service" />
+            </div>
+          )}
+
+          {activeTab === "workshop" && (
+            <div className="p-0 pt-4">
+              <div className="flex flex-col lg:flex-row gap-4">
+                <div className="w-full lg:w-1/2">
+                  <RandomPieChart />
+                </div>
+                <div className="w-full lg:w-1/2">
+                  <RandomPieChart />
+                </div>
+              </div>
+              <PlaceholderTable title="Workshop Record" />
+            </div>
+          )}
         </CardBody>
       </Card>
     </div>

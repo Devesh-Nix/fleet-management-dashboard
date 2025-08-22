@@ -5,11 +5,11 @@ import {
   DialogHeader,
   DialogBody,
   DialogFooter,
-  Button,
   Typography,
   Alert,
   Progress,
 } from "@material-tailwind/react";
+import { Button } from "./common";
 import { 
   CloudArrowUpIcon, 
   DocumentArrowDownIcon, 
@@ -232,11 +232,11 @@ export default function BulkUploadDriverModal({ open, handleClose, onDriversAdde
 
       <div className="flex justify-center">
         <Button
-          variant="outlined"
+          variant="outline"
           className="flex items-center gap-2"
           onClick={() => downloadExcelTemplate()}
+          icon={DocumentArrowDownIcon}
         >
-          <DocumentArrowDownIcon className="h-4 w-4" />
           Download Excel Template
         </Button>
       </div>
@@ -420,10 +420,10 @@ export default function BulkUploadDriverModal({ open, handleClose, onDriversAdde
         </table>
       </DialogBody>
       <DialogFooter>
-        <Button variant="text" color="red" onClick={() => setEditFailedOpen(false)} className="mr-2">
+        <Button variant="ghost" onClick={() => setEditFailedOpen(false)} className="mr-2">
           Cancel
         </Button>
-        <Button color="blue" onClick={handleRetryFailed} loading={uploading}>
+        <Button onClick={handleRetryFailed} loading={uploading}>
           Retry Upload
         </Button>
       </DialogFooter>
@@ -444,12 +444,11 @@ export default function BulkUploadDriverModal({ open, handleClose, onDriversAdde
           {step === 3 && renderStep3()}
         </DialogBody>
         <DialogFooter>
-          <Button variant="text" color="red" onClick={handleCloseModal} className="mr-2">
+          <Button variant="ghost" onClick={handleCloseModal} className="mr-2">
             {step === 3 ? "Close" : "Cancel"}
           </Button>
           {step === 1 && (
             <Button 
-              color="blue" 
               onClick={handleUpload}
               disabled={!file || uploading}
               loading={uploading}
@@ -458,7 +457,7 @@ export default function BulkUploadDriverModal({ open, handleClose, onDriversAdde
             </Button>
           )}
           {step === 3 && (
-            <Button color="blue" onClick={resetModal}>
+            <Button onClick={resetModal}>
               Upload More
             </Button>
           )}

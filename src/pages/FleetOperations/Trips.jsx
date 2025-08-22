@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback, useRef } from "react";
-import { Card, CardBody, Typography, Button, Input, Chip, IconButton, Tooltip } from "@material-tailwind/react";
+import { Card, CardBody, Typography, Input, Chip, IconButton, Tooltip } from "@material-tailwind/react";
+import { Button } from "../../components/common";
 import CreateTripModal from "./CreateTrip";
 
 // Define API Base URL for consistency
@@ -1141,37 +1142,32 @@ export default function Trips() {
         </div>
         <div className="flex items-center gap-3">
           <div className="flex items-center gap-2">
-            <button
+            <Button
               onClick={() => setAutoRefresh(!autoRefresh)}
-              className={`px-3 py-2 rounded-lg text-sm font-medium transition-colors ${
-                autoRefresh 
-                  ? 'bg-green-100 text-green-700 border border-green-300' 
-                  : 'bg-gray-100 text-gray-600 border border-gray-300'
-              }`}
+              variant={autoRefresh ? "light" : "ghost"}
+              size="sm"
+              className="min-w-fit"
             >
               <div className="flex items-center gap-2">
                 <div className={`w-2 h-2 rounded-full ${autoRefresh ? 'bg-green-500' : 'bg-gray-400'}`}></div>
                 Auto-refresh {autoRefresh ? 'ON' : 'OFF'}
               </div>
-            </button>
-            <button
+            </Button>
+            <Button
               onClick={() => {
                 fetchTrips();
                 triggerStatusUpdate();
               }}
-              className="px-3 py-2 rounded-lg text-sm font-medium bg-blue-100 text-blue-700 border border-blue-300 hover:bg-blue-200 transition-colors"
+              variant="outline"
+              size="sm"
             >
               Refresh Now
-            </button>
+            </Button>
           </div>
           <Button 
             size="md"
             onClick={handleOpenModal}
-            className="px-6 py-3 bg-gradient-to-r from-purple-400 to-purple-500"
-            style={{ 
-              color: 'white',
-              minWidth: '140px'
-            }}
+            className="min-w-[140px]"
           >
             Create Trip
           </Button>
@@ -1199,15 +1195,16 @@ export default function Trips() {
             <div className="text-xs text-gray-500">
               Status checks: {statusCheckCount}
             </div>
-            <button
+            <Button
               onClick={() => {
                 triggerStatusUpdate();
                 fetchTrips();
               }}
-              className="px-3 py-1 text-xs bg-blue-500 text-white rounded-md hover:bg-blue-600 transition-colors"
+              size="xs"
+              variant="outline"
             >
               Force Update
-            </button>
+            </Button>
           </div>
         </div>
       </div>

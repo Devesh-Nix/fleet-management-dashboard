@@ -2,7 +2,6 @@ import React, { useState, useEffect, useRef, useMemo, useCallback } from "react"
 import {
     Card,
     CardBody,
-    Button,
     Select,
     Option,
     Typography,
@@ -15,6 +14,7 @@ import {
     CardHeader,
     IconButton,
 } from "@material-tailwind/react";
+import { Button } from "../../components/common";
 import { GoogleMap, Polygon, DirectionsRenderer, Marker } from "@react-google-maps/api";
 import { InformationCircleIcon, ChevronLeftIcon, ChevronRightIcon } from "@heroicons/react/24/outline";
 
@@ -944,15 +944,10 @@ export default function RouteOptimization() {
                                 <div className="mt-6">
                                     <Button
                                         size="md"
-                                        variant="gradient"
-                                        className="flex items-center justify-center gap-2 px-6 py-3 bg-gradient-to-r from-purple-400 to-purple-500"
                                         onClick={() => setFuelInfoModalOpen(true)}
-                                        fullWidth
-                                        style={{ 
-                                          color: 'white'
-                                        }}
+                                        className="w-full flex items-center justify-center gap-2"
+                                        icon={InformationCircleIcon}
                                     >
-                                        <InformationCircleIcon className="h-5 w-5" />
                                         <span className="font-medium">Configure Vehicle & Fuel</span>
                                     </Button>
                                 </div>
@@ -961,16 +956,20 @@ export default function RouteOptimization() {
 
                         {/* Action Buttons */}
                         <div className="flex gap-2 mt-2">
-                            <Button onClick={handleReset} color="gray" variant="outlined" fullWidth>
+                            <Button 
+                                onClick={handleReset} 
+                                variant="outline" 
+                                className="flex-1"
+                            >
                                 Reset
                             </Button>
                             <Button
                                 onClick={handleCalculateRoute}
-                                color="blue"
-                                fullWidth
+                                className="flex-1"
                                 disabled={isCalculating || isGeofenceLoading}
+                                loading={isCalculating}
                             >
-                                {isCalculating ? <Spinner className="h-4 w-4 mx-auto" /> : "Calculate"}
+                                Calculate
                             </Button>
                         </div>
 
@@ -1291,13 +1290,13 @@ export default function RouteOptimization() {
                                         </div>
                                         <div className="flex items-center gap-3">
                                             <Button
-                                                variant="outlined"
+                                                variant="outline"
                                                 size="sm"
                                                 onClick={() => handlePageChange(currentPage - 1)}
                                                 disabled={currentPage === 1}
-                                                className="flex items-center gap-2 border-gray-300 text-gray-600 hover:bg-gray-100"
+                                                icon={ChevronLeftIcon}
+                                                iconPosition="left"
                                             >
-                                                <ChevronLeftIcon className="h-4 w-4" />
                                                 Previous
                                             </Button>
                                             
@@ -1317,14 +1316,10 @@ export default function RouteOptimization() {
                                                     return (
                                                         <Button
                                                             key={page}
-                                                            variant={currentPage === page ? "filled" : "outlined"}
+                                                            variant={currentPage === page ? "primary" : "outline"}
                                                             size="sm"
                                                             onClick={() => handlePageChange(page)}
-                                                            className={`w-10 h-10 ${
-                                                                currentPage === page 
-                                                                    ? "bg-blue-600 text-white border-blue-600" 
-                                                                    : "border-gray-300 text-gray-600 hover:bg-gray-100"
-                                                            }`}
+                                                            className="w-10 h-10"
                                                         >
                                                             {page}
                                                         </Button>
@@ -1333,14 +1328,14 @@ export default function RouteOptimization() {
                                             </div>
                                             
                                             <Button
-                                                variant="outlined"
+                                                variant="outline"
                                                 size="sm"
                                                 onClick={() => handlePageChange(currentPage + 1)}
                                                 disabled={currentPage === totalPages}
-                                                className="flex items-center gap-2 border-gray-300 text-gray-600 hover:bg-gray-100"
+                                                icon={ChevronRightIcon}
+                                                iconPosition="right"
                                             >
                                                 Next
-                                                <ChevronRightIcon className="h-4 w-4" />
                                             </Button>
                                         </div>
                                     </div>

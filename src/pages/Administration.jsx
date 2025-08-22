@@ -3,15 +3,10 @@ import React, { useState, useEffect } from "react";
 import {
   Card,
   CardBody,
-  Tabs,
-  TabsHeader,
-  TabsBody,
-  Tab,
-  TabPanel,
   Typography,
-  Button,
   Input,
 } from "@material-tailwind/react";
+import Button from "../components/common/Button";
 import RandomPieChart from "../components/RandomPieChart";
 import DocumentSummaryTable from "../components/DocumentSummaryTable";
 import VehicleTab from "./Adminstration/VehicleTab";
@@ -81,60 +76,104 @@ export default function Administration() {
     <div className="">
       <Card className="rounded-xl shadow-sm">
         <CardBody>
-          <Tabs value={activeTab}>
-            <TabsHeader
-              indicatorProps={{
-                className: "bg-gradient-to-r from-[#b39ddb] to-[#7e57c2]",
-              }}
-            >
-              <Tab value="vehicle" onClick={() => setActiveTab("vehicle")}>Vehicle</Tab>
-              {/* <Tab value="user" onClick={() => setActiveTab("user")}>User</Tab> */}
-              <Tab value="driver-sim-tracking" onClick={() => setActiveTab("driver-sim-tracking")}>Drivers</Tab>
-              <Tab value="driver-attendance" onClick={() => setActiveTab("driver-attendance")}>Driver Attendance</Tab>
-              {/* <Tab value="driver-document" onClick={() => setActiveTab("driver-document")}>Driver Document</Tab> */}
-              <Tab value="expense" onClick={() => setActiveTab("expense")}>Expense</Tab>
-              <Tab value="users" onClick={() => setActiveTab("users")}>Users</Tab>
-            </TabsHeader>
-            <TabsBody>
-              {/* Vehicle Tab */}
-              <TabPanel value="vehicle">
-                <VehicleTab />
-              </TabPanel>
+          {/* Custom Tab Navigation */}
+          <div className="mb-8">
+            <div className="flex items-center justify-center bg-gray-50 rounded-xl border p-1">
+              <div className="flex items-center w-full max-w-4xl">
+                <Button
+                  variant={activeTab === "vehicle" ? "primary" : "ghost"}
+                  size="md"
+                  onClick={() => setActiveTab("vehicle")}
+                  className={`flex-1 min-w-0 ${
+                    activeTab === "vehicle" 
+                      ? "shadow-lg" 
+                      : "hover:bg-gray-100"
+                  }`}
+                >
+                  Vehicle
+                </Button>
+                <Button
+                  variant={activeTab === "driver-sim-tracking" ? "primary" : "ghost"}
+                  size="md"
+                  onClick={() => setActiveTab("driver-sim-tracking")}
+                  className={`flex-1 min-w-0 ${
+                    activeTab === "driver-sim-tracking" 
+                      ? "shadow-lg" 
+                      : "hover:bg-gray-100"
+                  }`}
+                >
+                  Drivers
+                </Button>
+                <Button
+                  variant={activeTab === "driver-attendance" ? "primary" : "ghost"}
+                  size="md"
+                  onClick={() => setActiveTab("driver-attendance")}
+                  className={`flex-1 min-w-0 ${
+                    activeTab === "driver-attendance" 
+                      ? "shadow-lg" 
+                      : "hover:bg-gray-100"
+                  }`}
+                >
+                  Driver Attendance
+                </Button>
+                <Button
+                  variant={activeTab === "expense" ? "primary" : "ghost"}
+                  size="md"
+                  onClick={() => setActiveTab("expense")}
+                  className={`flex-1 min-w-0 ${
+                    activeTab === "expense" 
+                      ? "shadow-lg" 
+                      : "hover:bg-gray-100"
+                  }`}
+                >
+                  Expense
+                </Button>
+                <Button
+                  variant={activeTab === "users" ? "primary" : "ghost"}
+                  size="md"
+                  onClick={() => setActiveTab("users")}
+                  className={`flex-1 min-w-0 ${
+                    activeTab === "users" 
+                      ? "shadow-lg" 
+                      : "hover:bg-gray-100"
+                  }`}
+                >
+                  Users
+                </Button>
+              </div>
+            </div>
+          </div>
 
-              {/* User Tab */}
-              {/* <TabPanel value="user">
-                <SimpleTable
-                  title="Users"
-                  columns={userColumns}
-                  data={userData}
-                  onAdd={() => alert("Add User clicked")}
-                />
-              </TabPanel> */}
+          {/* Tab Content */}
+          {activeTab === "vehicle" && (
+            <div className="p-0 pt-4">
+              <VehicleTab />
+            </div>
+          )}
 
-              {/* Driver Tab */}
-              <TabPanel value="driver-sim-tracking">
-                <DriverTab />
-              </TabPanel>
+          {activeTab === "driver-sim-tracking" && (
+            <div className="p-0 pt-4">
+              <DriverTab />
+            </div>
+          )}
 
-              <TabPanel value="driver-attendance">
-                <DriverAttendanceTab />
-              </TabPanel>
+          {activeTab === "driver-attendance" && (
+            <div className="p-0 pt-4">
+              <DriverAttendanceTab />
+            </div>
+          )}
 
-              <TabPanel value="driver-document">
-              </TabPanel>
-
-              <TabPanel value="expense">
+          {activeTab === "expense" && (
+            <div className="p-0 pt-4">
               <ExpenseTab/>
-              </TabPanel>
+            </div>
+          )}
 
-              <TabPanel value="users">
-                <UsersTab />
-              </TabPanel>
-
-              {/* Vehicle Document Tab */}
-
-            </TabsBody>
-          </Tabs>
+          {activeTab === "users" && (
+            <div className="p-0 pt-4">
+              <UsersTab />
+            </div>
+          )}
         </CardBody>
       </Card>
     </div>

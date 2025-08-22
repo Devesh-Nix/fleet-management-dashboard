@@ -1,7 +1,6 @@
 import React, { useState, useCallback, useEffect, useRef } from 'react';
 import {
   Typography,
-  Button,
   Input,
   Select,
   Option,
@@ -14,6 +13,7 @@ import {
 import { EXPENSE_TYPES, validateExpenseForm, validateFile, getCurrentDateTime, formatDateTimeForForm } from '../../utils/expenseUtils';
 import LoadingSpinner from '../common/LoadingSpinner';
 import ErrorMessage from '../common/ErrorMessage';
+import Button from '../common/Button';
 
 const ExpenseForm = ({ 
   vehicles = [], 
@@ -672,45 +672,32 @@ const ExpenseForm = ({
                   <div className="flex justify-between items-center mt-3">
                     <Button
                       size="md"
-                      className="px-6 py-3 text-xs bg-gradient-to-r from-purple-200 to-purple-300 text-purple-700 border-2 border-purple-300 font-medium rounded-lg hover:shadow-md transition-all duration-200"
+                      variant="ghost"
                       onClick={() => {
                         const currentDateTime = getCurrentDateTime();
                         setTempDateTime(currentDateTime);
                       }}
-                      style={{ 
-                        minWidth: '140px',
-                        height: '40px',
-                        whiteSpace: 'nowrap'
-                      }}
+                      className="min-w-[140px]"
                     >
-                      <span className="inline-block">Set to Current Time</span>
+                      Set to Current Time
                     </Button>
                     <div className="flex gap-2">
                       <Button
                         size="md"
-                        className="px-6 py-3 text-xs bg-gradient-to-r from-purple-200 to-purple-300 text-purple-700 border-2 border-purple-300 font-medium rounded-lg hover:shadow-md transition-all duration-200"
+                        variant="outline"
                         onClick={handleDateTimeCancel}
-                        style={{ 
-                          minWidth: '100px',
-                          height: '40px',
-                          whiteSpace: 'nowrap'
-                        }}
+                        className="min-w-[100px]"
                       >
-                        <span className="inline-block">Cancel</span>
+                        Cancel
                       </Button>
                       <Button
                         size="md"
-                        className="px-6 py-3 text-xs bg-gradient-to-r from-purple-400 to-purple-500 text-white font-medium rounded-lg shadow-md hover:shadow-lg transition-all duration-200"
+                        variant="primary"
                         onClick={handleDateTimeConfirm}
                         disabled={!tempDateTime}
-                        style={{ 
-                          backgroundColor: 'rgb(125, 0, 255)',
-                          minWidth: '100px',
-                          height: '40px',
-                          whiteSpace: 'nowrap'
-                        }}
+                        className="min-w-[100px]"
                       >
-                        <span className="inline-block">Set</span>
+                        Set
                       </Button>
                     </div>
                   </div>
@@ -723,31 +710,23 @@ const ExpenseForm = ({
                   <div className="flex gap-2 mt-2">
                     <Button
                       size="md"
-                      className="px-6 py-3 text-xs bg-gradient-to-r from-purple-200 to-purple-300 text-purple-700 border-2 border-purple-300 font-medium rounded-lg hover:shadow-md transition-all duration-200"
+                      variant="ghost"
                       onClick={() => {
                         const currentDateTime = getCurrentDateTime();
                         handleInputChange('expenseDate', currentDateTime);
                       }}
-                      style={{ 
-                        minWidth: '140px',
-                        height: '40px',
-                        whiteSpace: 'nowrap'
-                      }}
+                      className="min-w-[140px]"
                     >
-                      <span className="inline-block">Set Current Time</span>
+                      Set Current Time
                     </Button>
                     {formData.expenseDate && (
                       <Button
                         size="md"
-                        className="px-6 py-3 text-xs bg-gradient-to-r from-red-200 to-red-300 text-red-700 border-2 border-red-300 font-medium rounded-lg hover:shadow-md transition-all duration-200"
+                        variant="danger"
                         onClick={() => handleInputChange('expenseDate', '')}
-                        style={{ 
-                          minWidth: '100px',
-                          height: '40px',
-                          whiteSpace: 'nowrap'
-                        }}
+                        className="min-w-[100px]"
                       >
-                        <span className="inline-block">Clear</span>
+                        Clear
                       </Button>
                     )}
                   </div>          {errors.expenseDate && (
@@ -826,15 +805,11 @@ const ExpenseForm = ({
                 </div>
                 <Button
                   size="md"
-                  className="ml-2 flex-shrink-0 px-6 py-3 text-xs bg-gradient-to-r from-red-200 to-red-300 text-red-700 border-2 border-red-300 font-medium rounded-lg hover:shadow-md transition-all duration-200"
+                  variant="danger"
                   onClick={removeFile}
-                  style={{ 
-                    minWidth: '100px',
-                    height: '40px',
-                    whiteSpace: 'nowrap'
-                  }}
+                  className="ml-2 flex-shrink-0 min-w-[100px]"
                 >
-                  <span className="inline-block">Remove</span>
+                  Remove
                 </Button>
               </div>
             </div>
@@ -868,44 +843,31 @@ const ExpenseForm = ({
       <div className="flex justify-end gap-3 pt-4">
         <Button
           size="md"
-          className="px-6 py-3 text-xs bg-gradient-to-r from-purple-200 to-purple-300 text-purple-700 border-2 border-purple-300 font-medium rounded-lg hover:shadow-md transition-all duration-200"
+          variant="outline"
           onClick={onCancel}
           disabled={loading}
-          style={{ 
-            minWidth: '120px',
-            height: '40px',
-            whiteSpace: 'nowrap'
-          }}
+          className="min-w-[120px]"
         >
-          <span className="inline-block">Cancel</span>
+          Cancel
         </Button>
         <Button
           size="md"
-          className="px-6 py-3 text-xs bg-gradient-to-r from-purple-200 to-purple-300 text-purple-700 border-2 border-purple-300 font-medium rounded-lg hover:shadow-md transition-all duration-200"
+          variant="ghost"
           onClick={resetForm}
           disabled={loading}
-          style={{ 
-            minWidth: '120px',
-            height: '40px',
-            whiteSpace: 'nowrap'
-          }}
+          className="min-w-[120px]"
         >
-          <span className="inline-block">Reset</span>
+          Reset
         </Button>
         <Button
           type="submit"
           size="md"
-          className="flex items-center justify-center gap-2 px-6 py-3 text-xs bg-gradient-to-r from-purple-400 to-purple-500 text-white font-medium rounded-lg shadow-md hover:shadow-lg transition-all duration-200"
+          variant="primary"
           disabled={loading || (formData.vehicleNumber && !vehicleDriverAssignments[formData.vehicleNumber])}
-          style={{ 
-            backgroundColor: 'rgb(125, 0, 255)',
-            minWidth: '160px',
-            height: '40px',
-            whiteSpace: 'nowrap'
-          }}
+          className="min-w-[160px]"
         >
           {loading && <LoadingSpinner size="sm" />}
-          <span className="inline-block">{initialData ? 'Update Expense' : 'Add Expense'}</span>
+          {initialData ? 'Update Expense' : 'Add Expense'}
         </Button>
       </div>
     </form>

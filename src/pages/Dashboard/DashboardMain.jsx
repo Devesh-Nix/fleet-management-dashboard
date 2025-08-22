@@ -4,13 +4,10 @@ import {
   Typography,
   Card,
   CardBody,
-  Tabs,
-  TabsHeader,
-  Tab,
-  Button,
   Dialog,
 } from "@material-tailwind/react";
 import { MagnifyingGlassIcon } from "@heroicons/react/24/outline";
+import Button from "../../components/common/Button";
 import KpiCard from "./KpiCard";
 import MapView from "./MapView";
 import VehicleHistoryModal from "../../components/VehicleHistoryModal";
@@ -623,9 +620,8 @@ export default function DashboardMain() {
             <div className="flex items-center gap-2">
               {/* Show All Button */}
               <Button
+                variant={showAll ? "primary" : "ghost"}
                 size="sm"
-                variant={showAll ? "filled" : "text"}
-                color={showAll ? "blue" : "gray"}
                 onClick={() => {
                   setShowAll(!showAll);
                   // Clear vehicle history data when toggling Show All
@@ -633,48 +629,49 @@ export default function DashboardMain() {
                     setVehicleHistoryData(null);
                   }
                 }}
-                className="px-3 py-2 text-xs whitespace-nowrap border-0 shadow-none"
+                className="px-3 py-2 text-xs whitespace-nowrap"
               >
                 🌍 Show All
               </Button>
               
-              {/* Tabs */}
-              <div className="flex-1">
-                <Tabs value={activeTab}>
-                  <TabsHeader
-                    indicatorProps={{
-                      className: "bg-transparent p-0",
-                    }}
-                    
-                  >
-                    <Tab 
-                      value="vehicles" 
-                      onClick={() => {
-                        setActiveTab("vehicles");
-                        // Clear vehicle history data when switching to vehicles tab
-                        if (vehicleHistoryData) {
-                          setVehicleHistoryData(null);
-                        }
-                      }}
-                      className="text-xs px-3 py-2"
-                    >
-                      Vehicles
-                    </Tab>
-                    <Tab 
-                      value="drivers" 
-                      onClick={() => {
-                        setActiveTab("drivers");
-                        // Clear vehicle history data when switching to drivers tab
-                        if (vehicleHistoryData) {
-                          setVehicleHistoryData(null);
-                        }
-                      }}
-                      className="text-xs px-3 py-2"
-                    >
-                      Drivers
-                    </Tab>
-                  </TabsHeader>
-                </Tabs>
+              {/* Custom Tab Navigation */}
+              <div className="bg-gray-50 rounded-lg p-1 flex items-center">
+                <Button
+                  variant={activeTab === "vehicles" ? "primary" : "ghost"}
+                  size="sm"
+                  onClick={() => {
+                    setActiveTab("vehicles");
+                    // Clear vehicle history data when switching to vehicles tab
+                    if (vehicleHistoryData) {
+                      setVehicleHistoryData(null);
+                    }
+                  }}
+                  className={`text-xs px-3 py-2 min-w-[80px] ${
+                    activeTab === "vehicles" 
+                      ? "shadow-md" 
+                      : "hover:bg-gray-100"
+                  }`}
+                >
+                  Vehicles
+                </Button>
+                <Button
+                  variant={activeTab === "drivers" ? "primary" : "ghost"}
+                  size="sm"
+                  onClick={() => {
+                    setActiveTab("drivers");
+                    // Clear vehicle history data when switching to drivers tab
+                    if (vehicleHistoryData) {
+                      setVehicleHistoryData(null);
+                    }
+                  }}
+                  className={`text-xs px-3 py-2 min-w-[80px] ${
+                    activeTab === "drivers" 
+                      ? "shadow-md" 
+                      : "hover:bg-gray-100"
+                  }`}
+                >
+                  Drivers
+                </Button>
               </div>
             </div>
           </div>
@@ -795,16 +792,15 @@ export default function DashboardMain() {
                         </Typography>
                         
                         {/* Action Buttons */}
-                        <div className="flex flex-wrap gap-2 mt-2">
+                        <div className="flex gap-1 mt-2 overflow-x-auto scrollbar-hide">
                           <Button
                             size="sm"
-                            variant="outlined"
-                            color="purple"
+                            variant="ghost"
                             onClick={(e) => {
                               e.stopPropagation();
                               handleShowVehicleHistory(veh.vehicleNumber);
                             }}
-                            className="px-3 py-1 text-xs flex items-center gap-1"
+                            className="px-2 py-1 text-xs flex items-center gap-1 whitespace-nowrap flex-shrink-0 border-none shadow-none bg-transparent hover:bg-gray-100"
                             title="History"
                           >
                             <img
@@ -817,9 +813,8 @@ export default function DashboardMain() {
                           {/* Battery Health Button */}
                           <Button
                             size="sm"
-                            variant="outlined"
-                            color="green"
-                            className="px-2 py-1 text-xs flex items-center gap-1"
+                            variant="ghost"
+                            className="px-2 py-1 text-xs flex items-center gap-1 whitespace-nowrap flex-shrink-0 border-none shadow-none bg-transparent hover:bg-gray-100"
                             title="Battery Health"
                           >
                             <img 
@@ -841,9 +836,8 @@ export default function DashboardMain() {
                           {/* Battery Status Button */}
                           <Button
                             size="sm"
-                            variant="outlined"
-                            color="blue"
-                            className="px-2 py-1 text-xs flex items-center gap-1"
+                            variant="ghost"
+                            className="px-2 py-1 text-xs flex items-center gap-1 whitespace-nowrap flex-shrink-0 border-none shadow-none bg-transparent hover:bg-gray-100"
                             title="Battery Status"
                           >
                             <img 
@@ -865,9 +859,8 @@ export default function DashboardMain() {
                           {/* Engine Health Button */}
                           <Button
                             size="sm"
-                            variant="outlined"
-                            color="blue"
-                            className="px-2 py-1 text-xs flex items-center gap-1"
+                            variant="ghost"
+                            className="px-2 py-1 text-xs flex items-center gap-1 whitespace-nowrap flex-shrink-0 border-none shadow-none bg-transparent hover:bg-gray-100"
                             title="Engine Health"
                           >
                             <img 

@@ -1,13 +1,13 @@
 import React, { useState } from 'react';
 import {
   Typography,
-  Button,
   Input,
   Select,
   Option,
   Textarea,
 } from '@material-tailwind/react';
 import LoadingSpinner from '../common/LoadingSpinner';
+import Button from '../common/Button';
 import {
   formatCurrency,
   formatDate,
@@ -94,18 +94,18 @@ const ExpenseTable = ({
             <div className="flex gap-1">
               <Button
                 size="sm"
-                color="amber"
-                className="text-xs px-2 py-1"
+                variant="primary"
                 onClick={() => handleEditSave(expense._id)}
                 disabled={loading}
+                className="text-xs px-2 py-1"
               >
                 Save
               </Button>
               <Button
                 size="sm"
-                variant="outlined"
-                className="text-xs px-2 py-1"
+                variant="outline"
                 onClick={handleEditCancel}
+                className="text-xs px-2 py-1"
               >
                 Cancel
               </Button>
@@ -118,30 +118,27 @@ const ExpenseTable = ({
         <div className="flex gap-1 whitespace-nowrap">
           <Button
             size="sm"
-            variant="outlined"
-            color="green"
-            className="text-xs px-2 py-1"
+            variant="primary"
             onClick={() => handleStatusChange(expense._id, EXPENSE_STATUS.APPROVED)}
             disabled={loading}
+            className="text-xs px-2 py-1"
           >
             ✓ Approve
           </Button>
           <Button
             size="sm"
-            variant="outlined"
-            color="red"
-            className="text-xs px-2 py-1"
+            variant="danger"
             onClick={() => handleStatusChange(expense._id, EXPENSE_STATUS.REJECTED)}
             disabled={loading}
+            className="text-xs px-2 py-1"
           >
             ✗ Reject
           </Button>
           <Button
             size="sm"
-            variant="outlined"
-            color="amber"
-            className="text-xs px-2 py-1"
+            variant="outline"
             onClick={() => handlePartialClick(expense)}
+            className="text-xs px-2 py-1"
           >
             ⚠ Partial
           </Button>
@@ -293,8 +290,7 @@ const ExpenseTable = ({
                     {expense.receiptFile ? (
                       <Button
                         size="sm"
-                        variant="text"
-                        color="blue"
+                        variant="ghost"
                         onClick={() => onFilePreview(expense)}
                         className="text-xs whitespace-nowrap"
                       >

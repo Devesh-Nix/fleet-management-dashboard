@@ -5,11 +5,11 @@ import {
   DialogHeader,
   DialogBody,
   DialogFooter,
-  Button,
   Input,
   Select,
   Option,
 } from "@material-tailwind/react";
+import { Button } from "./common";
 
 // Stub function to simulate file upload.
 // Replace with your real file upload API call.
@@ -356,11 +356,11 @@ export default function AddDriverModal({ open, handleClose, onDriverAdded, curre
         </div>
       </DialogBody>
       <DialogFooter>
-        <Button variant="outlined" color="red" onClick={handleModalClose} className="mr-2">
+        <Button variant="secondary" onClick={handleModalClose} className="mr-2">
           Cancel
         </Button>
-        <Button color="green" onClick={handleSubmit} disabled={loading}>
-          {loading ? "Adding..." : "ADD DRIVER"}
+        <Button onClick={handleSubmit} disabled={loading} loading={loading}>
+          ADD DRIVER
         </Button>
       </DialogFooter>
     </Dialog>

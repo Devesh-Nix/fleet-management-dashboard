@@ -4,10 +4,10 @@ import {
   Card,
   CardBody,
   Typography,
-  Button,
   Select,
   Option
 } from "@material-tailwind/react";
+import Button from '../components/common/Button';
 
 // Constants
 const API_BASE_URL = "https://api.veyza.in/veyza-api/v0";
@@ -238,14 +238,10 @@ const DataTable = React.memo(({ title, data, columns, color, icon, onClose, load
             </Typography>
           </div>
           <Button
+            variant="outline"
             size="md"
-            variant="text"
             onClick={onClose}
-            className="flex items-center gap-2 px-6 py-3 bg-gradient-to-r from-purple-200 to-purple-300"
-            style={{ 
-              color: 'rgb(125, 0, 255)',
-              minWidth: '120px'
-            }}
+            className="flex items-center gap-2 min-w-[120px]"
           >
             ✕ Close
           </Button>

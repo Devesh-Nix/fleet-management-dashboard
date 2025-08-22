@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from "react";
-import { Button, Typography } from "@material-tailwind/react";
+import { Typography } from "@material-tailwind/react";
+import { Button } from "../../components/common";
 import ReactDOM from "react-dom";
 import AddDriverModal from "../../components/AddDriverModal";
 import BulkUploadDriverModal from "../../components/BulkUploadDriverModal";
@@ -846,33 +847,21 @@ Data will remain confidential.
           <Button
             size="md"
             onClick={() => setShowBulkModal(true)}
-            className="px-6 py-3 bg-gradient-to-r from-purple-400 to-purple-500"
-            style={{ 
-              color: 'white',
-              minWidth: '120px'
-            }}
+            className="min-w-[120px]"
           >
             Bulk Upload
           </Button>
           <Button
             size="md"
             onClick={() => setShowBulkAssignModal(true)}
-            className="px-6 py-3 bg-gradient-to-r from-purple-400 to-purple-500"
-            style={{ 
-              color: 'white',
-              minWidth: '120px'
-            }}
+            className="min-w-[120px]"
           >
             Bulk Assign
           </Button>
           <Button
             size="md"
             onClick={() => setShowModal(true)}
-            className="px-6 py-3 bg-gradient-to-r from-purple-400 to-purple-500"
-            style={{ 
-              color: 'white',
-              minWidth: '120px'
-            }}
+            className="min-w-[120px]"
           >
             Add Driver
           </Button>
@@ -921,13 +910,9 @@ Data will remain confidential.
             </Typography>
             <Button 
               size="md" 
-              variant="text" 
+              variant="ghost" 
               onClick={closeFlyout}
-              className="px-6 py-3 bg-gradient-to-r from-purple-200 to-purple-300"
-              style={{ 
-                color: 'rgb(125, 0, 255)',
-                minWidth: '120px'
-              }}
+              className="min-w-[120px]"
             >
               Close
             </Button>
@@ -956,12 +941,8 @@ Data will remain confidential.
             <Button
               size="md"
               onClick={() => enableTracking(selectedDriver._id)}
-              className="mt-4 px-6 py-3 bg-gradient-to-r from-purple-400 to-purple-500"
+              className="mt-4 min-w-[140px]"
               disabled={selectedDriver.trackingStatus === "Enabled"}
-              style={{ 
-                color: 'white',
-                minWidth: '140px'
-              }}
             >
               Enable Tracking
             </Button>
@@ -969,11 +950,7 @@ Data will remain confidential.
             <Button
               size="md"
               onClick={() => sendSMSToDriver(selectedDriver.mobile, selectedDriver.driverName)}
-              className="mt-2 px-6 py-3 bg-gradient-to-r from-purple-400 to-purple-500"
-              style={{ 
-                color: 'white',
-                minWidth: '160px'
-              }}
+              className="mt-2 min-w-[160px]"
             >
               Send Consent SMS
             </Button>

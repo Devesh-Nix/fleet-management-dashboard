@@ -1,6 +1,7 @@
 // src/components/Sidebar.jsx
 import React, { useState } from "react";
-import { Button, Typography } from "@material-tailwind/react";
+import { Typography } from "@material-tailwind/react";
+import Button from "../common/Button";
 import { Link } from "react-router-dom";
 import logo from "../../assets/logo.png"; // adjust path as needed
 import menuConfig from "./MenuConfig";     // your separate config file
@@ -47,10 +48,8 @@ const Sidebar = () => {
                     /* If there's also a route on the parent, we link directly */
                     <Link to={item.route}>
                       <Button
-                        color="light"
-                        variant="text"
-                        fullWidth
-                        className="flex items-center gap-2 justify-start text-blue-gray-700 normal-case px-4 py-2"
+                        variant="ghost"
+                        className="w-full flex items-center gap-2 justify-start text-gray-700 normal-case px-4 py-2 hover:bg-gray-100"
                       >
                         {item.icon}
                         <span>{item.name}</span>
@@ -59,11 +58,9 @@ const Sidebar = () => {
                   ) : (
                     /* Otherwise we toggle children */
                     <Button
-                      color="light"
-                      variant="text"
-                      fullWidth
+                      variant="ghost"
                       onClick={() => toggleGroup(item.name)}
-                      className="flex items-center gap-2 justify-start text-blue-gray-700 normal-case px-4 py-2"
+                      className="w-full flex items-center gap-2 justify-start text-gray-700 normal-case px-4 py-2 hover:bg-gray-100"
                     >
                       {item.icon}
                       <span>{item.name}</span>
@@ -83,10 +80,8 @@ const Sidebar = () => {
                           {child.route ? (
                             <Link to={child.route}>
                               <Button
-                                color="light"
-                                variant="text"
-                                fullWidth
-                                className="flex items-center gap-2 justify-start text-blue-gray-700 normal-case pl-10 py-2"
+                                variant="ghost"
+                                className="w-full flex items-center gap-2 justify-start text-gray-700 normal-case pl-10 py-2 hover:bg-gray-100"
                               >
                                 {child.icon}
                                 <span>{child.name}</span>
@@ -94,10 +89,8 @@ const Sidebar = () => {
                             </Link>
                           ) : (
                             <Button
-                              color="light"
-                              variant="text"
-                              fullWidth
-                              className="flex items-center gap-2 justify-start text-blue-gray-700 normal-case pl-10 py-2"
+                              variant="ghost"
+                              className="w-full flex items-center gap-2 justify-start text-gray-700 normal-case pl-10 py-2 hover:bg-gray-100"
                             >
                               {child.icon}
                               <span>{child.name}</span>
@@ -122,10 +115,8 @@ const Sidebar = () => {
                     className="block"
                   >
                     <Button
-                      color="light"
-                      variant="text"
-                      fullWidth
-                      className="flex items-center gap-2 justify-start text-blue-gray-700 normal-case px-4 py-2"
+                      variant="ghost"
+                      className="w-full flex items-center gap-2 justify-start text-gray-700 normal-case px-4 py-2 hover:bg-gray-100"
                     >
                       {item.icon}
                       <span>{item.name}</span>
@@ -134,10 +125,8 @@ const Sidebar = () => {
                 ) : (
                   <Link to={item.route}>
                     <Button
-                      color="light"
-                      variant="text"
-                      fullWidth
-                      className="flex items-center gap-2 justify-start text-blue-gray-700 normal-case px-4 py-2"
+                      variant="ghost"
+                      className="w-full flex items-center gap-2 justify-start text-gray-700 normal-case px-4 py-2 hover:bg-gray-100"
                     >
                       {item.icon}
                       <span>{item.name}</span>
@@ -148,10 +137,8 @@ const Sidebar = () => {
             ) : (
               <li key={item.name} className="mb-2">
                 <Button
-                  color="light"
-                  variant="text"
-                  fullWidth
-                  className="flex items-center gap-2 justify-start text-blue-gray-700 normal-case px-4 py-2"
+                  variant="ghost"
+                  className="w-full flex items-center gap-2 justify-start text-gray-700 normal-case px-4 py-2 hover:bg-gray-100"
                 >
                   {item.icon}
                   <span>{item.name}</span>
@@ -165,10 +152,8 @@ const Sidebar = () => {
       {/* --- Bottom Section: Logout --- */}
       <div className="mb-5">
         <Button
-          color="red"
-          variant="text"
-          fullWidth
-          className="flex items-center gap-2 justify-start normal-case px-4 py-2"
+          variant="danger"
+          className="w-full flex items-center gap-2 justify-start normal-case px-4 py-2"
         >
           <MdOutlineLogout className="w-5 h-5" />
           <span>Logout</span>

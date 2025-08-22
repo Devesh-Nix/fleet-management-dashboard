@@ -2,18 +2,13 @@ import React, { useState, useEffect, useCallback } from "react";
 import {
   Card,
   CardBody,
-  Tabs,
-  TabsHeader,
-  TabsBody,
-  Tab,
-  TabPanel,
   Typography,
-  Button,
   Input,
   Dialog,
   Select,
   Option,
 } from "@material-tailwind/react";
+import { Button } from "../../components/common";
 import { vehicleAPI, driverAPI } from "../../services/api";
 import LoadingSpinner from "../../components/common/LoadingSpinner";
 import ErrorMessage from "../../components/common/ErrorMessage";
@@ -254,24 +249,16 @@ export default function ExpenseTabs() {
           <Button 
             size="md" 
             onClick={resetFilters} 
-            variant="outlined"
-            className="px-6 py-3 bg-gradient-to-r from-purple-200 to-purple-300"
-            style={{ 
-              color: 'rgb(125, 0, 255)',
-              minWidth: '120px'
-            }}
+            variant="outline"
+            className="min-w-[120px]"
           >
             Clear Filters
           </Button>
           <Button 
             size="md" 
             onClick={handleExportCSV} 
-            variant="outlined"
-            className="px-6 py-3 bg-gradient-to-r from-purple-200 to-purple-300"
-            style={{ 
-              color: 'rgb(125, 0, 255)',
-              minWidth: '120px'
-            }}
+            variant="outline"
+            className="min-w-[120px]"
           >
             Export CSV
           </Button>
@@ -386,27 +373,19 @@ export default function ExpenseTabs() {
       <div className="flex gap-2">
         <Button
           size="md"
-          variant="outlined"
+          variant="outline"
           disabled={pagination.currentPage === 1 || loading}
           onClick={() => changePage(pagination.currentPage - 1)}
-          className="px-6 py-3 bg-gradient-to-r from-purple-200 to-purple-300"
-          style={{ 
-            color: 'rgb(125, 0, 255)',
-            minWidth: '120px'
-          }}
+          className="min-w-[120px]"
         >
           Previous
         </Button>
         <Button
           size="md"
-          variant="outlined"
+          variant="outline"
           disabled={pagination.currentPage === pagination.totalPages || loading}
           onClick={() => changePage(pagination.currentPage + 1)}
-          className="px-6 py-3 bg-gradient-to-r from-purple-200 to-purple-300"
-          style={{ 
-            color: 'rgb(125, 0, 255)',
-            minWidth: '120px'
-          }}
+          className="min-w-[120px]"
         >
           Next
         </Button>
@@ -443,46 +422,63 @@ export default function ExpenseTabs() {
             <ErrorMessage error={dataError} onRetry={fetchInitialData} className="mb-4" />
           )}
 
-          <Tabs value={activeTab} onChange={setActiveTab}>
-            <TabsHeader
-              indicatorProps={{
-                className:
-                  "bg-gradient-to-r from-[#b39ddb] to-[#7e57c2]",
-              }}
-            >
-              {tabsData.map(({ label, value }) => (
-                <Tab key={value} value={value}>
-                  <Typography variant="h6">{label}</Typography>
-                </Tab>
-              ))}
-            </TabsHeader>
-            <TabsBody>
-              <TabPanel value="add-expense">
-                <ExpenseForm
-                  vehicles={vehicles}
-                  drivers={drivers}
-                  onSubmit={handleExpenseSubmit}
-                  onCancel={() => setActiveTab("all-expenses")}
-                  loading={loading}
-                />
-              </TabPanel>
+          {/* Custom Tab Navigation */}
+          <div className="mb-8">
+            <div className="flex items-center gap-2 p-1 bg-gray-50 rounded-xl border">
+              <Button
+                variant={activeTab === "add-expense" ? "primary" : "ghost"}
+                size="md"
+                onClick={() => setActiveTab("add-expense")}
+                className={`flex-1 ${
+                  activeTab === "add-expense" 
+                    ? "shadow-lg" 
+                    : "hover:bg-gray-100"
+                }`}
+              >
+                Add Expense
+              </Button>
+              <Button
+                variant={activeTab === "all-expenses" ? "primary" : "ghost"}
+                size="md"
+                onClick={() => setActiveTab("all-expenses")}
+                className={`flex-1 ${
+                  activeTab === "all-expenses" 
+                    ? "shadow-lg" 
+                    : "hover:bg-gray-100"
+                }`}
+              >
+                All Expenses
+              </Button>
+            </div>
+          </div>
 
-              <TabPanel value="all-expenses">
-                {renderStats()}
-                {renderFilters()}
+          {/* Tab Content */}
+          {activeTab === "add-expense" && (
+            <ExpenseForm
+              vehicles={vehicles}
+              drivers={drivers}
+              onSubmit={handleExpenseSubmit}
+              onCancel={() => setActiveTab("all-expenses")}
+              loading={loading}
+            />
+          )}
 
-                {error && <ErrorMessage error={error} onRetry={retry} className="mb-4" />}
-                <ExpenseTable
-                  expenses={expenses}
+          {activeTab === "all-expenses" && (
+            <div>
+              {renderStats()}
+              {renderFilters()}
+
+              {error && <ErrorMessage error={error} onRetry={retry} className="mb-4" />}
+              <ExpenseTable
+                expenses={expenses}
                   loading={loading}
                   onStatusUpdate={handleStatusUpdate}
                   onFilePreview={handleFilePreview}
                 />
 
                 {renderPagination()}
-              </TabPanel>
-            </TabsBody>
-          </Tabs>
+              </div>
+            )}
         </CardBody>
       </Card>
 
@@ -497,13 +493,9 @@ export default function ExpenseTabs() {
           <Typography variant="h6">File Preview</Typography>
           <Button
             size="md"
-            variant="text"
+            variant="ghost"
             onClick={() => setPreviewOpen(false)}
-            className="px-6 py-3 bg-gradient-to-r from-purple-200 to-purple-300"
-            style={{ 
-              color: 'rgb(125, 0, 255)',
-              minWidth: '120px'
-            }}
+            className="min-w-[120px]"
           >
             Close
           </Button>
@@ -568,12 +560,9 @@ export default function ExpenseTabs() {
           </Typography>
           <Button
             size="md"
+            variant="primary"
             onClick={() => setShowSuccessPopup(false)}
-            className="px-6 py-3 bg-gradient-to-r from-purple-400 to-purple-500"
-            style={{ 
-              color: 'white',
-              minWidth: '120px'
-            }}
+            className="min-w-[120px]"
           >
             OK
           </Button>

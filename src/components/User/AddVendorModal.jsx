@@ -5,13 +5,13 @@ import {
   DialogBody,
   DialogHeader,
   DialogFooter,
-  Button,
   Input,
   Select,
   Option,
   Typography,
   Textarea,
 } from "@material-tailwind/react";
+import Button from "../common/Button";
 
 export default function AddVendorModal({ 
   open, 
@@ -265,13 +265,9 @@ export default function AddVendorModal({
                     </Typography>
                     <Button
                       size="md"
-                      variant="text"
+                      variant="danger"
                       onClick={removeFile}
-                      className="px-6 py-3 bg-gradient-to-r from-purple-200 to-purple-300"
-                      style={{ 
-                        color: 'rgb(125, 0, 255)',
-                        minWidth: '120px'
-                      }}
+                      className="min-w-[120px]"
                     >
                       Remove
                     </Button>
@@ -294,24 +290,17 @@ export default function AddVendorModal({
       <DialogFooter className="space-x-2">
         <Button 
           size="md"
-          variant="text" 
+          variant="outline"
           onClick={handleClose}
-          className="px-6 py-3 bg-gradient-to-r from-purple-200 to-purple-300"
-          style={{ 
-            color: 'rgb(125, 0, 255)',
-            minWidth: '120px'
-          }}
+          className="min-w-[120px]"
         >
           Cancel
         </Button>
         <Button 
           size="md"
+          variant="primary"
           onClick={handleSubmit}
-          className="px-6 py-3 bg-gradient-to-r from-purple-400 to-purple-500"
-          style={{ 
-            color: 'white',
-            minWidth: '140px'
-          }}
+          className="min-w-[140px]"
         >
           Add Vendor
         </Button>

@@ -1,6 +1,5 @@
 import React, { Fragment, useEffect, useState, useCallback } from "react";
 import {
-  Button,
   Input,
   Dialog,
   DialogHeader,
@@ -16,6 +15,7 @@ import {
   Select,
   Option,
 } from "@material-tailwind/react";
+import { Button } from "../../components/common";
 import { GoogleMap, Polygon, Marker, InfoWindow } from "@react-google-maps/api";
 import { useNavigate } from "react-router-dom";
 
@@ -460,22 +460,14 @@ export default function GeofenceTrackingSystem() {
             <Button 
               size="md"
               onClick={() => navigate("/bulk-upload-geofences")}
-              className="flex-1 px-2 sm:px-3 md:px-4 py-2.5 sm:py-3 text-xs bg-gradient-to-r from-purple-400 to-purple-500 text-white font-medium rounded-lg shadow-md hover:shadow-lg transition-all duration-200"
-              style={{ 
-                backgroundColor: 'rgb(125, 0, 255)',
-                minWidth: '100px'
-              }}
+              className="flex-1 min-w-[100px]"
             >
               <span className="truncate">Bulk Upload</span>
             </Button>
             <Button 
               size="md"
               onClick={() => setOpenCreateModal(true)}
-              className="flex-1 px-2 sm:px-3 md:px-4 py-2.5 sm:py-3 text-xs bg-gradient-to-r from-purple-400 to-purple-500 text-white font-medium rounded-lg shadow-md hover:shadow-lg transition-all duration-200"
-              style={{ 
-                backgroundColor: 'rgb(125, 0, 255)',
-                minWidth: '120px'
-              }}
+              className="flex-1 min-w-[120px]"
             >
               <span className="truncate">Create Geofence</span>
             </Button>
@@ -569,23 +561,16 @@ export default function GeofenceTrackingSystem() {
         <DialogFooter className="flex flex-row gap-2 sm:gap-3 md:gap-4 p-4 sm:p-6">
           <Button 
             size="md"
-            variant="outlined" 
+            variant="secondary" 
             onClick={() => setOpenCreateModal(false)}
-            className="flex-1 px-3 sm:px-4 md:px-6 py-2.5 sm:py-3 text-xs border-2 bg-gradient-to-r from-purple-200 to-purple-300 text-purple-700 border-purple-300 font-medium rounded-lg hover:shadow-md transition-all duration-200"
-            style={{ 
-              minWidth: '100px'
-            }}
+            className="flex-1 min-w-[100px]"
           >
             Cancel
           </Button>
           <Button 
             size="md"
             onClick={handleCreateGeofence}
-            className="flex-1 px-3 sm:px-4 md:px-6 py-2.5 sm:py-3 text-xs bg-gradient-to-r from-purple-400 to-purple-500 text-white font-medium rounded-lg shadow-md hover:shadow-lg transition-all duration-200"
-            style={{ 
-              backgroundColor: 'rgb(125, 0, 255)',
-              minWidth: '100px'
-            }}
+            className="flex-1 min-w-[100px]"
           >
             Create
           </Button>
