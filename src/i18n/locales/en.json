@@ -1,0 +1,361 @@
+{
+  "navigation": {
+    "dashboard": "Dashboard",
+    "fleet_utilization": "Fleet Performance",
+    "fleet_operations": "Fleet Operations",
+    "fleet_maintenance": "Fleet Maintenance",
+    "administration": "Management",
+    "alerts": "Alerts",
+    "reports": "Reports",
+    "support": "Support"
+  },
+  "topbar": {
+    "notifications": "Notifications",
+    "no_notifications": "No notifications",
+    "account": "Account",
+    "driver_app": "Driver App",
+    "reset_password": "Reset Password",
+    "logout": "Logout",
+    "countries": {
+      "INDIA": "India",
+      "THAILAND": "Thailand", 
+      "CHINA": "China",
+      "JAPAN": "Japan"
+    },
+    "vehicles": "Vehicles",
+    "drivers": "Drivers"
+  },
+  "dashboard": {
+    "title": "Dashboard",
+    "welcome": "Welcome to Veyza Dashboard",
+    "vehicles": "Vehicles",
+    "drivers": "Drivers",
+    "all_vehicles": "All Vehicles",
+    "ev_non_ev": "EV/Non-EV",
+    "running": "Running",
+    "stopped": "Stopped", 
+    "idle": "Idle",
+    "disconnected": "Disconnected",
+    "carbon_saved": "Carbon Saved",
+    "trees_saved": "Trees Saved",
+    "total_drivers": "Total Drivers",
+    "totalRevenue": "Total Revenue",
+    "totalExpenses": "Total Expenses",
+    "netProfit": "Net Profit",
+    "totalTrips": "Total Trips",
+    "completedTrips": "Completed Trips",
+    "ongoingTrips": "Ongoing Trips",
+    "scheduledTrips": "Scheduled Trips",
+    "recentTrips": "Recent Trips",
+    "recentAlerts": "Recent Alerts",
+    "viewAll": "View All",
+    "noTrips": "No trips available",
+    "noAlerts": "No alerts available",
+    "viewTripDetails": "View Trip Details",
+    "markAsRead": "Mark as Read",
+    "vehicleCount": "Vehicle Count",
+    "driverCount": "Driver Count",
+    "carbonFootprint": "Carbon Footprint",
+    "efficiency": "Efficiency",
+    "fuelConsumption": "Fuel Consumption",
+    "maintenanceCost": "Maintenance Cost",
+    "revenue": "Revenue",
+    "profit": "Profit",
+    "expenses": "Expenses",
+    "performance": "Performance",
+    "utilizationRate": "Utilization Rate",
+    "availabilityRate": "Availability Rate",
+    "delayRate": "Delay Rate",
+    "onTimeDelivery": "On-Time Delivery",
+    "customerSatisfaction": "Customer Satisfaction",
+    "status": {
+      "active": "Active",
+      "inactive": "Inactive",
+      "maintenance": "Maintenance",
+      "available": "Available",
+      "busy": "Busy",
+      "offline": "Offline",
+      "running": "Running",
+      "stopped": "Stopped",
+      "idle": "Idle"
+    },
+    "buttons": {
+      "viewDetails": "View Details",
+      "refresh": "Refresh",
+      "export": "Export"
+    }
+  },
+  "common": {
+    "search": "Search",
+    "filter": "Filter",
+    "sort": "Sort",
+    "actions": "Actions",
+    "edit": "Edit",
+    "delete": "Delete",
+    "save": "Save",
+    "cancel": "Cancel",
+    "loading": "Loading...",
+    "noData": "No data available",
+    "error": "Error occurred",
+    "success": "Success",
+    "warning": "Warning",
+    "info": "Information",
+    "close": "Close",
+    "confirm": "Confirm",
+    "yes": "Yes",
+    "no": "No",
+    "comingSoon": "Coming Soon"
+  },
+  "notifications": {
+    "trip_delay": "Trip Delayed",
+    "driver_checked_in": "Driver Checked In",
+    "document_uploaded": "Document Uploaded",
+    "trip_delay_message": "Vehicle {{vehicle}} reported delay due to traffic congestion",
+    "driver_checked_in_message": "Driver {{driver}} checked in for trip #{{trip}}",
+    "document_uploaded_message": "POD uploaded for trip #{{trip}}"
+  },
+  "fleet": {
+    "periods": {
+      "today": "Today",
+      "thisWeek": "This Week",
+      "thisMonth": "This Month",
+      "thisQuarter": "This Quarter",
+      "thisYear": "This Year"
+    },
+    "kpi": {
+      "totalKilometers": "Total Kilometers",
+      "totalTrips": "Total Trips",
+      "unscheduledStoppage": "Unscheduled Stoppage",
+      "tripDelay": "Trip Delay",
+      "kilometersDriven": "Kilometers Driven",
+      "tripsCompleted": "Trips Completed",
+      "unplannedStops": "Unplanned Stops",
+      "delayedTrips": "Delayed Trips"
+    },
+    "filters": {
+      "timePeriod": "Time Period"
+    },
+    "columns": {
+      "vehicleNo": "Vehicle No",
+      "todaysKM": "Today's KM",
+      "monthlyKM": "Monthly KM", 
+      "totalKM": "Total KM",
+      "lastLocation": "Last Location",
+      "lastUpdate": "Last Update",
+      "driver": "Driver",
+      "contact": "Contact",
+      "vendor": "Vendor",
+      "source": "Source",
+      "destination": "Destination",
+      "distance": "Distance",
+      "freightAmount": "Freight Amount",
+      "penalty": "Penalty",
+      "advanceValue": "Advance Value",
+      "invoiceValue": "Invoice Value",
+      "status": "Status",
+      "stopLocation": "Stop Location",
+      "reason": "Reason",
+      "delayReason": "Delay Reason"
+    },
+    "tables": {
+      "kilometersDetails": "Kilometers Details",
+      "tripsDetails": "Trips Details", 
+      "unscheduledStoppageDetails": "Unscheduled Stoppage Details",
+      "tripDelayDetails": "Trip Delay Details"
+    },
+    "messages": {
+      "noKilometerData": "No kilometer data",
+      "noTripData": "No trip data",
+      "noStoppagesFound": "No unscheduled stoppages found",
+      "noDelaysFound": "No trip delays found"
+    },
+    "status": {
+      "scheduled": "Scheduled",
+      "ongoing": "Ongoing",
+      "completed": "Completed"
+    }
+  },
+  "fleetOps": {
+    "title": "Fleet Operations",
+    "tabs": {
+      "geofences": "Geofences",
+      "trips": "Trips",
+      "routeOptimization": "Route Optimization",
+      "fuel": "Fuel",
+      "tyreManagement": "Tyre Management",
+      "workshop": "Workshop",
+      "vehicleService": "Vehicle Service",
+      "tollTax": "Toll Tax"
+    },
+    "sections": {
+      "geofenceManagement": "Geofence Management",
+      "tripManagement": "Trip Management",
+      "routeOptimization": "Route Optimization",
+      "fuelManagement": "Fuel Management",
+      "tyreManagement": "Tyre Management",
+      "tollTaxManagement": "Toll Tax Management",
+      "vehicleServiceManagement": "Vehicle Service Management",
+      "workshopManagement": "Workshop Management",
+      "listView": "List View",
+      "serviceDaysSinceLastService": "Service - Days Since Last Service",
+      "workshopRecord": "Workshop Record"
+    },
+    "columns": {
+      "vehicleNo": "Vehicle No",
+      "driver": "Driver",
+      "detail": "Detail",
+      "dateSince": "Date Since",
+      "serviceType": "Service Type",
+      "location": "Location",
+      "vehicleStatus": "Vehicle Status"
+    },
+    "geofence": {
+      "geofences": "Geofences",
+      "bulkUpload": "Bulk Upload",
+      "createGeofence": "Create Geofence",
+      "noGeofences": "No geofences",
+      "searchPlaceholder": "Search {{type}}",
+      "modal": {
+        "title": "Create New Geofence",
+        "name": "Geofence Name",
+        "latitude": "Latitude",
+        "longitude": "Longitude",
+        "radius": "Radius (km)",
+        "create": "Create"
+      },
+      "validation": {
+        "fillAllFields": "Please provide valid geofence details."
+      },
+      "errors": {
+        "createFailed": "Error creating geofence"
+      }
+    },
+    "trips": {
+      "title": "Trips",
+      "autoRefreshOn": "Auto-refresh ON",
+      "refreshNow": "Refresh Now",
+      "createTrip": "Create Trip",
+      "statusMonitor": "Status Monitor: Active",
+      "lastUpdated": "Last updated: Never",
+      "nextCheck": "Next check: {{seconds}} seconds",
+      "statusChecks": "Status checks: {{count}}",
+      "forceUpdate": "Force Update",
+      "tabs": {
+        "scheduled": "Scheduled",
+        "ongoing": "Ongoing",
+        "delay": "Delay",
+        "successful": "Successful",
+        "cancelled": "Cancelled"
+      },
+      "columns": {
+        "vehicleNo": "Vehicle No",
+        "vendor": "Vendor",
+        "driverName": "Driver Name",
+        "driverContact": "Driver Contact",
+        "source": "Source",
+        "destination": "Destination",
+        "km": "Km",
+        "scheduleDeparture": "Schedule Departure",
+        "actualDeparture": "Actual Departure",
+        "departureStatus": "Departure Status",
+        "eta": "ETA",
+        "actualArrival": "Actual Arrival",
+        "arrivalStatus": "Arrival Status",
+        "duration": "Duration",
+        "actualDuration": "Actual Duration",
+        "delayReason": "Delay Reason",
+        "loadType": "Load Type",
+        "loadInTons": "Load in Tons",
+        "quantity": "Quantity",
+        "freightAmount": "Freight Amount",
+        "advanceAmount": "Advance Amount",
+        "penalty": "Penalty",
+        "invoiceValue": "Invoice Value",
+        "tripStartDoc": "Trip Start Doc",
+        "invoiceEwayBill": "Invoice/Eway Bill",
+        "pod": "POD",
+        "podDocument": "POD Document"
+      },
+      "contactNotAvailable": "Contact not available",
+      "invalidDate": "Invalid date",
+      "status": {
+        "delay": "Delay {{hours}} hours {{minutes}} minutes",
+        "early": "Early {{hours}} hours {{minutes}} minutes",
+        "onTime": "On Time",
+        "pending": "Pending",
+        "received": "Received",
+        "completed": "Completed",
+        "inProgress": "In Progress",
+        "cancelled": "Cancelled",
+        "unknown": "Unknown"
+      },
+      "unknown": "Unknown",
+      "notAvailable": "Not available",
+      "uploading": "Uploading...",
+      "pod": "POD",
+      "alerts": {
+        "documentsOnlyCompleted": "Documents can only be uploaded for completed trips",
+        "documentsOnlyInProgressOrCompleted": "Documents can only be uploaded for trips that are in progress or completed"
+      }
+    },
+    "createTrip": {
+      "title": "Create a New Trip",
+      "selectRoute": "Select Route from Route Optimization",
+      "selectRouteDescription": "Choose a previously calculated route to set source, destination, and distance information.",
+      "selectRouteLabel": "Select Route (Required)",
+      "pleaseSelectRoute": "Please select a route",
+      "loadingRoutes": "Loading saved routes...",
+      "noRoutesAvailable": "No saved routes available - Please create a route in Route Optimization first",
+      "selectedRouteDetails": "Selected Route Details:",
+      "route": "Route",
+      "distance": "Distance",
+      "vehicle": "Vehicle",
+      "fuelCost": "Fuel Cost",
+      "checkpoints": "Checkpoints",
+      "selectVendor": "Select Vendor",
+      "departureDateTime": "Departure Date and Time",
+      "selectVehicle": "Select Vehicle",
+      "assignedDriverName": "Assigned Driver Name",
+      "freightAmount": "Freight Amount",
+      "advanceAmount": "Advance Amount",
+      "loadType": "Load Type",
+      "loadInTons": "Load in Tons",
+      "quantity": "Quantity",
+      "cancel": "Cancel",
+      "submit": "Submit",
+      "loadingVehicles": "Loading vehicles...",
+      "noVehiclesAvailable": "No vehicles available",
+      "placeholders": {
+        "freightAmount": "e.g., 50000",
+        "advanceAmount": "e.g., 10000",
+        "loadType": "e.g., Full Load, Partial Load",
+        "loadInTons": "e.g., 15.5",
+        "quantity": "e.g., 500"
+      },
+      "validation": {
+        "selectVehicle": "Please select a vehicle.",
+        "selectRoute": "Please either select a saved route or choose source and destination geofences.",
+        "routeDistanceRequired": "Route distance calculation is required.",
+        "routeCalculationError": "Cannot create trip due to route calculation error: ",
+        "selectDepartureTime": "Please select a departure date and time.",
+        "selectVendor": "Please select a vendor.",
+        "validFreightAmount": "Please enter a valid freight amount.",
+        "validAdvanceAmount": "Please enter a valid advance amount.",
+        "enterLoadType": "Please enter a load type.",
+        "validLoadWeight": "Please enter a valid load weight in tons.",
+        "validQuantity": "Please enter a valid quantity.",
+        "routeNotFound": "Source or destination geofence not found. Please select a valid route."
+      },
+      "success": {
+        "tripCreated": "Trip created successfully!"
+      },
+      "errors": {
+        "createTripFailed": "Error creating trip: ",
+        "authTokenNotFound": "Authentication token not found. Please log in.",
+        "routeCalculationFailed": "Failed to calculate route: ",
+        "selectedRouteNotFound": "Selected route not found.",
+        "routeMissingInfo": "Route missing source or destination information."
+      }
+    }
+  }
+}

@@ -2,6 +2,8 @@ import React, { useState, useEffect, useRef } from "react";
 import { Link, useNavigate, useLocation } from "react-router-dom";
 import { BellIcon, UserIcon } from "@heroicons/react/24/outline";
 import { MdKeyboardArrowDown, MdDownload } from "react-icons/md";
+import { useTranslation } from 'react-i18next';
+import { useLanguage } from '../contexts/LanguageContext';
 import { downloadDriverApp } from "../utils/downloadUtils";
 import Button from "./common/Button";
 import logo from "../assets/logo.png"; // Adjust the path if needed
@@ -9,32 +11,36 @@ import menuConfig from "./Sidebar/MenuConfig";
 import ResetPasswordModal from "./ResetPasswordModal";
 
 const Topbar = () => {
+  const { t } = useTranslation();
+  const { currentCountry, countries, changeCountry, getCurrentCountry } = useLanguage();
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const [countryDropdownOpen, setCountryDropdownOpen] = useState(false);
-  const [selectedCountry, setSelectedCountry] = useState("in");
   const [showResetModal, setShowResetModal] = useState(false);
   // Notification dropdown state and sample data
   const [showNotifications, setShowNotifications] = useState(false);
-  const [notifications, setNotifications] = useState([
+  
+  // Generate notifications with translations
+  const notifications = [
     {
-      title: "Trip Delay",
-      message: "Vehicle KA01AB1234 reported a delay due to traffic.",
+      title: t("notifications.trip_delay"),
+      message: t("notifications.trip_delay_message", { vehicle: "KA01AB1234" }),
       time: "2 min ago",
       read: false,
     },
     {
-      title: "Driver Checked In",
-      message: "Driver Ramesh checked in for trip #TRP1023.",
+      title: t("notifications.driver_checked_in"),
+      message: t("notifications.driver_checked_in_message", { driver: "Ramesh", trip: "TRP1023" }),
       time: "10 min ago",
       read: true,
     },
     {
-      title: "Document Uploaded",
-      message: "POD uploaded for trip #TRP1022.",
+      title: t("notifications.document_uploaded"),
+      message: t("notifications.document_uploaded_message", { trip: "TRP1022" }),
       time: "30 min ago",
       read: true,
     },
-  ]);
+  ];
+  
   const notificationButtonRef = useRef(null);
   const navigate = useNavigate();
   const location = useLocation(); // <-- Add this
@@ -59,17 +65,13 @@ const Topbar = () => {
     };
   }, []);
 
-  // Countries configuration
-  const countries = [
-    { code: "in", name: "India", flag: "https://flagcdn.com/w40/in.png" },
-    { code: "ae", name: "UAE", flag: "https://flagcdn.com/w40/ae.png" },
-    { code: "gb", name: "UK", flag: "https://flagcdn.com/w40/gb.png" },
-    { code: "us", name: "USA", flag: "https://flagcdn.com/w40/us.png" },
-  ];
+  const currentCountryData = getCurrentCountry();
 
-  const currentCountry = countries.find(
-    (country) => country.code === selectedCountry
-  );
+  // Safety check to prevent undefined errors
+  if (!currentCountryData) {
+    console.error('Current country data is undefined');
+    return null; // or return a loading state
+  }
 
   // Handle logout: clear token and redirect to login page
   const handleLogout = () => {
@@ -78,7 +80,7 @@ const Topbar = () => {
   };
 
   const handleCountrySelect = (countryCode) => {
-    setSelectedCountry(countryCode);
+    changeCountry(countryCode);
     setCountryDropdownOpen(false);
   };
 
@@ -122,11 +124,11 @@ const Topbar = () => {
               className="flex items-center space-x-1 px-2 py-1 border-none shadow-none"
             >
               <img
-                src={currentCountry.flag}
-                alt={currentCountry.name}
+                src={currentCountryData.flag}
+                alt={currentCountryData.name}
                 className="w-6 h-4"
               />
-              <span>{currentCountry.name}</span>
+              <span>{currentCountryData.nativeName}</span>
               <MdKeyboardArrowDown className="w-4 h-4" />
             </Button>
             {countryDropdownOpen && (
@@ -143,7 +145,7 @@ const Topbar = () => {
                       alt={country.name}
                       className="w-5 h-3"
                     />
-                    <span>{country.name}</span>
+                    <span>{country.nativeName}</span>
                   </Button>
                 ))}
               </div>
@@ -165,10 +167,10 @@ const Topbar = () => {
             </Button>
             {showNotifications && (
               <div className="absolute right-0 mt-2 w-80 bg-white border border-gray-200 rounded shadow-lg z-20">
-                <div className="p-4 border-b font-semibold text-gray-700">Notifications</div>
+                <div className="p-4 border-b font-semibold text-gray-700">{t("topbar.notifications")}</div>
                 <div className="max-h-72 overflow-y-auto">
                   {notifications.length === 0 ? (
-                    <div className="p-4 text-gray-500 text-center">No notifications</div>
+                    <div className="p-4 text-gray-500 text-center">{t("topbar.no_notifications")}</div>
                   ) : (
                     notifications.map((note, idx) => (
                       <div
@@ -197,7 +199,7 @@ const Topbar = () => {
               className="flex items-center space-x-1"
             >
               <UserIcon className="w-5 h-5 text-gray-700" />
-              <span>Account</span>
+              <span>{t("topbar.account")}</span>
               <MdKeyboardArrowDown className="w-4 h-4" />
             </Button>
             {dropdownOpen && (
@@ -211,7 +213,7 @@ const Topbar = () => {
                   className="flex items-center space-x-2 w-full text-left justify-start px-4 py-2 text-sm"
                 >
                   <MdDownload className="w-4 h-4" />
-                  <span>Driver App</span>
+                  <span>{t("topbar.driver_app")}</span>
                 </Button>
                 <Button
                   variant="ghost"
@@ -221,14 +223,14 @@ const Topbar = () => {
                   }}
                   className="w-full text-left justify-start px-4 py-2 text-sm"
                 >
-                  Reset Password
+                  {t("topbar.reset_password")}
                 </Button>
                 <Button
                   variant="ghost"
                   onClick={handleLogout}
                   className="w-full text-left justify-start px-4 py-2 text-sm"
                 >
-                  Logout
+                  {t("topbar.logout")}
                 </Button>
               </div>
             )}
@@ -257,13 +259,13 @@ const Topbar = () => {
                         className: (item.icon.props.className || "") + " text-green-700"
                       })}
                       <span className="ml-1 text-green-700 font-semibold">
-                        {item.name}
+                        {t(item.nameKey)}
                       </span>
                     </span>
                   ) : (
                     <>
                       {item.icon}
-                      <span className="ml-1">{item.name}</span>
+                      <span className="ml-1">{t(item.nameKey)}</span>
                     </>
                   )}
                 </span>

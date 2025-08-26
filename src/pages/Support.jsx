@@ -10,9 +10,12 @@ import {
   Textarea,
   Chip,
 } from "@material-tailwind/react";
+import { useTranslation } from 'react-i18next';
 import Button from "../components/common/Button";
+import LanguageDemo from "../components/LanguageDemo";
 
 export default function Support() {
+  const { t } = useTranslation();
   const [formData, setFormData] = useState({
     vehicleNumber: '',
     contactName: '',
@@ -336,6 +339,9 @@ export default function Support() {
           </div>
         </CardBody>
       </Card>
+      
+      {/* Language Demo Component */}
+      <LanguageDemo />
     </div>
   );
 }

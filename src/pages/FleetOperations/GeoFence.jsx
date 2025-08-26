@@ -18,6 +18,7 @@ import {
 import { Button } from "../../components/common";
 import { GoogleMap, Polygon, Marker, InfoWindow } from "@react-google-maps/api";
 import { useNavigate } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 
 const containerStyle = {
   width: "100%",
@@ -130,6 +131,7 @@ const formatTime24 = (date) => {
 };
 
 export default function GeofenceTrackingSystem() {
+  const { t } = useTranslation();
   const [geofencesData, setGeofencesData] = useState([]);
   const [vehicles, setVehicles] = useState([]);
   const [geofenceEvents, setGeofenceEvents] = useState([]);
@@ -370,7 +372,7 @@ export default function GeofenceTrackingSystem() {
   // Handler for creating a new geofence via the modal
   const handleCreateGeofence = async () => {
     if (!newGeofenceName || !newGeofenceLatitude || !newGeofenceLongitude || !newGeofenceRadius) {
-      alert("Please provide valid geofence details.");
+      alert(t("fleetOps.geofence.validation.fillAllFields"));
       return;
     }
 
@@ -413,7 +415,7 @@ export default function GeofenceTrackingSystem() {
       setOpenCreateModal(false);
     } catch (error) {
       console.error("Error creating geofence:", error);
-      alert("Error creating geofence");
+      alert(t("fleetOps.geofence.errors.createFailed"));
     }
   };
 
@@ -440,7 +442,7 @@ export default function GeofenceTrackingSystem() {
             <Tabs value="geofences">
               <TabsHeader indicatorProps={{ className: "bg-white" }}>
                 <Tab value="geofences" onClick={() => setActiveTab("geofences")}>
-                  Geofences ({geofencesData.length})
+                  {t("fleetOps.geofence.geofences")} ({geofencesData.length})
                 </Tab>
               </TabsHeader>
             </Tabs>
@@ -449,7 +451,7 @@ export default function GeofenceTrackingSystem() {
           <div className="mb-6">
             <Input
               type="text"
-              placeholder={`Search for ${activeTab}`}
+              placeholder={t("fleetOps.geofence.searchPlaceholder", { type: t("fleetOps.geofence.geofences").toLowerCase() })}
               className="w-full"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
@@ -462,19 +464,19 @@ export default function GeofenceTrackingSystem() {
               onClick={() => navigate("/bulk-upload-geofences")}
               className="flex-1 min-w-[100px]"
             >
-              <span className="truncate">Bulk Upload</span>
+              <span className="truncate">{t("fleetOps.geofence.bulkUpload")}</span>
             </Button>
             <Button 
               size="md"
               onClick={() => setOpenCreateModal(true)}
               className="flex-1 min-w-[120px]"
             >
-              <span className="truncate">Create Geofence</span>
+              <span className="truncate">{t("fleetOps.geofence.createGeofence")}</span>
             </Button>
           </div>
           
           {filteredGeofences.length === 0 ? (
-            <p className="text-gray-500">No Geofences present</p>
+            <p className="text-gray-500">{t("fleetOps.geofence.noGeofences")}</p>
           ) : (
             <div className="space-y-2">
               {filteredGeofences.map((gf) => (
@@ -530,28 +532,28 @@ export default function GeofenceTrackingSystem() {
 
       {/* Create Geofence Modal */}
       <Dialog open={openCreateModal} handler={() => setOpenCreateModal(!openCreateModal)}>
-        <DialogHeader>Create New Geofence</DialogHeader>
+        <DialogHeader>{t("fleetOps.geofence.modal.title")}</DialogHeader>
         <DialogBody>
           <div className="space-y-4">
             <Input
-              label="Geofence Name"
+              label={t("fleetOps.geofence.modal.name")}
               value={newGeofenceName}
               onChange={(e) => setNewGeofenceName(e.target.value)}
             />
             <Input
-              label="Latitude"
+              label={t("fleetOps.geofence.modal.latitude")}
               type="number"
               value={newGeofenceLatitude}
               onChange={(e) => setNewGeofenceLatitude(e.target.value)}
             />
             <Input
-              label="Longitude"
+              label={t("fleetOps.geofence.modal.longitude")}
               type="number"
               value={newGeofenceLongitude}
               onChange={(e) => setNewGeofenceLongitude(e.target.value)}
             />
             <Input
-              label="Radius (km)"
+              label={t("fleetOps.geofence.modal.radius")}
               type="number"
               value={newGeofenceRadius}
               onChange={(e) => setNewGeofenceRadius(e.target.value)}
@@ -565,14 +567,14 @@ export default function GeofenceTrackingSystem() {
             onClick={() => setOpenCreateModal(false)}
             className="flex-1 min-w-[100px]"
           >
-            Cancel
+            {t("common.cancel")}
           </Button>
           <Button 
             size="md"
             onClick={handleCreateGeofence}
             className="flex-1 min-w-[100px]"
           >
-            Create
+            {t("fleetOps.geofence.modal.create")}
           </Button>
         </DialogFooter>
       </Dialog>

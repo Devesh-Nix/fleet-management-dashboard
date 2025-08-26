@@ -3,6 +3,7 @@ import React, { useState } from "react";
 import { Typography } from "@material-tailwind/react";
 import Button from "../common/Button";
 import { Link } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import logo from "../../assets/logo.png"; // adjust path as needed
 import menuConfig from "./MenuConfig";     // your separate config file
 import {
@@ -12,6 +13,7 @@ import {
 } from "react-icons/md";
 
 const Sidebar = () => {
+  const { t } = useTranslation();
   // Track open/closed states for each collapsible group
   const [openGroups, setOpenGroups] = useState({});
 
@@ -38,12 +40,12 @@ const Sidebar = () => {
         <ul>
           {menuConfig.map((item) => {
             const hasChildren = item.children && item.children.length > 0;
-            const isOpen = openGroups[item.name] || false;
+            const isOpen = openGroups[t(item.nameKey)] || false;
 
             // If item has children => collapsible group
             if (hasChildren) {
               return (
-                <li key={item.name} className="mb-2">
+                <li key={item.nameKey} className="mb-2">
                   {item.route ? (
                     /* If there's also a route on the parent, we link directly */
                     <Link to={item.route}>
@@ -59,11 +61,11 @@ const Sidebar = () => {
                     /* Otherwise we toggle children */
                     <Button
                       variant="ghost"
-                      onClick={() => toggleGroup(item.name)}
+                      onClick={() => toggleGroup(t(item.nameKey))}
                       className="w-full flex items-center gap-2 justify-start text-gray-700 normal-case px-4 py-2 hover:bg-gray-100"
                     >
                       {item.icon}
-                      <span>{item.name}</span>
+                      <span>{t(item.nameKey)}</span>
                       {isOpen ? (
                         <MdOutlineKeyboardArrowUp className="w-5 h-5 ml-auto" />
                       ) : (
@@ -76,7 +78,7 @@ const Sidebar = () => {
                   {isOpen && (
                     <ul className="mt-1 space-y-1">
                       {item.children.map((child) => (
-                        <li key={child.name}>
+                        <li key={child.nameKey}>
                           {child.route ? (
                             <Link to={child.route}>
                               <Button
@@ -84,7 +86,7 @@ const Sidebar = () => {
                                 className="w-full flex items-center gap-2 justify-start text-gray-700 normal-case pl-10 py-2 hover:bg-gray-100"
                               >
                                 {child.icon}
-                                <span>{child.name}</span>
+                                <span>{t(child.nameKey)}</span>
                               </Button>
                             </Link>
                           ) : (
@@ -93,7 +95,7 @@ const Sidebar = () => {
                               className="w-full flex items-center gap-2 justify-start text-gray-700 normal-case pl-10 py-2 hover:bg-gray-100"
                             >
                               {child.icon}
-                              <span>{child.name}</span>
+                              <span>{t(child.nameKey)}</span>
                             </Button>
                           )}
                         </li>
@@ -106,7 +108,7 @@ const Sidebar = () => {
 
             // If no children => direct link or plain button
             return item.route ? (
-              <li key={item.name} className="mb-2">
+              <li key={item.nameKey} className="mb-2">
                 {item.route.startsWith('http') ? (
                   <a
                     href={item.route}
@@ -119,7 +121,7 @@ const Sidebar = () => {
                       className="w-full flex items-center gap-2 justify-start text-gray-700 normal-case px-4 py-2 hover:bg-gray-100"
                     >
                       {item.icon}
-                      <span>{item.name}</span>
+                      <span>{t(item.nameKey)}</span>
                     </Button>
                   </a>
                 ) : (
@@ -129,19 +131,19 @@ const Sidebar = () => {
                       className="w-full flex items-center gap-2 justify-start text-gray-700 normal-case px-4 py-2 hover:bg-gray-100"
                     >
                       {item.icon}
-                      <span>{item.name}</span>
+                      <span>{t(item.nameKey)}</span>
                     </Button>
                   </Link>
                 )}
               </li>
             ) : (
-              <li key={item.name} className="mb-2">
+              <li key={item.nameKey} className="mb-2">
                 <Button
                   variant="ghost"
                   className="w-full flex items-center gap-2 justify-start text-gray-700 normal-case px-4 py-2 hover:bg-gray-100"
                 >
                   {item.icon}
-                  <span>{item.name}</span>
+                  <span>{t(item.nameKey)}</span>
                 </Button>
               </li>
             );
@@ -156,7 +158,7 @@ const Sidebar = () => {
           className="w-full flex items-center gap-2 justify-start normal-case px-4 py-2"
         >
           <MdOutlineLogout className="w-5 h-5" />
-          <span>Logout</span>
+          <span>{t("topbar.logout")}</span>
         </Button>
       </div>
     </div>

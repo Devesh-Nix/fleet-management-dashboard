@@ -5,6 +5,7 @@ import {
   Typography,
 } from "@material-tailwind/react";
 import { MagnifyingGlassIcon, PlusIcon } from "@heroicons/react/24/outline";
+import { useTranslation } from 'react-i18next';
 import Button from "../components/common/Button";
 import RouteOptimization from "./FleetOperations/RouteOptimization";
 import GeofenceScreenGoogleMaps from "./FleetOperations/GeoFence";
@@ -13,6 +14,8 @@ import RandomPieChart from "../components/RandomPieChart";
 
 // Reusable table component
 function PlaceholderTable({ title }) {
+  const { t } = useTranslation();
+  
   return (
     <div className="mt-4">
       <Typography variant="h6" className="mb-2">
@@ -22,13 +25,13 @@ function PlaceholderTable({ title }) {
         <table className="w-full min-w-max table-auto text-left">
           <thead className="sticky top-0 bg-blue-gray-50 z-10">
             <tr>
-              <th className="p-3">VEHICLE NO.</th>
-              <th className="p-3">DRIVER NAME</th>
-              <th className="p-3">DETAIL</th>
-              <th className="p-3">DATE/SINCE</th>
-              <th className="p-3">SERVICE TYPE</th>
-              <th className="p-3">LOCATION</th>
-              <th className="p-3">VEHICLE STATUS</th>
+              <th className="p-3">{t('fleet.columns.vehicleNo')}</th>
+              <th className="p-3">{t('fleet.columns.driver')}</th>
+              <th className="p-3">{t('fleetOps.columns.detail')}</th>
+              <th className="p-3">{t('fleetOps.columns.dateSince')}</th>
+              <th className="p-3">{t('fleetOps.columns.serviceType')}</th>
+              <th className="p-3">{t('fleetOps.columns.location')}</th>
+              <th className="p-3">{t('fleetOps.columns.vehicleStatus')}</th>
             </tr>
           </thead>
           <tbody>
@@ -49,6 +52,8 @@ function PlaceholderTable({ title }) {
 }
 
 export default function FleetOperationsMain() {
+  const { t } = useTranslation();
+  
   // Use localStorage to persist tab
   const getInitialTab = () => {
     const tab = localStorage.getItem("fleetOpsActiveTab") || "geofences";
@@ -81,7 +86,7 @@ export default function FleetOperationsMain() {
                       : "hover:bg-gray-100"
                   }`}
                 >
-                  Geofences
+                  {t('fleetOps.tabs.geofences')}
                 </Button>
                 <Button
                   variant={activeTab === "trips" ? "primary" : "ghost"}
@@ -93,7 +98,7 @@ export default function FleetOperationsMain() {
                       : "hover:bg-gray-100"
                   }`}
                 >
-                  Trips
+                  {t('fleetOps.tabs.trips')}
                 </Button>
                 <Button
                   variant={activeTab === "route-optimization" ? "primary" : "ghost"}
@@ -105,7 +110,7 @@ export default function FleetOperationsMain() {
                       : "hover:bg-gray-100"
                   }`}
                 >
-                  Route Optimization
+                  {t('fleetOps.tabs.routeOptimization')}
                 </Button>
                 <Button
                   variant={activeTab === "fuel" ? "primary" : "ghost"}
@@ -117,7 +122,7 @@ export default function FleetOperationsMain() {
                       : "hover:bg-gray-100"
                   }`}
                 >
-                  Fuel
+                  {t('fleetOps.tabs.fuel')}
                 </Button>
                 <Button
                   variant={activeTab === "tyre-maintenance" ? "primary" : "ghost"}
@@ -129,7 +134,7 @@ export default function FleetOperationsMain() {
                       : "hover:bg-gray-100"
                   }`}
                 >
-                  Tyre Management
+                  {t('fleetOps.tabs.tyreManagement')}
                 </Button>
                 <Button
                   variant={activeTab === "workshop" ? "primary" : "ghost"}
@@ -141,7 +146,7 @@ export default function FleetOperationsMain() {
                       : "hover:bg-gray-100"
                   }`}
                 >
-                  Workshop
+                  {t('fleetOps.tabs.workshop')}
                 </Button>
                 <Button
                   variant={activeTab === "vehicle-service" ? "primary" : "ghost"}
@@ -153,7 +158,7 @@ export default function FleetOperationsMain() {
                       : "hover:bg-gray-100"
                   }`}
                 >
-                  Vehicle Service
+                  {t('fleetOps.tabs.vehicleService')}
                 </Button>
                 <Button
                   variant={activeTab === "toll" ? "primary" : "ghost"}
@@ -165,7 +170,7 @@ export default function FleetOperationsMain() {
                       : "hover:bg-gray-100"
                   }`}
                 >
-                  Toll Tax
+                  {t('fleetOps.tabs.tollTax')}
                 </Button>
               </div>
             </div>
@@ -193,11 +198,11 @@ export default function FleetOperationsMain() {
           {activeTab === "fuel" && (
             <div className="p-0 pt-4">
               <Typography variant="h5" className="mb-4">
-                Fuel Management
+                {t('fleetOps.sections.fuelManagement')}
               </Typography>
               <div className="flex h-60 w-full flex-col items-center justify-center">
                 <Typography variant="h5" className="mb-4">
-                  Coming soon
+                  {t('common.comingSoon')}
                 </Typography>
               </div>
             </div>
@@ -206,11 +211,11 @@ export default function FleetOperationsMain() {
           {activeTab === "toll" && (
             <div className="p-0 pt-4">
               <Typography variant="h5" className="mb-4">
-                Toll Tax Management
+                {t('fleetOps.sections.tollTaxManagement')}
               </Typography>
               <div className="flex h-60 w-full flex-col items-center justify-center">
                 <Typography variant="h5" className="mb-4">
-                  Coming soon
+                  {t('common.comingSoon')}
                 </Typography>
               </div>
             </div>
@@ -226,7 +231,7 @@ export default function FleetOperationsMain() {
                   <RandomPieChart />
                 </div>
               </div>
-              <PlaceholderTable title="List View" />
+              <PlaceholderTable title={t('fleetOps.sections.listView')} />
             </div>
           )}
 
@@ -240,7 +245,7 @@ export default function FleetOperationsMain() {
                   <RandomPieChart />
                 </div>
               </div>
-              <PlaceholderTable title="Service - Days Since Last Service" />
+              <PlaceholderTable title={t('fleetOps.sections.serviceDaysSinceLastService')} />
             </div>
           )}
 
@@ -254,7 +259,7 @@ export default function FleetOperationsMain() {
                   <RandomPieChart />
                 </div>
               </div>
-              <PlaceholderTable title="Workshop Record" />
+              <PlaceholderTable title={t('fleetOps.sections.workshopRecord')} />
             </div>
           )}
         </CardBody>
