@@ -12,6 +12,7 @@ import {
   DialogFooter,
   IconButton,
 } from "@material-tailwind/react";
+import { useTranslation } from "react-i18next";
 import Button from "../components/common/Button";
 import { XMarkIcon } from "@heroicons/react/24/outline";
 import { vehicleAPI, subscriptionPaymentAPI, accountAPI } from "../services/api";
@@ -30,6 +31,8 @@ const DAYS_LEFT_THRESHOLDS = {
 };
 
 export default function Subscription() {
+  const { t } = useTranslation();
+  
   // Use localStorage to persist tab
   const getInitialTab = () => localStorage.getItem("subscriptionActiveTab") || "order-subscription";
   const [activeTab, setActiveTab] = useState(getInitialTab());
@@ -631,7 +634,7 @@ export default function Subscription() {
         <div className="flex-1">
           <Input
             type="text"
-            placeholder="Search vehicles by number, make, or model..."
+            placeholder={t('subscription.filters.searchPlaceholder')}
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             className="w-full"
@@ -648,12 +651,12 @@ export default function Subscription() {
           <Select
             value={statusFilter}
             onChange={(value) => setStatusFilter(value)}
-            label="Filter by Status"
+            label={t('subscription.filters.statusLabel')}
           >
-            <Option value="all">All Vehicles</Option>
-            <Option value="subscribed">Active Subscription</Option>
-            <Option value="expired">Expired Subscription</Option>
-            <Option value="not-subscribed">Not Subscribed</Option>
+            <Option value="all">{t('subscription.filters.allVehicles')}</Option>
+            <Option value="subscribed">{t('subscription.filters.activeSubscription')}</Option>
+            <Option value="expired">{t('subscription.filters.expiredSubscription')}</Option>
+            <Option value="not-subscribed">{t('subscription.filters.notSubscribed')}</Option>
           </Select>
         </div>
       </div>
@@ -661,8 +664,12 @@ export default function Subscription() {
       {/* Results Summary */}
       <div className="flex justify-between items-center text-sm text-blue-gray-600">
         <span>
-          Showing {startIndex + 1} to {Math.min(endIndex, filteredVehicles.length)} of {filteredVehicles.length} vehicles
-          {searchQuery && ` (filtered from ${vehicles.length} total)`}
+          {t('subscription.filters.showing', {
+            start: startIndex + 1,
+            end: Math.min(endIndex, filteredVehicles.length),
+            total: filteredVehicles.length,
+            filtered: searchQuery ? ` (${t('subscription.filters.filteredFrom', { total: vehicles.length })})` : ''
+          })}
         </span>
         {searchQuery && (
           <Button
@@ -671,7 +678,7 @@ export default function Subscription() {
             onClick={() => setSearchQuery("")}
             className="min-w-[120px]"
           >
-            Clear Search
+            {t('subscription.filters.clearSearch')}
           </Button>
         )}
       </div>
@@ -798,32 +805,32 @@ export default function Subscription() {
         </th>
         <th className="p-2 w-32 text-left border-b border-blue-gray-100">
           <Typography variant="small" className="font-semibold text-blue-gray-700">
-            Vehicle Number
+            {t('subscription.table.vehicleNumber')}
           </Typography>
         </th>
         <th className="p-2 w-40 text-left border-b border-blue-gray-100">
           <Typography variant="small" className="font-semibold text-blue-gray-700">
-            Subscription Plan
+            {t('subscription.table.subscriptionPlan')}
           </Typography>
         </th>
         <th className="p-2 w-28 text-left border-b border-blue-gray-100">
           <Typography variant="small" className="font-semibold text-blue-gray-700">
-            Date Started
+            {t('subscription.table.dateStarted')}
           </Typography>
         </th>
         <th className="p-2 w-28 text-left border-b border-blue-gray-100">
           <Typography variant="small" className="font-semibold text-blue-gray-700">
-            Date Expiry
+            {t('subscription.table.dateExpiry')}
           </Typography>
         </th>
         <th className="p-2 w-20 text-center border-b border-blue-gray-100">
           <Typography variant="small" className="font-semibold text-blue-gray-700">
-            Days Left
+            {t('subscription.table.daysLeft')}
           </Typography>
         </th>
         <th className="p-2 w-24 text-center border-b border-blue-gray-100">
           <Typography variant="small" className="font-semibold text-blue-gray-700">
-            Status
+            {t('subscription.table.status')}
           </Typography>
         </th>
       </tr>
@@ -1049,7 +1056,7 @@ export default function Subscription() {
                     : "hover:bg-gray-100"
                 }`}
               >
-                Order Subscription
+                {t('subscription.tabs.orderSubscription')}
               </Button>
               <Button
                 variant={activeTab === "payments" ? "primary" : "ghost"}
@@ -1061,7 +1068,7 @@ export default function Subscription() {
                     : "hover:bg-gray-100"
                 }`}
               >
-                Payments
+                {t('subscription.tabs.payments')}
               </Button>
               <Button
                 variant={activeTab === "payout" ? "primary" : "ghost"}
@@ -1073,7 +1080,7 @@ export default function Subscription() {
                     : "hover:bg-gray-100"
                 }`}
               >
-                Payout
+                {t('subscription.tabs.payout')}
               </Button>
             </div>
           </div>
@@ -1084,7 +1091,7 @@ export default function Subscription() {
               <Card className="shadow-sm border border-blue-gray-100">
                 <CardBody className="p-6">
                   <Typography variant="h6" className="mb-4 text-blue-gray-900">
-                    Vehicle Subscriptions
+                    {t('subscription.vehicleSubscriptions.title')}
                     </Typography>
                     
                     {/* Subscription Counter Information Panel */}
@@ -1098,47 +1105,53 @@ export default function Subscription() {
                           </div>
                           <div>
                             <Typography variant="small" className="text-green-800 font-bold">
-                              Subscription Status
+                              {t('subscription.status.title')}
                             </Typography>
                           </div>
                         </div>
                         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                           <div className="bg-white rounded-lg p-3 border border-green-200">
                             <Typography variant="small" className="text-green-700 font-medium">
-                              Approved Payments
+                              {t('subscription.status.approvedPayments')}
                             </Typography>
                             <Typography variant="h6" className="text-green-800 font-bold">
                               {vehicleSubscriptions[0]?.approved_payments_count || 0}
                             </Typography>
                             <Typography variant="small" className="text-green-600">
-                              Total payments approved
+                              {t('subscription.status.totalPaymentsApproved')}
                             </Typography>
                           </div>
                           <div className="bg-white rounded-lg p-3 border border-green-200">
                             <Typography variant="small" className="text-green-700 font-medium">
-                              Extended Days
+                              {t('subscription.status.extendedDays')}
                             </Typography>
                             <Typography variant="h6" className="text-green-800 font-bold">
                               {(vehicleSubscriptions[0]?.approved_payments_count || 0) * (subscriptionPlanInfo.daysPerPayment || 30)}
                             </Typography>
                             <Typography variant="small" className="text-green-600">
-                              Days ({subscriptionPlanInfo.daysPerPayment || 30} days per {subscriptionPlanInfo.plan || 'Monthly'} payment)
+                              {t('subscription.status.daysDescription', {
+                                daysPerPayment: subscriptionPlanInfo.daysPerPayment || 30,
+                                plan: subscriptionPlanInfo.plan || 'Monthly'
+                              })}
                             </Typography>
                           </div>
                           <div className="bg-white rounded-lg p-3 border border-green-200">
                             <Typography variant="small" className="text-green-700 font-medium">
-                              Active Vehicles
+                              {t('subscription.status.activeVehicles')}
                             </Typography>
                             <Typography variant="h6" className="text-green-800 font-bold">
                               {vehicleSubscriptions.filter(v => v.is_active).length}/{vehicleSubscriptions.length}
                             </Typography>
                             <Typography variant="small" className="text-green-600">
-                              Currently subscribed
+                              {t('subscription.status.currentlySubscribed')}
                             </Typography>
                           </div>
                         </div>
                         <Typography variant="small" className="text-green-700 mt-3 italic">
-                          💡 Each approved payment extends all vehicle subscriptions by {subscriptionPlanInfo.daysPerPayment || 30} days from their start date ({subscriptionPlanInfo.plan || 'Monthly'} plan)
+                          {t('subscription.status.paymentExtensionNote', {
+                            daysPerPayment: subscriptionPlanInfo.daysPerPayment || 30,
+                            plan: subscriptionPlanInfo.plan || 'Monthly'
+                          })}
                         </Typography>
                       </div>
                     )}
@@ -1161,10 +1174,17 @@ export default function Subscription() {
                         <div className="flex items-center justify-between">
                           <div className="flex flex-col">
                             <Typography variant="small" className="text-blue-800">
-                              {selectedVehicles.length} vehicle{selectedVehicles.length > 1 ? 's' : ''} selected
+                              {t('subscription.summary.vehiclesSelected', { 
+                                count: selectedVehicles.length,
+                                plural: selectedVehicles.length > 1 ? 's' : ''
+                              })}
                             </Typography>
                             <Typography variant="small" className="text-green-700 font-semibold mt-1">
-                              Total Value: ₹{calculateTotalAmount(selectedVehicles.length).baseAmount.toLocaleString('en-IN')} + ₹{calculateTotalAmount(selectedVehicles.length).gstAmount.toLocaleString('en-IN')}(GST) = ₹{calculateTotalAmount(selectedVehicles.length).totalWithGst.toLocaleString('en-IN')}
+                              {t('subscription.summary.totalValue', {
+                                baseAmount: calculateTotalAmount(selectedVehicles.length).baseAmount.toLocaleString('en-IN'),
+                                gstAmount: calculateTotalAmount(selectedVehicles.length).gstAmount.toLocaleString('en-IN'),
+                                totalAmount: calculateTotalAmount(selectedVehicles.length).totalWithGst.toLocaleString('en-IN')
+                              })}
                             </Typography>
                           </div>
                           <Button
@@ -1173,7 +1193,7 @@ export default function Subscription() {
                             onClick={handleProceedToPayment}
                             className="min-w-[160px]"
                           >
-                            Proceed to Payment
+                            {t('subscription.buttons.proceedToPayment')}
                           </Button>
                         </div>
                       </div>
@@ -1212,7 +1232,7 @@ export default function Subscription() {
                       <div className="space-y-6">
                         <div className="flex items-center justify-between">
                           <Typography variant="h6" className="text-blue-gray-900">
-                            Payment History
+                            {t('subscription.paymentHistory.title')}
                           </Typography>
                           <Button
                             size="md"
@@ -1220,14 +1240,14 @@ export default function Subscription() {
                             onClick={() => window.location.reload()}
                             className="min-w-[120px]"
                           >
-                            Refresh
+                            {t('subscription.buttons.refresh')}
                           </Button>
                         </div>
                         
                         {loadingPayments ? (
                           <div className="text-center py-8">
                             <Typography variant="small" className="text-blue-gray-600">
-                              Loading payment history...
+                              {t('subscription.paymentHistory.loading')}
                             </Typography>
                           </div>
                         ) : paymentHistory.length === 0 ? (
@@ -1237,10 +1257,10 @@ export default function Subscription() {
                                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
                               </svg>
                               <Typography variant="h6" className="text-blue-gray-900 mb-2">
-                                No Payment History Available
+                                {t('subscription.paymentHistory.noDataTitle')}
                               </Typography>
                               <Typography variant="small" className="text-blue-gray-600">
-                                Payment history will appear here once you make your first subscription payment.
+                                {t('subscription.paymentHistory.noDataMessage')}
                               </Typography>
                             </div>
                           </div>
@@ -1251,42 +1271,42 @@ export default function Subscription() {
                                 <tr className="bg-blue-gray-50">
                                   <th className="border-b border-blue-gray-100 bg-blue-gray-50 p-3">
                                     <Typography variant="small" color="blue-gray" className="font-bold opacity-70">
-                                      Payment ID
+                                      {t('subscription.paymentHistory.table.paymentId')}
                                     </Typography>
                                   </th>
                                   <th className="border-b border-blue-gray-100 bg-blue-gray-50 p-3">
                                     <Typography variant="small" color="blue-gray" className="font-bold opacity-70">
-                                      Date
+                                      {t('subscription.paymentHistory.table.date')}
                                     </Typography>
                                   </th>
                                   <th className="border-b border-blue-gray-100 bg-blue-gray-50 p-3">
                                     <Typography variant="small" color="blue-gray" className="font-bold opacity-70">
-                                      Vehicles
+                                      {t('subscription.paymentHistory.table.vehicles')}
                                     </Typography>
                                   </th>
                                   <th className="border-b border-blue-gray-100 bg-blue-gray-50 p-3">
                                     <Typography variant="small" color="blue-gray" className="font-bold opacity-70">
-                                      Amount
+                                      {t('subscription.paymentHistory.table.amount')}
                                     </Typography>
                                   </th>
                                   <th className="border-b border-blue-gray-100 bg-blue-gray-50 p-3">
                                     <Typography variant="small" color="blue-gray" className="font-bold opacity-70">
-                                      Transaction ID
+                                      {t('subscription.paymentHistory.table.transactionId')}
                                     </Typography>
                                   </th>
                                   <th className="border-b border-blue-gray-100 bg-blue-gray-50 p-3">
                                     <Typography variant="small" color="blue-gray" className="font-bold opacity-70">
-                                      Status
+                                      {t('subscription.paymentHistory.table.status')}
                                     </Typography>
                                   </th>
                                   <th className="border-b border-blue-gray-100 bg-blue-gray-50 p-3">
                                     <Typography variant="small" color="blue-gray" className="font-bold opacity-70">
-                                      Method
+                                      {t('subscription.paymentHistory.table.method')}
                                     </Typography>
                                   </th>
                                   <th className="border-b border-blue-gray-100 bg-blue-gray-50 p-3">
                                     <Typography variant="small" color="blue-gray" className="font-bold opacity-70">
-                                      Actions
+                                      {t('subscription.paymentHistory.table.actions')}
                                     </Typography>
                                   </th>
                                 </tr>
@@ -1392,7 +1412,7 @@ export default function Subscription() {
       }} size="lg" className="max-h-[90vh]">
         <DialogHeader className="flex items-center justify-between border-b border-blue-gray-100">
           <Typography variant="h5" className="text-blue-gray-900">
-            Order Summary
+            {t('subscription.orderSummary.title')}
           </Typography>
           <IconButton
             variant="text"
@@ -1420,41 +1440,41 @@ export default function Subscription() {
                   <svg className="w-5 h-5 mr-2 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
                   </svg>
-                  Account Details
+                  {t('subscription.accountDetails.title')}
                 </Typography>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div className="space-y-3">
                     <div className="flex items-start">
-                      <span className="text-sm font-medium text-blue-gray-700 w-20">Company:</span>
-                      <span className="text-sm text-blue-gray-900 font-semibold">{accountData.account_name || "Loading..."}</span>
+                      <span className="text-sm font-medium text-blue-gray-700 w-20">{t('subscription.accountDetails.company')}:</span>
+                      <span className="text-sm text-blue-gray-900 font-semibold">{accountData.account_name || t('subscription.accountDetails.loading')}</span>
                     </div>
                     <div className="flex items-start">
-                      <span className="text-sm font-medium text-blue-gray-700 w-20">Email:</span>
-                      <span className="text-sm text-blue-gray-900">{accountData.primary_contact_email || "Loading..."}</span>
+                      <span className="text-sm font-medium text-blue-gray-700 w-20">{t('subscription.accountDetails.email')}:</span>
+                      <span className="text-sm text-blue-gray-900">{accountData.primary_contact_email || t('subscription.accountDetails.loading')}</span>
                     </div>
                     <div className="flex items-start">
-                      <span className="text-sm font-medium text-blue-gray-700 w-20">Plan:</span>
-                      <span className="text-sm text-blue-gray-900 font-semibold">{accountData.subscription_plan || "Loading..."}</span>
+                      <span className="text-sm font-medium text-blue-gray-700 w-20">{t('subscription.accountDetails.plan')}:</span>
+                      <span className="text-sm text-blue-gray-900 font-semibold">{accountData.subscription_plan || t('subscription.accountDetails.loading')}</span>
                     </div>
                   </div>
                   <div className="space-y-3">
                     <div className="flex items-start">
-                      <span className="text-sm font-medium text-blue-gray-700 w-20">Phone:</span>
-                      <span className="text-sm text-blue-gray-900">{accountData.primary_contact_phone || "Loading..."}</span>
+                      <span className="text-sm font-medium text-blue-gray-700 w-20">{t('subscription.accountDetails.phone')}:</span>
+                      <span className="text-sm text-blue-gray-900">{accountData.primary_contact_phone || t('subscription.accountDetails.loading')}</span>
                     </div>
                     <div className="flex items-start">
-                      <span className="text-sm font-medium text-blue-gray-700 w-20">Type:</span>
-                      <span className="text-sm text-blue-gray-900">{accountData.account_type || "Loading..."}</span>
+                      <span className="text-sm font-medium text-blue-gray-700 w-20">{t('subscription.accountDetails.type')}:</span>
+                      <span className="text-sm text-blue-gray-900">{accountData.account_type || t('subscription.accountDetails.loading')}</span>
                     </div>
                     <div className="flex items-start">
-                      <span className="text-sm font-medium text-blue-gray-700 w-20">Duration:</span>
-                      <span className="text-sm text-blue-gray-900 font-semibold">1 Month</span>
+                      <span className="text-sm font-medium text-blue-gray-700 w-20">{t('subscription.accountDetails.duration')}:</span>
+                      <span className="text-sm text-blue-gray-900 font-semibold">{t('subscription.accountDetails.oneMonth')}</span>
                     </div>
                   </div>
                   <div className="md:col-span-2">
                     <div className="flex items-start">
-                      <span className="text-sm font-medium text-blue-gray-700 w-20">Address:</span>
-                      <span className="text-sm text-blue-gray-900">{accountData.address || accountData.industry || "Loading..."}</span>
+                      <span className="text-sm font-medium text-blue-gray-700 w-20">{t('subscription.accountDetails.address')}:</span>
+                      <span className="text-sm text-blue-gray-900">{accountData.address || accountData.industry || t('subscription.accountDetails.loading')}</span>
                     </div>
                   </div>
                 </div>
@@ -1465,10 +1485,10 @@ export default function Subscription() {
                   <svg className="w-5 h-5 mr-2 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
                   </svg>
-                  Account Details
+                  {t('subscription.accountDetails.title')}
                 </Typography>
                 <div className="text-center py-4">
-                  <span className="text-sm text-blue-gray-500">Loading account information...</span>
+                  <span className="text-sm text-blue-gray-500">{t('subscription.accountDetails.loadingInfo')}</span>
                 </div>
               </div>
             )}
@@ -1479,7 +1499,7 @@ export default function Subscription() {
                 <svg className="w-5 h-5 mr-2 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1" />
                 </svg>
-                Payment Methods
+                {t('subscription.paymentMethods.title')}
               </Typography>
               
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
@@ -1489,23 +1509,23 @@ export default function Subscription() {
                     <svg className="w-4 h-4 mr-2" fill="currentColor" viewBox="0 0 24 24">
                       <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/>
                     </svg>
-                    UPI Payment
+                    {t('subscription.paymentMethods.upiPayment')}
                   </Typography>
                   <div className="text-center mb-4">
                     {qrCodeUrl ? (
                       <img 
                         src={qrCodeUrl} 
-                        alt="UPI Payment QR Code" 
+                        alt={t('subscription.paymentMethods.qrCodeAlt')} 
                         className="w-32 h-32 border border-gray-300 rounded-lg mx-auto mb-2"
                       />
                     ) : (
                       <div className="w-32 h-32 bg-gray-100 border border-gray-300 rounded-lg flex items-center justify-center mx-auto mb-2">
-                        <Typography variant="small" className="text-gray-500">Loading...</Typography>
+                        <Typography variant="small" className="text-gray-500">{t('subscription.accountDetails.loading')}</Typography>
                       </div>
                     )}
                   </div>
                   <Typography variant="small" className="text-green-600 text-center">
-                    Scan QR code with any UPI app
+                    {t('subscription.paymentMethods.scanQrCode')}
                   </Typography>
                 </div>
 
@@ -1515,31 +1535,31 @@ export default function Subscription() {
                     <svg className="w-4 h-4 mr-2" fill="currentColor" viewBox="0 0 24 24">
                       <path d="M11.5 1L2 6v2h20V6m-5 4v7h3v-7M2 17v2h20v-2M2 13v2h20v-2m-5 4v7h3v-7"/>
                     </svg>
-                    Bank Transfer / RTGS
+                    {t('subscription.paymentMethods.bankTransfer')}
                   </Typography>
                   <div className="space-y-2 text-sm">
                     <div className="flex justify-between">
-                      <span className="text-gray-600">Company:</span>
+                      <span className="text-gray-600">{t('subscription.paymentMethods.company')}:</span>
                       <span className="font-semibold text-green-700">FLEETMIND TECHNOLOGIES PRIVATE LIMITED</span>
                     </div>
                     <div className="flex justify-between">
-                      <span className="text-gray-600">Account No:</span>
+                      <span className="text-gray-600">{t('subscription.paymentMethods.accountNo')}:</span>
                       <span className="font-semibold">50201202598</span>
                     </div>
                     <div className="flex justify-between">
-                      <span className="text-gray-600">IFSC:</span>
+                      <span className="text-gray-600">{t('subscription.paymentMethods.ifsc')}:</span>
                       <span className="font-semibold">IDFB0021003</span>
                     </div>
                     <div className="flex justify-between">
-                      <span className="text-gray-600">SWIFT:</span>
+                      <span className="text-gray-600">{t('subscription.paymentMethods.swift')}:</span>
                       <span className="font-semibold">IDFBINBBMUM</span>
                     </div>
                     <div className="flex justify-between">
-                      <span className="text-gray-600">Bank:</span>
+                      <span className="text-gray-600">{t('subscription.paymentMethods.bank')}:</span>
                       <span className="font-semibold">IDFC FIRST</span>
                     </div>
                     <div className="flex justify-between">
-                      <span className="text-gray-600">Branch:</span>
+                      <span className="text-gray-600">{t('subscription.paymentMethods.branch')}:</span>
                       <span className="font-semibold">Gurgaon Sector 14</span>
                     </div>
                   </div>
@@ -1553,14 +1573,14 @@ export default function Subscription() {
                 <svg className="w-5 h-5 mr-2 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
                 </svg>
-                Transaction Details
+                {t('subscription.transactionDetails.title')}
               </Typography>
               
               <div className="space-y-4">
                 {/* Transaction ID Input */}
                 <div>
                   <label className="block text-sm font-medium text-blue-gray-700 mb-2">
-                    Transaction ID / Reference Number *
+                    {t('subscription.transactionDetails.transactionIdLabel')}
                   </label>
                   <Input
                     value={paymentData.transactionId}
@@ -1568,20 +1588,20 @@ export default function Subscription() {
                       ...prev,
                       transactionId: e.target.value
                     }))}
-                    placeholder="Enter transaction ID from your payment app"
+                    placeholder={t('subscription.transactionDetails.transactionIdPlaceholder')}
                     className="w-full"
                     size="lg"
                     required
                   />
                   <Typography variant="small" className="text-blue-gray-500 mt-1">
-                    Enter the transaction ID or reference number from your UPI app or bank
+                    {t('subscription.transactionDetails.transactionIdHelp')}
                   </Typography>
                 </div>
 
                 {/* Transaction Image Upload */}
                 <div>
                   <label className="block text-sm font-medium text-blue-gray-700 mb-2">
-                    Transaction Screenshot (Optional)
+                    {t('subscription.transactionDetails.screenshotLabel')}
                   </label>
                   
                   {!paymentData.transactionImage ? (
@@ -1590,16 +1610,16 @@ export default function Subscription() {
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
                       </svg>
                       <Typography variant="small" className="text-blue-gray-600 mb-2">
-                        Upload transaction screenshot
+                        {t('subscription.transactionDetails.uploadScreenshot')}
                       </Typography>
                       <Typography variant="small" className="text-blue-gray-500 mb-4">
-                        PNG, JPG, GIF up to 5MB
+                        {t('subscription.transactionDetails.fileFormats')}
                       </Typography>
                       <label className="inline-flex items-center px-6 py-3 rounded-lg cursor-pointer transition-colors bg-gradient-to-r from-purple-400 to-purple-500 text-white" style={{ minWidth: '120px' }}>
                         <svg className="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
                         </svg>
-                        Choose File
+                        {t('subscription.transactionDetails.chooseFile')}
                         <input
                           type="file"
                           accept="image/*"
@@ -1662,27 +1682,27 @@ export default function Subscription() {
                 <svg className="w-5 h-5 mr-2 text-yellow-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z" />
                 </svg>
-                Order Summary
+                {t('subscription.orderSummary.title')}
               </Typography>
               <div className="space-y-3">
                 <div className="flex justify-between items-center py-2 border-b border-yellow-200">
-                  <span className="text-sm text-yellow-700">Vehicles Selected:</span>
+                  <span className="text-sm text-yellow-700">{t('subscription.orderSummary.vehiclesSelected')}:</span>
                   <span className="font-bold text-yellow-800">{orderDetails.selectedVehicles.length}</span>
                 </div>
                 <div className="flex justify-between items-center py-2 border-b border-yellow-200">
-                  <span className="text-sm text-yellow-700">Price per Vehicle:</span>
+                  <span className="text-sm text-yellow-700">{t('subscription.orderSummary.pricePerVehicle')}:</span>
                   <span className="font-bold text-yellow-800">₹{subscriptionPricing.pricePerVehicle?.toLocaleString('en-IN')}</span>
                 </div>
                 <div className="flex justify-between items-center py-2 border-b border-yellow-200">
-                  <span className="text-sm text-yellow-700">Base Amount:</span>
+                  <span className="text-sm text-yellow-700">{t('subscription.orderSummary.baseAmount')}:</span>
                   <span className="font-bold text-yellow-800">₹{orderDetails.totalAmount?.toLocaleString('en-IN')}</span>
                 </div>
                 <div className="flex justify-between items-center py-2 border-b border-yellow-200">
-                  <span className="text-sm text-yellow-700">GST (18%):</span>
+                  <span className="text-sm text-yellow-700">{t('subscription.orderSummary.gst')}:</span>
                   <span className="font-bold text-yellow-800">₹{orderDetails.gstAmount?.toLocaleString('en-IN')}</span>
                 </div>
                 <div className="flex justify-between items-center py-3 bg-gradient-to-r from-green-100 to-emerald-100 px-4 rounded-lg border-l-4 border-green-500">
-                  <span className="font-bold text-lg text-green-700">Total Amount:</span>
+                  <span className="font-bold text-lg text-green-700">{t('subscription.orderSummary.totalAmount')}:</span>
                   <span className="font-bold text-2xl text-green-700">₹{orderDetails.totalWithGst?.toLocaleString('en-IN')}</span>
                 </div>
               </div>
@@ -1699,7 +1719,7 @@ export default function Subscription() {
             }}
             className="min-w-[120px]"
           >
-            Cancel
+            {t('subscription.buttons.cancel')}
           </Button>
           <Button
             size="md"
@@ -1708,7 +1728,7 @@ export default function Subscription() {
             disabled={!paymentData.transactionId.trim()}
             className="min-w-[160px]"
           >
-            {paymentData.transactionId.trim() ? "Complete Payment" : "Enter Transaction ID"}
+            {paymentData.transactionId.trim() ? t('subscription.buttons.completePayment') : t('subscription.buttons.enterTransactionId')}
           </Button>
         </DialogFooter>
       </Dialog>
@@ -1742,26 +1762,29 @@ export default function Subscription() {
               </svg>
             </div>
             <Typography variant="h5" className="text-white font-bold mb-2">
-              Payment Successful!
+              {t('subscription.success.title')}
             </Typography>
             <Typography variant="small" className="text-green-100 mb-2">
-              Your subscription order has been placed successfully
+              {t('subscription.success.message')}
             </Typography>
             {completedTransactionId && (
             <Typography variant="small" className="text-green-100 mb-2">
-              Transaction ID: {completedTransactionId}
+              {t('subscription.success.transactionId', { id: completedTransactionId })}
             </Typography>
             )}
             <Typography variant="small" className="text-green-100 mb-2">
-              🎉 All vehicle subscriptions extended by {subscriptionPlanInfo.daysPerPayment || 30} days ({subscriptionPlanInfo.plan || 'Monthly'} plan)!
+              {t('subscription.success.subscriptionExtended', {
+                days: subscriptionPlanInfo.daysPerPayment || 30,
+                plan: subscriptionPlanInfo.plan || 'Monthly'
+              })}
             </Typography>
             <Typography variant="small" className="text-green-100 mb-4">
-              📄 Receipt is downloading automatically...
+              {t('subscription.success.receiptDownloading')}
             </Typography>            {/* Auto-close countdown indicator */}
             <div className="flex items-center justify-center space-x-2 text-green-100">
               <div className="w-4 h-4 border-2 border-green-300 border-t-transparent rounded-full animate-spin"></div>
               <Typography variant="small" className="text-green-100">
-                Closing automatically...
+                {t('subscription.success.closingAutomatically')}
               </Typography>
             </div>
           </div>

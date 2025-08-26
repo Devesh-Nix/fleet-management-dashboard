@@ -905,5 +905,123 @@
         }
       }
     }
+  },
+  "subscription": {
+    "tabs": {
+      "orderSubscription": "สั่งซื้อการสมัครสมาชิก",
+      "payments": "การชำระเงิน",
+      "payout": "การจ่ายเงิน"
+    },
+    "vehicleSubscriptions": {
+      "title": "การสมัครสมาชิกยานพาหนะ"
+    },
+    "status": {
+      "title": "สถานะการสมัครสมาชิก",
+      "approvedPayments": "การชำระเงินที่ได้รับอนุมัติ",
+      "totalPaymentsApproved": "จำนวนการชำระเงินที่ได้รับอนุมัติทั้งหมด",
+      "extendedDays": "วันที่ขยาย",
+      "daysDescription": "วัน ({{daysPerPayment}} วันต่อการชำระเงิน {{plan}})",
+      "activeVehicles": "ยานพาหนะที่ใช้งานอยู่",
+      "currentlySubscribed": "กำลังสมัครสมาชิกอยู่",
+      "paymentExtensionNote": "💡 การจ่ายเงินที่ได้รับอนุมัติแต่ละครั้งจะขยายการสมัครสมาชิกรถยนต์ทั้งหมดเป็นระยะเวลา {{daysPerPayment}} วันนับจากวันที่เริ่มต้น (แผน {{plan}})"
+    },
+    "accountDetails": {
+      "title": "รายละเอียดบัญชี",
+      "company": "ชื่อบริษัท",
+      "email": "อีเมล",
+      "plan": "แผน",
+      "phone": "เบอร์โทรศัพท์",
+      "type": "ประเภท",
+      "duration": "ระยะเวลา",
+      "address": "ที่อยู่",
+      "loading": "กำลังโหลด...",
+      "loadingInfo": "กำลังโหลดข้อมูลบัญชี...",
+      "oneMonth": "1 เดือน"
+    },
+    "paymentMethods": {
+      "title": "วิธีการชำระเงิน",
+      "upiPayment": "การชำระเงิน UPI",
+      "qrCodeAlt": "QR Code สำหรับการชำระเงิน UPI",
+      "scanQrCode": "สแกน QR Code ด้วยแอป UPI ใดๆ",
+      "bankTransfer": "โอนเงินผ่านธนาคาร / RTGS",
+      "company": "ชื่อบริษัท",
+      "accountNo": "หมายเลขบัญชี",
+      "ifsc": "IFSC",
+      "swift": "SWIFT",
+      "bank": "ธนาคาร",
+      "branch": "สาขา"
+    },
+    "transactionDetails": {
+      "title": "รายละเอียดการทำธุรกรรม",
+      "transactionIdLabel": "รหัสธุรกรรม / หมายเลขอ้างอิง *",
+      "transactionIdPlaceholder": "กรอกรหัสธุรกรรมจากแอปการชำระเงิน",
+      "transactionIdHelp": "กรอกรหัสธุรกรรมหรือหมายเลขอ้างอิงจากแอป UPI หรือธนาคารของคุณ",
+      "screenshotLabel": "ภาพหน้าจอการทำธุรกรรม (ไม่จำเป็น)",
+      "uploadScreenshot": "อัปโหลดภาพหน้าจอการทำธุรกรรม",
+      "fileFormats": "PNG, JPG, GIF สูงสุด 5MB",
+      "chooseFile": "เลือกไฟล์"
+    },
+    "orderSummary": {
+      "title": "สรุปคำสั่งซื้อ",
+      "vehiclesSelected": "รถยนต์ที่เลือก",
+      "pricePerVehicle": "ราคาต่อรถยนต์",
+      "baseAmount": "จำนวนเงินฐาน",
+      "gst": "GST (18%)",
+      "totalAmount": "จำนวนเงินรวม"
+    },
+    "filters": {
+      "searchPlaceholder": "ค้นหาตามหมายเลขยานพาหนะ ยี่ห้อ หรือรุ่น...",
+      "statusLabel": "กรองตามสถานะ",
+      "allVehicles": "ยานพาหนะทั้งหมด",
+      "activeSubscription": "การสมัครสมาชิกที่ใช้งานอยู่",
+      "expiredSubscription": "การสมัครสมาชิกที่หมดอายุ",
+      "notSubscribed": "ยังไม่ได้สมัครสมาชิก",
+      "showing": "แสดง {{start}} ถึง {{end}} จาก {{total}} ยานพาหนะ{{filtered}}",
+      "filteredFrom": "กรองจากทั้งหมด {{total}} คัน",
+      "clearSearch": "ล้างการค้นหา"
+    },
+    "table": {
+      "vehicleNumber": "หมายเลขยานพาหนะ",
+      "subscriptionPlan": "แผนการสมัครสมาชิก",
+      "dateStarted": "วันที่เริ่มต้น",
+      "dateExpiry": "วันหมดอายุ",
+      "daysLeft": "วันที่เหลือ",
+      "status": "สถานะ"
+    },
+    "summary": {
+      "vehiclesSelected": "เลือกยานพาหนะ {{count}} คัน{{plural}}",
+      "totalValue": "มูลค่ารวม: ₹{{baseAmount}} + ₹{{gstAmount}}(ภาษี) = ₹{{totalAmount}}"
+    },
+    "buttons": {
+      "proceedToPayment": "ดำเนินการชำระเงิน",
+      "refresh": "รีเฟรช",
+      "cancel": "ยกเลิก",
+      "completePayment": "ชำระเงินเสร็จสิ้น",
+      "enterTransactionId": "ใส่รหัสธุรกรรม"
+    },
+    "paymentHistory": {
+      "title": "ประวัติการชำระเงิน",
+      "loading": "กำลังโหลดประวัติการชำระเงิน...",
+      "noDataTitle": "ไม่มีประวัติการชำระเงิน",
+      "noDataMessage": "ประวัติการชำระเงินจะปรากฏที่นี่เมื่อคุณชำระเงินการสมัครสมาชิกครั้งแรก",
+      "table": {
+        "paymentId": "รหัสการชำระเงิน",
+        "date": "วันที่",
+        "vehicles": "ยานพาหนะ",
+        "amount": "จำนวนเงิน",
+        "transactionId": "รหัสธุรกรรม",
+        "status": "สถานะ",
+        "method": "วิธีการชำระเงิน",
+        "actions": "การดำเนินการ"
+      }
+    },
+    "success": {
+      "title": "ชำระเงินสำเร็จ!",
+      "message": "คำสั่งซื้อการสมัครสมาชิกของคุณได้รับการประมวลผลเรียบร้อยแล้ว",
+      "transactionId": "รหัสธุรกรรม: {{id}}",
+      "subscriptionExtended": "🎉 การสมัครสมาชิกยานพาหนะทั้งหมดได้รับการขยายเป็น {{days}} วัน (แผน {{plan}})!",
+      "receiptDownloading": "📄 ใบเสร็จกำลังดาวน์โหลดอัตโนมัติ...",
+      "closingAutomatically": "กำลังปิดอัตโนมัติ..."
+    }
   }
 }

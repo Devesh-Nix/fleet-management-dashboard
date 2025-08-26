@@ -877,5 +877,123 @@
         }
       }
     }
+  },
+  "subscription": {
+    "tabs": {
+      "orderSubscription": "订购订阅",
+      "payments": "付款",
+      "payout": "支出"
+    },
+    "vehicleSubscriptions": {
+      "title": "车辆订阅"
+    },
+    "status": {
+      "title": "订阅状态",
+      "approvedPayments": "已批准付款",
+      "totalPaymentsApproved": "已批准的付款总数",
+      "extendedDays": "延长天数",
+      "daysDescription": "天数（每次{{plan}}付款{{daysPerPayment}}天）",
+      "activeVehicles": "活跃车辆",
+      "currentlySubscribed": "当前已订阅",
+      "paymentExtensionNote": "💡 每笔已批准的付款将从开始日期延长所有车辆订阅{{daysPerPayment}}天（{{plan}}计划）"
+    },
+    "accountDetails": {
+      "title": "账户详情",
+      "company": "公司名称",
+      "email": "邮箱",
+      "plan": "计划",
+      "phone": "电话",
+      "type": "类型",
+      "duration": "期限",
+      "address": "地址",
+      "loading": "加载中...",
+      "loadingInfo": "正在加载账户信息...",
+      "oneMonth": "1个月"
+    },
+    "paymentMethods": {
+      "title": "支付方式",
+      "upiPayment": "UPI支付",
+      "qrCodeAlt": "UPI支付二维码",
+      "scanQrCode": "使用任何UPI应用扫描二维码",
+      "bankTransfer": "银行转账 / RTGS",
+      "company": "公司名称",
+      "accountNo": "账户号码",
+      "ifsc": "IFSC",
+      "swift": "SWIFT",
+      "bank": "银行",
+      "branch": "分行"
+    },
+    "transactionDetails": {
+      "title": "交易详情",
+      "transactionIdLabel": "交易ID / 参考号 *",
+      "transactionIdPlaceholder": "输入支付应用的交易ID",
+      "transactionIdHelp": "输入UPI应用或银行的交易ID或参考号",
+      "screenshotLabel": "交易截图（可选）",
+      "uploadScreenshot": "上传交易截图",
+      "fileFormats": "PNG、JPG、GIF 最大5MB",
+      "chooseFile": "选择文件"
+    },
+    "filters": {
+      "searchPlaceholder": "按车辆号码、品牌或型号搜索...",
+      "statusLabel": "按状态筛选",
+      "allVehicles": "所有车辆",
+      "activeSubscription": "活跃订阅",
+      "expiredSubscription": "过期订阅",
+      "notSubscribed": "未订阅",
+      "showing": "显示第{{start}}到{{end}}项，共{{total}}辆车辆{{filtered}}",
+      "filteredFrom": "（从{{total}}项中筛选）",
+      "clearSearch": "清除搜索"
+    },
+    "table": {
+      "vehicleNumber": "车辆号码",
+      "subscriptionPlan": "订阅计划",
+      "dateStarted": "开始日期",
+      "dateExpiry": "到期日期",
+      "daysLeft": "剩余天数",
+      "status": "状态"
+    },
+    "summary": {
+      "vehiclesSelected": "已选择{{count}}辆车辆{{plural}}",
+      "totalValue": "总价值: ₹{{baseAmount}} + ₹{{gstAmount}}(税费) = ₹{{totalAmount}}"
+    },
+    "buttons": {
+      "proceedToPayment": "继续付款",
+      "refresh": "刷新",
+      "cancel": "取消",
+      "completePayment": "完成付款",
+      "enterTransactionId": "输入交易ID"
+    },
+    "paymentHistory": {
+      "title": "付款历史",
+      "loading": "正在加载付款历史...",
+      "noDataTitle": "无付款历史记录",
+      "noDataMessage": "首次订阅付款后，付款历史将在此处显示。",
+      "table": {
+        "paymentId": "付款ID",
+        "date": "日期",
+        "vehicles": "车辆",
+        "amount": "金额",
+        "transactionId": "交易ID",
+        "status": "状态",
+        "method": "付款方式",
+        "actions": "操作"
+      }
+    },
+    "orderSummary": {
+      "title": "订单摘要",
+      "vehiclesSelected": "选择车辆",
+      "pricePerVehicle": "每辆车价格",
+      "baseAmount": "基础金额",
+      "gst": "GST (18%)",
+      "totalAmount": "总金额"
+    },
+    "success": {
+      "title": "付款成功！",
+      "message": "您的订阅订单已成功处理",
+      "transactionId": "交易ID: {{id}}",
+      "subscriptionExtended": "🎉 所有车辆订阅已延长{{days}}天（{{plan}}计划）！",
+      "receiptDownloading": "📄 收据正在自动下载...",
+      "closingAutomatically": "正在自动关闭..."
+    }
   }
 }
