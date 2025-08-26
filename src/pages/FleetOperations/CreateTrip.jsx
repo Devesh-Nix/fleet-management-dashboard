@@ -13,11 +13,13 @@ import {
     Card,
     CardBody,
 } from "@material-tailwind/react";
+import { useTranslation } from "react-i18next";
 
 // Define API Base URL for consistency
 const API_BASE_URL = "https://api.veyza.in/veyza-api/v0";
 
 export default function CreateTripModal({ open, handleClose, onTripCreated }) {
+    const { t } = useTranslation();
     const token = localStorage.getItem("authToken");
 
     // Memoize the authorization header for API calls
@@ -87,7 +89,7 @@ export default function CreateTripModal({ open, handleClose, onTripCreated }) {
      */
     const fetchData = useCallback(async (endpoint, setter, loadingKey, errorKey, dataPath = null) => {
         if (!token) {
-            setErrorState(prev => ({ ...prev, [errorKey]: "Authentication token not found. Please log in." }));
+            setErrorState(prev => ({ ...prev, [errorKey]: t("fleetOps.createTrip.errors.authTokenNotFound") }));
             setLoadingState(prev => ({ ...prev, [loadingKey]: false }));
             console.error(`Error: ${errorKey} - Authentication token not found.`);
             return;
@@ -123,7 +125,7 @@ export default function CreateTripModal({ open, handleClose, onTripCreated }) {
     useEffect(() => {
         const fetchVehicleDriverAssignments = async () => {
             if (!token) {
-                setErrorState(prev => ({ ...prev, assignments: "Authentication token not found. Please log in." }));
+                setErrorState(prev => ({ ...prev, assignments: t("fleetOps.createTrip.errors.authTokenNotFound") }));
                 setLoadingState(prev => ({ ...prev, assignments: false }));
                 console.error("Error: assignments - Authentication token not found.");
                 return;
@@ -298,13 +300,13 @@ export default function CreateTripModal({ open, handleClose, onTripCreated }) {
 
             const selectedRoute = savedRoutes.find(route => route._id === selectedSavedRoute);
             if (!selectedRoute) {
-                setRouteCalculationError("Selected route not found.");
+                setRouteCalculationError(t("fleetOps.createTrip.errors.selectedRouteNotFound"));
                 return;
             }
 
             // Validate route data
             if (!selectedRoute.source?._id || !selectedRoute.destination?._id) {
-                setRouteCalculationError("Route missing source or destination information.");
+                setRouteCalculationError(t("fleetOps.createTrip.errors.routeMissingInfo"));
                 return;
             }
 
@@ -332,7 +334,7 @@ export default function CreateTripModal({ open, handleClose, onTripCreated }) {
 
         } catch (error) {
             console.error("Error calculating route:", error);
-            setRouteCalculationError("Failed to calculate route: " + error.message);
+            setRouteCalculationError(t("fleetOps.createTrip.errors.routeCalculationFailed") + error.message);
         } finally {
             setCalculatingRoute(false);
         }
@@ -401,33 +403,33 @@ export default function CreateTripModal({ open, handleClose, onTripCreated }) {
 
         // Enhanced validation with flexible route handling
         if (!newTrip.vehicleId) {
-            alert("Please select a vehicle.");
+            alert(t("fleetOps.createTrip.validation.selectVehicle"));
             return;
         }
         
         // Check if either saved route is selected OR source/destination are selected
         if (!selectedSavedRoute && (!newTrip.sourceGeofenceId || !newTrip.destinationGeofenceId)) {
-            alert("Please either select a saved route or choose source and destination geofences.");
+            alert(t("fleetOps.createTrip.validation.selectRoute"));
             return;
         }
         
         if (!newTrip.expected_distance || parseFloat(newTrip.expected_distance) <= 0) {
-            alert("Route distance calculation is required.");
+            alert(t("fleetOps.createTrip.validation.routeDistanceRequired"));
             return;
         }
         
         if (routeCalculationError) {
-            alert("Cannot create trip due to route calculation error: " + routeCalculationError);
+            alert(t("fleetOps.createTrip.validation.routeCalculationError") + routeCalculationError);
             return;
         }
 
         if (!newTrip.departureDateTime) {
-            alert("Please select a departure date and time.");
+            alert(t("fleetOps.createTrip.validation.selectDepartureTime"));
             return;
         }
 
         if (!newTrip.vendorId) {
-            alert("Please select a vendor.");
+            alert(t("fleetOps.createTrip.validation.selectVendor"));
             return;
         }
 
@@ -438,27 +440,27 @@ export default function CreateTripModal({ open, handleClose, onTripCreated }) {
         const quantity = parseInt(newTrip.quantity, 10);
 
         if (isNaN(freight) || freight < 0) {
-            alert("Please enter a valid freight amount.");
+            alert(t("fleetOps.createTrip.validation.validFreightAmount"));
             return;
         }
         
         if (isNaN(advance) || advance < 0) {
-            alert("Please enter a valid advance amount.");
+            alert(t("fleetOps.createTrip.validation.validAdvanceAmount"));
             return;
         }
         
         if (!newTrip.loadType.trim()) {
-            alert("Please enter a load type.");
+            alert(t("fleetOps.createTrip.validation.enterLoadType"));
             return;
         }
         
         if (isNaN(tons) || tons <= 0) {
-            alert("Please enter a valid load weight in tons.");
+            alert(t("fleetOps.createTrip.validation.validLoadWeight"));
             return;
         }
         
         if (isNaN(quantity) || quantity <= 0) {
-            alert("Please enter a valid quantity.");
+            alert(t("fleetOps.createTrip.validation.validQuantity"));
             return;
         }
 
@@ -469,7 +471,7 @@ export default function CreateTripModal({ open, handleClose, onTripCreated }) {
             const selectedVendor = mockVendors.find(v => v._id === newTrip.vendorId);
 
             if (!sourceGeofence || !destinationGeofence) {
-                alert("Source or destination geofence not found. Please select a valid route.");
+                alert(t("fleetOps.createTrip.validation.routeNotFound"));
                 return;
             }
 
@@ -551,12 +553,12 @@ export default function CreateTripModal({ open, handleClose, onTripCreated }) {
                 onTripCreated(result.trip || result);
             }
             
-            alert("Trip created successfully!");
+            alert(t("fleetOps.createTrip.success.tripCreated"));
             handleClose();
             
         } catch (error) {
             console.error("Error creating trip:", error);
-            alert("Error creating trip: " + error.message);
+            alert(t("fleetOps.createTrip.errors.createTripFailed") + error.message);
         }
     };
 
@@ -616,7 +618,7 @@ export default function CreateTripModal({ open, handleClose, onTripCreated }) {
         >
             <DialogHeader>
                 <Typography variant="h5" className="font-bold">
-                    Create a New Trip
+                    {t("fleetOps.createTrip.title")}
                 </Typography>
             </DialogHeader>
             <form onSubmit={handleSubmit}>
@@ -630,27 +632,27 @@ export default function CreateTripModal({ open, handleClose, onTripCreated }) {
                                         <path fillRule="evenodd" d="M3 4a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1zm0 4a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1zm0 4a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1z" clipRule="evenodd"/>
                                     </svg>
                                     <Typography variant="h6" color="blue-gray" className="font-semibold">
-                                        Select Route from Route Optimization
+                                        {t("fleetOps.createTrip.selectRoute")}
                                     </Typography>
                                 </div>
                                 
                                 <Typography variant="small" color="gray" className="mb-3">
-                                    Choose a previously calculated route to set source, destination, and distance information.
+                                    {t("fleetOps.createTrip.selectRouteDescription")}
                                 </Typography>
 
                                 <Select
-                                    label={selectedSavedRoute && selectedRouteDisplay ? selectedRouteDisplay : "Select Route (Required)"}
+                                    label={selectedSavedRoute && selectedRouteDisplay ? selectedRouteDisplay : t("fleetOps.createTrip.selectRouteLabel")}
                                     value={selectedSavedRoute}
                                     onChange={handleSavedRouteSelection}
                                     disabled={isLoadingSavedRoutes}
                                     className="!border-blue-300 focus:!border-blue-500"
                                     required
                                 >
-                                    <Option value="">Please select a route</Option>
+                                    <Option value="">{t("fleetOps.createTrip.pleaseSelectRoute")}</Option>
                                     {isLoadingSavedRoutes ? (
-                                        <Option disabled>Loading saved routes...</Option>
+                                        <Option disabled>{t("fleetOps.createTrip.loadingRoutes")}</Option>
                                     ) : savedRoutes.length === 0 ? (
-                                        <Option disabled>No saved routes available - Please create a route in Route Optimization first</Option>
+                                        <Option disabled>{t("fleetOps.createTrip.noRoutesAvailable")}</Option>
                                     ) : (
                                         savedRoutes.map((route) => (
                                             <Option key={route._id} value={route._id}>
@@ -663,27 +665,27 @@ export default function CreateTripModal({ open, handleClose, onTripCreated }) {
                                 {selectedSavedRoute && (
                                     <div className="mt-3 p-3 bg-white rounded-lg border border-blue-200">
                                         <Typography variant="small" className="font-semibold text-blue-gray-800">
-                                            Selected Route Details:
+                                            {t("fleetOps.createTrip.selectedRouteDetails")}
                                         </Typography>
                                         {(() => {
                                             const route = savedRoutes.find(r => r._id === selectedSavedRoute);
                                             return route ? (
                                                 <div className="mt-2 space-y-1">
                                                     <Typography variant="small" className="text-gray-700">
-                                                        <span className="font-medium">Route:</span> {route.source?.name} → {route.destination?.name}
+                                                        <span className="font-medium">{t("fleetOps.createTrip.route")}:</span> {route.source?.name} → {route.destination?.name}
                                                     </Typography>
                                                     <Typography variant="small" className="text-gray-700">
-                                                        <span className="font-medium">Distance:</span> {route.distance?.toFixed(2)} km
+                                                        <span className="font-medium">{t("fleetOps.createTrip.distance")}:</span> {route.distance?.toFixed(2)} km
                                                     </Typography>
                                                     <Typography variant="small" className="text-gray-700">
-                                                        <span className="font-medium">Vehicle:</span> {route.vehicleCategory} - {route.vehicleType}
+                                                        <span className="font-medium">{t("fleetOps.createTrip.vehicle")}:</span> {route.vehicleCategory} - {route.vehicleType}
                                                     </Typography>
                                                     <Typography variant="small" className="text-gray-700">
-                                                        <span className="font-medium">Fuel Cost:</span> ₹{route.fuelCost?.toFixed(2)}
+                                                        <span className="font-medium">{t("fleetOps.createTrip.fuelCost")}:</span> ₹{route.fuelCost?.toFixed(2)}
                                                     </Typography>
                                                     {(route.checkpoint1?.name || route.checkpoint2?.name || route.checkpoint3?.name) && (
                                                         <Typography variant="small" className="text-gray-700">
-                                                            <span className="font-medium">Checkpoints:</span> 
+                                                            <span className="font-medium">{t("fleetOps.createTrip.checkpoints")}:</span> 
                                                             {[route.checkpoint1?.name, route.checkpoint2?.name, route.checkpoint3?.name]
                                                                 .filter(Boolean)
                                                                 .join(', ')}
@@ -700,7 +702,7 @@ export default function CreateTripModal({ open, handleClose, onTripCreated }) {
 
                     {/* Vendor Selection */}
                     <Select
-                        label="Select Vendor"
+                        label={t("fleetOps.createTrip.selectVendor")}
                         name="vendorId"
                         value={newTrip.vendorId}
                         onChange={(value) => {
@@ -724,7 +726,7 @@ export default function CreateTripModal({ open, handleClose, onTripCreated }) {
                     <Input
                         type="datetime-local"
                         name="departureDateTime"
-                        label="Departure Date and Time"
+                        label={t("fleetOps.createTrip.departureDateTime")}
                         value={newTrip.departureDateTime}
                         onChange={handleChange}
                         required
@@ -732,7 +734,7 @@ export default function CreateTripModal({ open, handleClose, onTripCreated }) {
 
                     {/* Vehicle Selection */}
                     <Select
-                        label="Select Vehicle"
+                        label={t("fleetOps.createTrip.selectVehicle")}
                         name="vehicleNumber"
                         value={newTrip.vehicleNumber}
                         onChange={(value) => {
@@ -749,11 +751,11 @@ export default function CreateTripModal({ open, handleClose, onTripCreated }) {
                         disabled={loadingState.assignments}
                     >
                         {loadingState.assignments ? (
-                            <Option disabled>Loading vehicles...</Option>
+                            <Option disabled>{t("fleetOps.createTrip.loadingVehicles")}</Option>
                         ) : errorState.assignments ? (
                             <Option disabled>Error: {errorState.assignments}</Option>
                         ) : Object.keys(vehicleDriverAssignments).length === 0 ? (
-                            <Option disabled>No vehicles available</Option>
+                            <Option disabled>{t("fleetOps.createTrip.noVehiclesAvailable")}</Option>
                         ) : (
                             Object.entries(vehicleDriverAssignments).map(([vehicleNumber, assignment]) => (
                                 <Option key={vehicleNumber} value={vehicleNumber}>
@@ -765,7 +767,7 @@ export default function CreateTripModal({ open, handleClose, onTripCreated }) {
 
                     {/* Display Driver Name (read-only) */}
                     <Input
-                        label="Assigned Driver Name"
+                        label={t("fleetOps.createTrip.assignedDriverName")}
                         name="driverName"
                         value={newTrip.driverName}
                         readOnly
@@ -777,8 +779,8 @@ export default function CreateTripModal({ open, handleClose, onTripCreated }) {
                     <Input
                         type="number"
                         name="freightAmount"
-                        label="Freight Amount"
-                        placeholder="e.g., 50000"
+                        label={t("fleetOps.createTrip.freightAmount")}
+                        placeholder={t("fleetOps.createTrip.placeholders.freightAmount")}
                         value={newTrip.freightAmount}
                         onChange={handleChange}
                         min="0"
@@ -789,8 +791,8 @@ export default function CreateTripModal({ open, handleClose, onTripCreated }) {
                     <Input
                         type="number"
                         name="advanceAmount"
-                        label="Advance Amount"
-                        placeholder="e.g., 10000"
+                        label={t("fleetOps.createTrip.advanceAmount")}
+                        placeholder={t("fleetOps.createTrip.placeholders.advanceAmount")}
                         value={newTrip.advanceAmount}
                         onChange={handleChange}
                         min="0"
@@ -801,8 +803,8 @@ export default function CreateTripModal({ open, handleClose, onTripCreated }) {
                     <Input
                         type="text"
                         name="loadType"
-                        label="Load Type"
-                        placeholder="e.g., Full Load, Partial Load"
+                        label={t("fleetOps.createTrip.loadType")}
+                        placeholder={t("fleetOps.createTrip.placeholders.loadType")}
                         value={newTrip.loadType}
                         onChange={handleChange}
                         required
@@ -812,8 +814,8 @@ export default function CreateTripModal({ open, handleClose, onTripCreated }) {
                     <Input
                         type="number"
                         name="loadInTons"
-                        label="Load in Tons"
-                        placeholder="e.g., 15.5"
+                        label={t("fleetOps.createTrip.loadInTons")}
+                        placeholder={t("fleetOps.createTrip.placeholders.loadInTons")}
                         value={newTrip.loadInTons}
                         onChange={handleChange}
                         min="0"
@@ -825,8 +827,8 @@ export default function CreateTripModal({ open, handleClose, onTripCreated }) {
                     <Input
                         type="number"
                         name="quantity"
-                        label="Quantity"
-                        placeholder="e.g., 500"
+                        label={t("fleetOps.createTrip.quantity")}
+                        placeholder={t("fleetOps.createTrip.placeholders.quantity")}
                         value={newTrip.quantity}
                         onChange={handleChange}
                         min="0"
@@ -836,7 +838,7 @@ export default function CreateTripModal({ open, handleClose, onTripCreated }) {
                 </DialogBody>
                 <DialogFooter className="flex justify-end gap-4 p-6">
                     <Button variant="outlined" color="red" onClick={handleClose}>
-                        Cancel
+                        {t("fleetOps.createTrip.cancel")}
                     </Button>
                     <Button
                         color="green"
@@ -844,7 +846,7 @@ export default function CreateTripModal({ open, handleClose, onTripCreated }) {
                         className="w-full sm:w-auto"
                         disabled={calculatingRoute || !!routeCalculationError || Object.values(loadingState).some(Boolean)}
                     >
-                        Submit
+                        {t("fleetOps.createTrip.submit")}
                     </Button>
                 </DialogFooter>
             </form>

@@ -8,6 +8,7 @@ import {
   Option
 } from "@material-tailwind/react";
 import Button from '../components/common/Button';
+import { useTranslation } from 'react-i18next';
 
 // Constants
 const API_BASE_URL = "https://api.veyza.in/veyza-api/v0";
@@ -114,223 +115,223 @@ const getDriverContact = (trip) => {
   return "Contact not available";
 };
 
-const formatStatus = (status) => {
-  switch (status) {
-    case "scheduled":
-      return "Scheduled";
-    case "Not Started":
-    case "In Progress":
-      return "Ongoing";
-    case "Completed":
-      return "Completed";
-    default:
-      return "Scheduled";
-  }
-};
-
-// KPI Card Component
-const KPICard = React.memo(({ title, data, color, icon, onClick }) => {
-  const colorClasses = COLOR_SCHEMES[color];
+const FleetUtilization = () => {
+  const { t } = useTranslation();
   
-  // Debug KPI data
-  console.log(`🎯 KPI Card "${title}" rendering with data:`, data);
-
-  return (
-    <div
-      className={`p-4 rounded-lg border shadow-sm transition-all hover:shadow-md hover:scale-105 duration-200 cursor-pointer ${colorClasses.bg} ${colorClasses.border}`}
-      onClick={onClick}
-    >
-      <div className="flex items-center justify-between mb-4">
-        <Typography variant="small" className={`font-semibold ${colorClasses.text}`}>
-          {title}
-        </Typography>
-        <span className="text-xl">{icon}</span>
-      </div>
-
-      <div className="grid grid-cols-3 gap-3 mb-4">
-        <div className="text-center">
-          <Typography variant="small" className="text-gray-600 font-medium mb-1">
-            FTD
-          </Typography>
-          <Typography variant="h6" className={`font-bold ${colorClasses.text}`}>
-            {data.ftd}
-          </Typography>
-        </div>
-
-        <div className="text-center border-l border-r border-gray-300">
-          <Typography variant="small" className="text-gray-600 font-medium mb-1">
-            MTD
-          </Typography>
-          <Typography variant="h6" className={`font-bold ${colorClasses.text}`}>
-            {data.mtd}
-          </Typography>
-        </div>
-
-        <div className="text-center">
-          <Typography variant="small" className="text-gray-700 font-semibold mb-1">
-            TOTAL
-          </Typography>
-          <Typography variant="h5" className={`font-bold ${colorClasses.text}`}>
-            {data.total}
-          </Typography>
-        </div>
-      </div>
-
-      <Typography variant="small" className="text-gray-500 text-center">
-        {data.subtitle}
-      </Typography>
-    </div>
-  );
-});
-
-// Table Component
-const DataTable = React.memo(({ title, data, columns, color, icon, onClose, loading, error, emptyStateMessage }) => {
-  const colorClasses = COLOR_SCHEMES[color];
-
-  // Safe render function to handle objects
-  const safeRender = (value) => {
-    if (value === null || value === undefined) {
-      return "N/A";
+  // Format status with translations
+  const formatStatus = (status) => {
+    switch (status) {
+      case "scheduled":
+        return t('fleet.status.scheduled');
+      case "Not Started":
+      case "In Progress":
+        return t('fleet.status.ongoing');
+      case "Completed":
+        return t('fleet.status.completed');
+      default:
+        return t('fleet.status.scheduled');
     }
-    if (typeof value === 'object') {
-      // Log objects to help debug
-      console.warn("🚨 Object detected in table rendering:", value);
-      
-      // Handle location objects or other objects
-      if (value.address) return value.address;
-      if (value.name) return value.name;
-      if (value.latitude && value.longitude) return `${value.latitude}, ${value.longitude}`;
-      
-      // Fallback to stringified version
-      try {
-        return JSON.stringify(value);
-      } catch (err) {
-        return "[Complex Object]";
-      }
-    }
-    return String(value);
   };
+  
+  // Period options with translations
+  const PERIOD_OPTIONS = [
+    { value: "today", label: t('fleet.periods.today') },
+    { value: "week", label: t('fleet.periods.thisWeek') },
+    { value: "month", label: t('fleet.periods.thisMonth') },
+    { value: "quarter", label: t('fleet.periods.thisQuarter') },
+    { value: "year", label: t('fleet.periods.thisYear') }
+  ];
 
-  if (loading) {
+  // KPI Card Component
+  const KPICard = React.memo(({ title, data, color, icon, onClick }) => {
+    const colorClasses = COLOR_SCHEMES[color];
+    
     return (
-      <Card className="w-full mt-6">
-        <CardBody>
-          <div className="flex items-center justify-center py-12">
-            <Typography variant="small" color="gray">
-              Loading {title.toLowerCase()}...
+      <div
+        className={`p-4 rounded-lg border shadow-sm transition-all hover:shadow-md hover:scale-105 duration-200 cursor-pointer ${colorClasses.bg} ${colorClasses.border}`}
+        onClick={onClick}
+      >
+        <div className="flex items-center justify-between mb-4">
+          <Typography variant="small" className={`font-semibold ${colorClasses.text}`}>
+            {title}
+          </Typography>
+          <span className="text-xl">{icon}</span>
+        </div>
+
+        <div className="grid grid-cols-3 gap-3 mb-4">
+          <div className="text-center">
+            <Typography variant="small" className="text-gray-600 font-medium mb-1">
+              FTD
+            </Typography>
+            <Typography variant="h6" className={`font-bold ${colorClasses.text}`}>
+              {data.ftd}
             </Typography>
           </div>
+
+          <div className="text-center border-l border-r border-gray-300">
+            <Typography variant="small" className="text-gray-600 font-medium mb-1">
+              MTD
+            </Typography>
+            <Typography variant="h6" className={`font-bold ${colorClasses.text}`}>
+              {data.mtd}
+            </Typography>
+          </div>
+
+          <div className="text-center">
+            <Typography variant="small" className="text-gray-700 font-semibold mb-1">
+              TOTAL
+            </Typography>
+            <Typography variant="h5" className={`font-bold ${colorClasses.text}`}>
+              {data.total}
+            </Typography>
+          </div>
+        </div>
+
+        <Typography variant="small" className="text-gray-500 text-center">
+          {data.subtitle}
+        </Typography>
+      </div>
+    );
+  });
+
+  // Table Component
+  const DataTable = React.memo(({ title, data, columns, color, icon, onClose, loading, error, emptyStateMessage }) => {
+    const colorClasses = COLOR_SCHEMES[color];
+
+    // Safe render function to handle objects
+    const safeRender = (value) => {
+      if (value === null || value === undefined) {
+        return "N/A";
+      }
+      if (typeof value === 'object') {
+        // Handle location objects or other objects
+        if (value.address) return value.address;
+        if (value.name) return value.name;
+        if (value.latitude && value.longitude) return `${value.latitude}, ${value.longitude}`;
+        
+        // Fallback to stringified version
+        try {
+          return JSON.stringify(value);
+        } catch (err) {
+          return "[Complex Object]";
+        }
+      }
+      return String(value);
+    };
+
+    if (loading) {
+      return (
+        <Card className="w-full mt-6">
+          <CardBody>
+            <div className="flex items-center justify-center py-12">
+              <Typography variant="small" color="gray">
+                {t('common.loading')} {title.toLowerCase()}...
+              </Typography>
+            </div>
+          </CardBody>
+        </Card>
+      );
+    }
+
+    return (
+      <Card className={`w-full mt-6 border ${colorClasses.border} shadow-lg`}>
+        <CardBody>
+          <div className="flex items-center justify-between mb-4">
+            <div>
+              <Typography variant="h5" color={color} className="font-bold flex items-center gap-2">
+                {icon} {title}
+              </Typography>
+              <Typography variant="small" color="gray" className="mt-1">
+                {data?.length ? `${data.length} entries` : emptyStateMessage}
+              </Typography>
+            </div>
+            <Button
+              variant="outline"
+              size="md"
+              onClick={onClose}
+              className="flex items-center gap-2 min-w-[120px]"
+            >
+              ✕ {t('common.close')}
+            </Button>
+          </div>
+
+          {error && (
+            <div className="mb-4 p-4 bg-red-50 border border-red-200 rounded-lg">
+              <Typography variant="small" color="red" className="font-medium">
+                {t('common.error')}: {error}
+              </Typography>
+            </div>
+          )}
+
+          {!loading && !error && (!data || data.length === 0) && (
+            <div className="mb-4 p-4 bg-yellow-50 border border-yellow-200 rounded-lg">
+              <Typography variant="small" color="orange" className="font-medium">
+                No data available
+              </Typography>
+            </div>
+          )}
+
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-max table-auto text-left">
+              <thead>
+                <tr>
+                  {columns.map((column, index) => (
+                    <th key={index} className={`border-b ${colorClasses.table} p-4`}>
+                      <Typography variant="small" color={color} className="font-bold uppercase">
+                        {column.header}
+                      </Typography>
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {data && data.length > 0 ? (
+                  data.map((row, index) => (
+                    <tr key={index} className={`even:${colorClasses.bg}/30 hover:${colorClasses.bg}`}>
+                      {columns.map((column, colIndex) => (
+                        <td key={colIndex} className="p-4">
+                          <Typography 
+                            variant="small" 
+                            color={column.isHighlight ? color : "blue-gray"} 
+                            className={column.isHighlight ? "font-semibold" : ""}
+                          >
+                            {safeRender(row[column.key])}
+                          </Typography>
+                        </td>
+                      ))}
+                    </tr>
+                  ))
+                ) : (
+                  <tr>
+                    <td colSpan={columns.length} className="p-12 text-center">
+                      <div className="flex flex-col items-center gap-4">
+                        <div className="text-6xl">📊</div>
+                        <Typography variant="h6" color="gray">
+                          No Data Available
+                        </Typography>
+                        <Typography variant="small" color="gray">
+                          {emptyStateMessage}
+                        </Typography>
+                      </div>
+                    </td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+          </div>
+
+          {data && data.length > 0 && (
+            <div className="flex items-center justify-between border-t border-gray-50 p-4">
+              <Typography variant="small" color="blue-gray" className="font-normal">
+                Showing {data.length} entries
+              </Typography>
+            </div>
+          )}
         </CardBody>
       </Card>
     );
-  }
+  });
 
-  return (
-    <Card className={`w-full mt-6 border ${colorClasses.border} shadow-lg`}>
-      <CardBody>
-        <div className="flex items-center justify-between mb-4">
-          <div>
-            <Typography variant="h5" color={color} className="font-bold flex items-center gap-2">
-              {icon} {title}
-            </Typography>
-            <Typography variant="small" color="gray" className="mt-1">
-              {data?.length ? `${data.length} entries` : emptyStateMessage}
-            </Typography>
-          </div>
-          <Button
-            variant="outline"
-            size="md"
-            onClick={onClose}
-            className="flex items-center gap-2 min-w-[120px]"
-          >
-            ✕ Close
-          </Button>
-        </div>
-
-        {error && (
-          <div className="mb-4 p-4 bg-red-50 border border-red-200 rounded-lg">
-            <Typography variant="small" color="red" className="font-medium">
-              Error: {error}
-            </Typography>
-            <Typography variant="small" color="gray" className="mt-2">
-              This might be due to API endpoint issues. Check console for more details.
-            </Typography>
-          </div>
-        )}
-
-        {!loading && !error && (!data || data.length === 0) && (
-          <div className="mb-4 p-4 bg-yellow-50 border border-yellow-200 rounded-lg">
-            <Typography variant="small" color="orange" className="font-medium">
-              No data available
-            </Typography>
-            <Typography variant="small" color="gray" className="mt-2">
-              The API might not have data for this section, or the endpoint might need adjustment.
-            </Typography>
-          </div>
-        )}
-
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-max table-auto text-left">
-            <thead>
-              <tr>
-                {columns.map((column, index) => (
-                  <th key={index} className={`border-b ${colorClasses.table} p-4`}>
-                    <Typography variant="small" color={color} className="font-bold uppercase">
-                      {column.header}
-                    </Typography>
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {data && data.length > 0 ? (
-                data.map((row, index) => (
-                  <tr key={index} className={`even:${colorClasses.bg}/30 hover:${colorClasses.bg}`}>
-                    {columns.map((column, colIndex) => (
-                      <td key={colIndex} className="p-4">
-                        <Typography 
-                          variant="small" 
-                          color={column.isHighlight ? color : "blue-gray"} 
-                          className={column.isHighlight ? "font-semibold" : ""}
-                        >
-                          {safeRender(row[column.key])}
-                        </Typography>
-                      </td>
-                    ))}
-                  </tr>
-                ))
-              ) : (
-                <tr>
-                  <td colSpan={columns.length} className="p-12 text-center">
-                    <div className="flex flex-col items-center gap-4">
-                      <div className="text-6xl">📊</div>
-                      <Typography variant="h6" color="gray">
-                        No Data Available
-                      </Typography>
-                      <Typography variant="small" color="gray">
-                        {emptyStateMessage}
-                      </Typography>
-                    </div>
-                  </td>
-                </tr>
-              )}
-            </tbody>
-          </table>
-        </div>
-
-        {data && data.length > 0 && (
-          <div className="flex items-center justify-between border-t border-gray-50 p-4">
-            <Typography variant="small" color="blue-gray" className="font-normal">
-              Showing {data.length} entries
-            </Typography>
-          </div>
-        )}
-      </CardBody>
-    </Card>
-  );
-});
-
-const FleetUtilization = () => {
   // Consolidated state
   const [filters, setFilters] = useState({
     period: "today"
@@ -344,10 +345,10 @@ const FleetUtilization = () => {
   });
 
   const [kpiData, setKpiData] = useState({
-    totalKilometers: { ftd: "0", mtd: "0", total: "0", subtitle: "kilometers driven", icon: "🛣️" },
-    totalTrips: { ftd: "0", mtd: "0", total: "0", subtitle: "trips completed", icon: "🚛" },
-    unscheduledStoppages: { ftd: "0", mtd: "0", total: "0", subtitle: "unplanned stops", icon: "⚠️" },
-    tripDelays: { ftd: "0", mtd: "0", total: "0", subtitle: "delayed trips", icon: "⏰" }
+    totalKilometers: { ftd: "0", mtd: "0", total: "0", subtitle: t('fleet.kpi.kilometersDriven'), icon: "🛣️" },
+    totalTrips: { ftd: "0", mtd: "0", total: "0", subtitle: t('fleet.kpi.tripsCompleted'), icon: "🚛" },
+    unscheduledStoppages: { ftd: "0", mtd: "0", total: "0", subtitle: t('fleet.kpi.unplannedStops'), icon: "⚠️" },
+    tripDelays: { ftd: "0", mtd: "0", total: "0", subtitle: t('fleet.kpi.delayedTrips'), icon: "⏰" }
   });
 
   // API hooks
@@ -1459,50 +1460,50 @@ const FleetUtilization = () => {
 
   // Column definitions
   const kmColumns = [
-    { key: 'vehicleNo', header: 'Vehicle No.', isHighlight: true },
+    { key: 'vehicleNo', header: t('fleet.columns.vehicleNo'), isHighlight: true },
     { 
       key: 'kilometers', 
-      header: filters.period === 'today' ? "Today's KM" : 
-              filters.period === 'week' || filters.period === 'month' ? 'Monthly KM' : 
-              'Total KM', 
+      header: filters.period === 'today' ? t('fleet.columns.todaysKM') : 
+              filters.period === 'week' || filters.period === 'month' ? t('fleet.columns.monthlyKM') : 
+              t('fleet.columns.totalKM'), 
       isHighlight: true 
     },
-    { key: 'lastLocation', header: 'Last Location' },
-    { key: 'lastUpdate', header: 'Last Update' }
+    { key: 'lastLocation', header: t('fleet.columns.lastLocation') },
+    { key: 'lastUpdate', header: t('fleet.columns.lastUpdate') }
   ];
 
   const tripColumns = [
-    { key: 'vehicleNo', header: 'Vehicle No.', isHighlight: true },
-    { key: 'driver', header: 'Driver' },
-    { key: 'contact', header: 'Contact' },
-    { key: 'vendor', header: 'Vendor' },
-    { key: 'source', header: 'Source' },
-    { key: 'destination', header: 'Destination' },
-    { key: 'distance', header: 'Distance', isHighlight: true },
-    { key: 'freightAmount', header: 'Freight Amount', isHighlight: true },
-    { key: 'penalty', header: 'Penalty' },
-    { key: 'advanceValue', header: 'Advance Value' },
-    { key: 'invoiceValue', header: 'Invoice Value', isHighlight: true },
-    { key: 'status', header: 'Status', isHighlight: true }
+    { key: 'vehicleNo', header: t('fleet.columns.vehicleNo'), isHighlight: true },
+    { key: 'driver', header: t('fleet.columns.driver') },
+    { key: 'contact', header: t('fleet.columns.contact') },
+    { key: 'vendor', header: t('fleet.columns.vendor') },
+    { key: 'source', header: t('fleet.columns.source') },
+    { key: 'destination', header: t('fleet.columns.destination') },
+    { key: 'distance', header: t('fleet.columns.distance'), isHighlight: true },
+    { key: 'freightAmount', header: t('fleet.columns.freightAmount'), isHighlight: true },
+    { key: 'penalty', header: t('fleet.columns.penalty') },
+    { key: 'advanceValue', header: t('fleet.columns.advanceValue') },
+    { key: 'invoiceValue', header: t('fleet.columns.invoiceValue'), isHighlight: true },
+    { key: 'status', header: t('fleet.columns.status'), isHighlight: true }
   ];
 
   const stoppageColumns = [
-    { key: 'vehicleNo', header: 'Vehicle No.', isHighlight: true },
-    { key: 'driver', header: 'Driver' },
-    { key: 'contact', header: 'Contact' },
-    { key: 'stopLocation', header: 'Stop Location' },
-    { key: 'reason', header: 'Reason', isHighlight: true }
+    { key: 'vehicleNo', header: t('fleet.columns.vehicleNo'), isHighlight: true },
+    { key: 'driver', header: t('fleet.columns.driver') },
+    { key: 'contact', header: t('fleet.columns.contact') },
+    { key: 'stopLocation', header: t('fleet.columns.stopLocation') },
+    { key: 'reason', header: t('fleet.columns.reason'), isHighlight: true }
   ];
 
   const delayColumns = [
-    { key: 'vehicleNo', header: 'Vehicle No.', isHighlight: true },
-    { key: 'driver', header: 'Driver' },
-    { key: 'contact', header: 'Contact' },
-    { key: 'vendor', header: 'Vendor' },
-    { key: 'source', header: 'Source' },
-    { key: 'destination', header: 'Destination' },
-    { key: 'delayReason', header: 'Delay Reason', isHighlight: true },
-    { key: 'penalty', header: 'Penalty', isHighlight: true }
+    { key: 'vehicleNo', header: t('fleet.columns.vehicleNo'), isHighlight: true },
+    { key: 'driver', header: t('fleet.columns.driver') },
+    { key: 'contact', header: t('fleet.columns.contact') },
+    { key: 'vendor', header: t('fleet.columns.vendor') },
+    { key: 'source', header: t('fleet.columns.source') },
+    { key: 'destination', header: t('fleet.columns.destination') },
+    { key: 'delayReason', header: t('fleet.columns.delayReason'), isHighlight: true },
+    { key: 'penalty', header: t('fleet.columns.penalty'), isHighlight: true }
   ];
 
   return (
@@ -1513,7 +1514,7 @@ const FleetUtilization = () => {
         {/* Filters */}
         <div className="flex flex-col sm:flex-row gap-3">
           <Select
-            label="Time Period"
+            label={t('fleet.filters.timePeriod')}
             value={filters.period}
             onChange={(value) => updateFilter('period', value)}
             className="min-w-[140px]"
@@ -1533,7 +1534,7 @@ const FleetUtilization = () => {
         })()}
         
         <KPICard
-          title="Total Kilometers"
+          title={t('fleet.kpi.totalKilometers')}
           data={kpiData.totalKilometers}
           icon={kpiData.totalKilometers.icon}
           color="blue"
@@ -1541,7 +1542,7 @@ const FleetUtilization = () => {
         />
 
         <KPICard
-          title="Total Trips"
+          title={t('fleet.kpi.totalTrips')}
           data={kpiData.totalTrips}
           icon={kpiData.totalTrips.icon}
           color="green"
@@ -1549,7 +1550,7 @@ const FleetUtilization = () => {
         />
 
         <KPICard
-          title="Unscheduled Stoppage"
+          title={t('fleet.kpi.unscheduledStoppage')}
           data={kpiData.unscheduledStoppages}
           icon={kpiData.unscheduledStoppages.icon}
           color="amber"
@@ -1557,7 +1558,7 @@ const FleetUtilization = () => {
         />
 
         <KPICard
-          title="Trip Delay"
+          title={t('fleet.kpi.tripDelay')}
           data={kpiData.tripDelays}
           icon={kpiData.tripDelays.icon}
           color="red"
@@ -1568,7 +1569,7 @@ const FleetUtilization = () => {
       {/* Data Tables */}
       {visibleSections.kmDetails && (
         <DataTable
-          title="Kilometers Details"
+          title={t('fleet.tables.kilometersDetails')}
           data={kmDetails.data}
           columns={kmColumns}
           color="blue"
@@ -1576,13 +1577,13 @@ const FleetUtilization = () => {
           onClose={() => toggleSection('kmDetails')}
           loading={kmDetails.loading}
           error={kmDetails.error}
-          emptyStateMessage="No kilometer data available"
+          emptyStateMessage={t('fleet.messages.noKilometerData')}
         />
       )}
 
       {visibleSections.tripsDetails && (
         <DataTable
-          title="Trips Details"
+          title={t('fleet.tables.tripsDetails')}
           data={(() => {
             console.log("🔍 Processing trips data for table display...");
             console.log("🔍 Raw trips data:", trips.data);
@@ -1628,13 +1629,13 @@ const FleetUtilization = () => {
           onClose={() => toggleSection('tripsDetails')}
           loading={trips.loading}
           error={trips.error}
-          emptyStateMessage="No trip data available"
+          emptyStateMessage={t('fleet.messages.noTripData')}
         />
       )}
 
       {visibleSections.unscheduledStoppageDetails && (
         <DataTable
-          title="Unscheduled Stoppage Details"
+          title={t('fleet.tables.unscheduledStoppageDetails')}
           data={stoppages.data}
           columns={stoppageColumns}
           color="amber"
@@ -1642,13 +1643,13 @@ const FleetUtilization = () => {
           onClose={() => toggleSection('unscheduledStoppageDetails')}
           loading={stoppages.loading}
           error={stoppages.error}
-          emptyStateMessage="No unscheduled stoppages found"
+          emptyStateMessage={t('fleet.messages.noStoppagesFound')}
         />
       )}
 
       {visibleSections.tripDelayDetails && (
         <DataTable
-          title="Trip Delay Details"
+          title={t('fleet.tables.tripDelayDetails')}
           data={delays.data}
           columns={delayColumns}
           color="red"
@@ -1656,7 +1657,7 @@ const FleetUtilization = () => {
           onClose={() => toggleSection('tripDelayDetails')}
           loading={delays.loading}
           error={delays.error}
-          emptyStateMessage="No trip delays found"
+          emptyStateMessage={t('fleet.messages.noDelaysFound')}
         />
       )}
     </div>

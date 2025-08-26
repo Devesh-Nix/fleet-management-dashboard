@@ -1,12 +1,15 @@
 import React, { useState, useEffect, useCallback, useRef } from "react";
 import { Card, CardBody, Typography, Input, Chip, IconButton, Tooltip } from "@material-tailwind/react";
 import { Button } from "../../components/common";
+import { useTranslation } from "react-i18next";
 import CreateTripModal from "./CreateTrip";
 
 // Define API Base URL for consistency
 const API_BASE_URL = "https://api.veyza.in/veyza-api/v0";
 
 export default function Trips() {
+  const { t } = useTranslation();
+  
   // === STATE MANAGEMENT ===
   const [trips, setTrips] = useState({
     scheduled: [],
@@ -35,41 +38,41 @@ export default function Trips() {
   // === CATEGORIZED COLUMNS ===
   const columns = [
     // --- Category: Trip & Party Details ---
-    "Vehicle No",         // 0
-    "Vendor",             // 1
-    "Driver Name",        // 2
-    "Driver Contact",     // 3
-    "Source",             // 4
-    "Destination",        // 5
-    "KM",                 // 6
+    t("fleetOps.trips.columns.vehicleNo"),        // 0
+    t("fleetOps.trips.columns.vendor"),           // 1
+    t("fleetOps.trips.columns.driverName"),       // 2
+    t("fleetOps.trips.columns.driverContact"),    // 3
+    t("fleetOps.trips.columns.source"),           // 4
+    t("fleetOps.trips.columns.destination"),      // 5
+    t("fleetOps.trips.columns.km"),               // 6
 
     // --- Category: Scheduling & Status ---
-    "Schedule Departure",           // 7
-    "Actual Departure",             // 8
-    "Departure Status (Early/Delay)", // 9
-    "ETA",                          // 10
-    "Actual Arrival",               // 11
-    "Arrival Status (Early/Delay)", // 12
-    "Duration",                     // 13 (Scheduled)
-    "Actual Duration",              // 14
-    "Delay Reason",                 // 15
+    t("fleetOps.trips.columns.scheduleDeparture"),       // 7
+    t("fleetOps.trips.columns.actualDeparture"),         // 8
+    t("fleetOps.trips.columns.departureStatus"),         // 9
+    t("fleetOps.trips.columns.eta"),                     // 10
+    t("fleetOps.trips.columns.actualArrival"),           // 11
+    t("fleetOps.trips.columns.arrivalStatus"),           // 12
+    t("fleetOps.trips.columns.duration"),                // 13
+    t("fleetOps.trips.columns.actualDuration"),          // 14
+    t("fleetOps.trips.columns.delayReason"),             // 15
 
     // --- Category: Load Details ---
-    "Load Type",          // 16
-    "Load in Tons",       // 17
-    "Quantity",           // 18
+    t("fleetOps.trips.columns.loadType"),         // 16
+    t("fleetOps.trips.columns.loadInTons"),       // 17
+    t("fleetOps.trips.columns.quantity"),         // 18
 
     // --- Category: Financials ---
-    "Freight Amount",     // 19
-    "Advance Amount",     // 20
-    "Penalty",            // 21
-    "Invoice Value",      // 22
+    t("fleetOps.trips.columns.freightAmount"),    // 19
+    t("fleetOps.trips.columns.advanceAmount"),    // 20
+    t("fleetOps.trips.columns.penalty"),          // 21
+    t("fleetOps.trips.columns.invoiceValue"),     // 22
 
     // --- Category: Documents & Verification ---
-    "Trip Start Doc",           // 23
-    "Invoice/E-way Bill",       // 24
-    "POD",                      // 25 (Proof of Delivery Status)
-    "POD Document"              // 26
+    t("fleetOps.trips.columns.tripStartDoc"),            // 23
+    t("fleetOps.trips.columns.invoiceEwayBill"),         // 24
+    t("fleetOps.trips.columns.pod"),                     // 25
+    t("fleetOps.trips.columns.podDocument")              // 26
   ];
 
   // === API FUNCTIONS ===
@@ -116,7 +119,7 @@ export default function Trips() {
       return `+91 ${mobile}`;
     }
     
-    return "Contact not available";
+    return t("fleetOps.trips.contactNotAvailable");
   };
 
   // Format trip data for display in table
@@ -138,7 +141,7 @@ export default function Trips() {
         }
         
         // Check if date is valid
-        if (isNaN(date.getTime())) return "Invalid Date";
+        if (isNaN(date.getTime())) return t("fleetOps.trips.invalidDate");
         
         return date.toLocaleString('en-IN', { 
           timeZone: 'Asia/Kolkata', // Explicitly set timezone for India
@@ -151,7 +154,7 @@ export default function Trips() {
         });
       } catch (error) {
         console.error('Date formatting error:', error, 'for date:', dateString);
-        return "Invalid Date";
+        return t("fleetOps.trips.invalidDate");
       }
     };
 
@@ -169,17 +172,23 @@ export default function Trips() {
       const diffMinutes = (actualTime - scheduledTime) / (1000 * 60);
       
       if (diffMinutes > 15) {
-        return `${Math.floor(diffMinutes / 60)}h ${Math.floor(diffMinutes % 60)}m Delay`;
+        return t("fleetOps.trips.status.delay", { 
+          hours: Math.floor(diffMinutes / 60), 
+          minutes: Math.floor(diffMinutes % 60) 
+        });
       } else if (diffMinutes < -15) {
-        return `${Math.floor(Math.abs(diffMinutes) / 60)}h ${Math.floor(Math.abs(diffMinutes) % 60)}m Early`;
+        return t("fleetOps.trips.status.early", { 
+          hours: Math.floor(Math.abs(diffMinutes) / 60), 
+          minutes: Math.floor(Math.abs(diffMinutes) % 60) 
+        });
       } else {
-        return "On Time";
+        return t("fleetOps.trips.status.onTime");
       }
     };
 
     // Extract route information - Use direct references with fallback to route
-    const source = trip.source?.name || trip.route?.source?.name || "Unknown";
-    const destination = trip.destination?.name || trip.route?.destination?.name || "Unknown";
+    const source = trip.source?.name || trip.route?.source?.name || t("fleetOps.trips.unknown");
+    const destination = trip.destination?.name || trip.route?.destination?.name || t("fleetOps.trips.unknown");
     
     // Calculate invoice value
     const freight = trip.freight_amount || 0;
@@ -196,9 +205,9 @@ export default function Trips() {
 
     return [
       // Trip & Party Details
-      trip.vehicle?.number || "N/A",
-      trip.vendor?.name || "N/A", 
-      trip.driver?.name || "N/A",
+      trip.vehicle?.number || t("fleetOps.trips.notAvailable"),
+      trip.vendor?.name || t("fleetOps.trips.notAvailable"), 
+      trip.driver?.name || t("fleetOps.trips.notAvailable"),
       getDriverContact(trip), // Use actual driver contact instead of mock data
       source,
       destination,
@@ -219,7 +228,7 @@ export default function Trips() {
       trip.delayReason || "-",
 
       // Load Details
-      trip.load_type || "N/A",
+      trip.load_type || t("fleetOps.trips.notAvailable"),
       trip.load_in_tons?.toString() || "0",
       trip.quantity?.toString() || "0",
 
@@ -230,9 +239,9 @@ export default function Trips() {
       invoiceValue.toFixed(2),
 
       // Documents & Verification
-      "Pending", // Trip Start Doc - would come from documents array
+      t("fleetOps.trips.status.pending"), // Trip Start Doc - would come from documents array
       "-", // Invoice/E-way Bill
-      trip.status === "Completed" ? "Received" : "Pending", // POD Status
+      trip.status === "Completed" ? t("fleetOps.trips.status.received") : t("fleetOps.trips.status.pending"), // POD Status
       "-"  // POD Document
     ];
   };
@@ -717,7 +726,7 @@ export default function Trips() {
 
     // Check if trip status allows document upload
     if (!['In Progress', 'Completed'].includes(originalTrip.status)) {
-      alert('Documents can only be uploaded for trips that are Completed');
+      alert(t("fleetOps.trips.alerts.documentsOnlyCompleted"));
       return;
     }
 
@@ -823,7 +832,7 @@ export default function Trips() {
 
     // Check if trip status allows document upload
     if (!['In Progress', 'Completed'].includes(originalTrip.status)) {
-      alert('Documents can only be uploaded for trips that are In Progress or Completed');
+      alert(t("fleetOps.trips.alerts.documentsOnlyInProgressOrCompleted"));
       return;
     }
 
@@ -1052,11 +1061,11 @@ export default function Trips() {
                             {isUploading ? (
                               <div className="flex items-center gap-2">
                                 <div className="animate-spin rounded-full h-3 w-3 border-b-2 border-blue-600"></div>
-                                <span>Uploading...</span>
+                                <span>{t("fleetOps.trips.uploading")}</span>
                               </div>
                             ) : (
                               <span>
-                                {file?.name ? `POD: ${file.name}` : "POD"}
+                                {file?.name ? `${t("fleetOps.trips.pod")}: ${file.name}` : t("fleetOps.trips.pod")}
                                 {file?.uploaded && " ✓"}
                               </span>
                             )}
@@ -1071,7 +1080,7 @@ export default function Trips() {
                         </div>
                         {!canUploadDocuments && (
                           <div className="text-xs text-gray-400 mt-1">
-                            Documents can only be uploaded for trips that are In Progress or Completed
+                            {t("fleetOps.trips.alerts.documentsOnlyInProgressOrCompleted")}
                           </div>
                         )}
                       </td>
@@ -1132,7 +1141,7 @@ export default function Trips() {
     <div className="p-4">
       <div className="flex justify-between items-center mb-4">
         <div className="flex items-center gap-4">
-          <Typography variant="h4">Trips</Typography>
+          <Typography variant="h4">{t("fleetOps.trips.title")}</Typography>
           {loading && (
             <div className="flex items-center gap-2 text-blue-600">
               <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-blue-600"></div>
@@ -1150,7 +1159,7 @@ export default function Trips() {
             >
               <div className="flex items-center gap-2">
                 <div className={`w-2 h-2 rounded-full ${autoRefresh ? 'bg-green-500' : 'bg-gray-400'}`}></div>
-                Auto-refresh {autoRefresh ? 'ON' : 'OFF'}
+                {t("fleetOps.trips.autoRefreshOn")}
               </div>
             </Button>
             <Button
@@ -1161,7 +1170,7 @@ export default function Trips() {
               variant="outline"
               size="sm"
             >
-              Refresh Now
+              {t("fleetOps.trips.refreshNow")}
             </Button>
           </div>
           <Button 
@@ -1169,7 +1178,7 @@ export default function Trips() {
             onClick={handleOpenModal}
             className="min-w-[140px]"
           >
-            Create Trip
+            {t("fleetOps.trips.createTrip")}
           </Button>
         </div>
       </div>
@@ -1181,19 +1190,19 @@ export default function Trips() {
             <div className="flex items-center gap-2">
               <div className={`w-3 h-3 rounded-full ${autoRefresh ? 'bg-green-500 animate-pulse' : 'bg-gray-400'}`}></div>
               <span className="text-sm font-medium text-gray-700">
-                Status Monitor: {autoRefresh ? 'Active' : 'Inactive'}
+                {t("fleetOps.trips.statusMonitor")}
               </span>
             </div>
             <div className="text-sm text-gray-600">
-              Last updated: {lastUpdate ? lastUpdate.toLocaleTimeString() : 'Never'}
+              {t("fleetOps.trips.lastUpdated")}
             </div>
             <div className="text-sm text-gray-600">
-              Next check: {statusInterval ? `${statusInterval}s` : 'Manual'}
+              {t("fleetOps.trips.nextCheck", { seconds: statusInterval || 'Manual' })}
             </div>
           </div>
           <div className="flex items-center gap-3">
             <div className="text-xs text-gray-500">
-              Status checks: {statusCheckCount}
+              {t("fleetOps.trips.statusChecks", { count: statusCheckCount })}
             </div>
             <Button
               onClick={() => {
@@ -1203,7 +1212,7 @@ export default function Trips() {
               size="xs"
               variant="outline"
             >
-              Force Update
+              {t("fleetOps.trips.forceUpdate")}
             </Button>
           </div>
         </div>
@@ -1212,11 +1221,11 @@ export default function Trips() {
       <Card className="rounded-xl shadow-sm">
         <CardBody className="pt-4 pr-4">
           <div className="flex gap-2 mb-6 p-2 bg-gray-50 rounded-lg">
-            <CustomTab value="scheduled" color="#3B82F6" isActive={activeTab === "scheduled"}>Scheduled ({getDataForTab("scheduled").length})</CustomTab>
-            <CustomTab value="ongoing" color="#10B981" isActive={activeTab === "ongoing"}>Ongoing ({getDataForTab("ongoing").length})</CustomTab>
-            <CustomTab value="delay" color="#EF4444" isActive={activeTab === "delay"}>Delay ({getDataForTab("delay").length})</CustomTab>
-            <CustomTab value="successful" color="#06B6D4" isActive={activeTab === "successful"}>Successful ({getDataForTab("successful").length})</CustomTab>
-            <CustomTab value="cancelled" color="#F97316" isActive={activeTab === "cancelled"}>Cancelled ({getDataForTab("cancelled").length})</CustomTab>
+            <CustomTab value="scheduled" color="#3B82F6" isActive={activeTab === "scheduled"}>{t("fleetOps.trips.tabs.scheduled")} ({getDataForTab("scheduled").length})</CustomTab>
+            <CustomTab value="ongoing" color="#10B981" isActive={activeTab === "ongoing"}>{t("fleetOps.trips.tabs.ongoing")} ({getDataForTab("ongoing").length})</CustomTab>
+            <CustomTab value="delay" color="#EF4444" isActive={activeTab === "delay"}>{t("fleetOps.trips.tabs.delay")} ({getDataForTab("delay").length})</CustomTab>
+            <CustomTab value="successful" color="#06B6D4" isActive={activeTab === "successful"}>{t("fleetOps.trips.tabs.successful")} ({getDataForTab("successful").length})</CustomTab>
+            <CustomTab value="cancelled" color="#F97316" isActive={activeTab === "cancelled"}>{t("fleetOps.trips.tabs.cancelled")} ({getDataForTab("cancelled").length})</CustomTab>
           </div>
           <div className="mt-4">
             {renderTable(getDataForTab(activeTab))}

@@ -7,6 +7,7 @@ import {
   Dialog,
 } from "@material-tailwind/react";
 import { MagnifyingGlassIcon } from "@heroicons/react/24/outline";
+import { useTranslation } from 'react-i18next';
 import Button from "../../components/common/Button";
 import KpiCard from "./KpiCard";
 import MapView from "./MapView";
@@ -20,6 +21,7 @@ import {
 import { XMarkIcon } from "@heroicons/react/24/solid";
 
 export default function DashboardMain() {
+  const { t } = useTranslation();
   // Use localStorage to persist tab
   const getInitialTab = () => localStorage.getItem("dashboardActiveTab") || "vehicles";
   const [activeTab, setActiveTab] = useState(getInitialTab());
@@ -496,7 +498,7 @@ export default function DashboardMain() {
           // Vehicle KPIs - 8 columns layout
           <div className="grid grid-cols-8 gap-2 mb-4 max-w-full mx-auto">
             <KpiCard 
-              title="All Vehicles" 
+              title={t("dashboard.all_vehicles")} 
               value={allVehiclesCount.toString()} 
               percentage={0} 
               onClick={() => handleKpiClick("all")}
@@ -505,7 +507,7 @@ export default function DashboardMain() {
               color="default"
             />
             <KpiCard 
-              title="EV / NON-EV" 
+              title={t("dashboard.ev_non_ev")} 
               value={evCount.toString()}
               dualValue={nonEvCount.toString()}
               percentage={0} 
@@ -513,7 +515,7 @@ export default function DashboardMain() {
               color="purple"
             />
             <KpiCard 
-              title="Running" 
+              title={t("dashboard.running")} 
               value={runningCount.toString()} 
               percentage={0} 
               onClick={() => handleKpiClick("running")}
@@ -522,7 +524,7 @@ export default function DashboardMain() {
               color="green"
             />
             <KpiCard 
-              title="Stopped" 
+              title={t("dashboard.stopped")} 
               value={stoppedCount.toString()} 
               percentage={0} 
               onClick={() => handleKpiClick("stopped")}
@@ -531,7 +533,7 @@ export default function DashboardMain() {
               color="red"
             />
             <KpiCard 
-              title="Idle" 
+              title={t("dashboard.idle")} 
               value={idleCount.toString()} 
               percentage={0} 
               onClick={() => handleKpiClick("idle")}
@@ -540,7 +542,7 @@ export default function DashboardMain() {
               color="orange"
             />
             <KpiCard 
-              title="Disconnected" 
+              title={t("dashboard.disconnected")} 
               value={disconnectedCount.toString()} 
               percentage={0} 
               onClick={() => handleKpiClick("disconnected")}
@@ -549,14 +551,14 @@ export default function DashboardMain() {
               color="purple"
             />
             <KpiCard 
-              title="Carbon Saved" 
+              title={t("dashboard.carbon_saved")} 
               value={`${totalCarbonSaved}kg`} 
               percentage={0} 
               size="small"
               color="green"
             />
             <KpiCard 
-              title="Trees Saved" 
+              title={t("dashboard.trees_saved")} 
               value={totalTreesSaved.toString()} 
               percentage={0} 
               size="small"
@@ -567,7 +569,7 @@ export default function DashboardMain() {
           // Driver KPIs - 5 columns layout (proper spacing)
           <div className="grid grid-cols-5 gap-3 mb-4 max-w-6xl mx-auto">
             <KpiCard 
-              title="Total Drivers" 
+              title={t("dashboard.total_drivers")} 
               value={totalDriversCount.toString()} 
               percentage={0} 
               onClick={() => handleKpiClick("all")}
@@ -576,7 +578,7 @@ export default function DashboardMain() {
               color="default"
             />
             <KpiCard 
-              title="Online" 
+              title={t("dashboard.online")} 
               value={onlineDriversCount.toString()} 
               percentage={0} 
               onClick={() => handleKpiClick("online")}
@@ -585,7 +587,7 @@ export default function DashboardMain() {
               color="green"
             />
             <KpiCard 
-              title="Offline" 
+              title={t("dashboard.offline")} 
               value={offlineDriversCount.toString()} 
               percentage={0} 
               onClick={() => handleKpiClick("offline")}
@@ -594,14 +596,14 @@ export default function DashboardMain() {
               color="red"
             />
             <KpiCard
-              title="SIM"
+              title={t("dashboard.sim")}
               value={simCount.toString()}
               percentage={0}
               size="small"
               color="orange"
             />
             <KpiCard
-              title="APP"
+              title={t("dashboard.app")}
               value={gpsCount.toString()}
               percentage={0}
               onClick={() => handleKpiClick("gps")}
@@ -631,7 +633,7 @@ export default function DashboardMain() {
                 }}
                 className="px-3 py-2 text-xs whitespace-nowrap"
               >
-                🌍 Show All
+                🌍 {t("common.all")}
               </Button>
               
               {/* Custom Tab Navigation */}
@@ -652,7 +654,7 @@ export default function DashboardMain() {
                       : "hover:bg-gray-100"
                   }`}
                 >
-                  Vehicles
+                  {t("dashboard.vehicles")}
                 </Button>
                 <Button
                   variant={activeTab === "drivers" ? "primary" : "ghost"}
@@ -670,7 +672,7 @@ export default function DashboardMain() {
                       : "hover:bg-gray-100"
                   }`}
                 >
-                  Drivers
+                  {t("dashboard.drivers")}
                 </Button>
               </div>
             </div>
@@ -679,7 +681,7 @@ export default function DashboardMain() {
           {/* Search Bar */}
           <div className="p-4 border-b bg-white">
             <Input
-              label={`Search ${activeTab === "vehicles" ? "Vehicles" : "Drivers"}`}
+              label={`${t("common.search")} ${activeTab === "vehicles" ? t("dashboard.vehicles") : t("dashboard.drivers")}`}
               icon={<MagnifyingGlassIcon className="w-5 h-5 text-blue-gray-500" />}
               value={searchTerm}
               onChange={(e) => {
@@ -708,11 +710,11 @@ export default function DashboardMain() {
             {/* Conditionally Render List */}
             {activeTab === "vehicles" ? (
               loadingVehicles ? (
-                <Typography>Loading...</Typography>
+                <Typography>{t("common.loading")}</Typography>
               ) : error ? (
                 <Typography color="red">{error}</Typography>
               ) : filteredVehicles.length === 0 ? (
-                <Typography>No Vehicles</Typography>
+                <Typography>{t("dashboard.no_vehicles")}</Typography>
               ) : (
                 <div className="space-y-2">
                   {filteredVehicles.map((veh) => (
@@ -730,21 +732,21 @@ export default function DashboardMain() {
                             if (status === "running") {
                               return (
                                 <span className="px-2 py-1 rounded-full text-xs font-medium bg-green-100 text-green-800">
-                                  Running
+                                  {t("dashboard.status.running")}
                                 </span>
                               );
                             }
                             if (status === "parked") {
                               return (
                                 <span className="px-2 py-1 rounded-full text-xs font-medium bg-red-100 text-red-800">
-                                  Stopped
+                                  {t("dashboard.status.stopped")}
                                 </span>
                               );
                             }
                             if (status === "idle") {
                               return (
                                 <span className="px-2 py-1 rounded-full text-xs font-medium bg-yellow-100 text-yellow-800">
-                                  Idle
+                                  {t("dashboard.status.idle")}
                                 </span>
                               );
                             }
@@ -758,7 +760,7 @@ export default function DashboardMain() {
                           if (status?.includes("no data since") || !status || status === "unknown") {
                             return (
                               <Typography variant="small" className="text-gray-600 mb-2">
-                                {veh.status || "Unknown status"}
+                                {veh.status || t("dashboard.unknownStatus")}
                               </Typography>
                             );
                           }
@@ -769,7 +771,7 @@ export default function DashboardMain() {
                           {veh.assignedDriver ? (
                             <div className="bg-blue-50 p-2 rounded-md">
                               <Typography variant="small" className="text-blue-800 font-medium">
-                                Driver: {veh.assignedDriver.driverName}
+                                {t("dashboard.driver")} {veh.assignedDriver.driverName}
                               </Typography>
                               <Typography variant="small" className="text-blue-600">
                                 📞 {veh.assignedDriver.driverContact}
@@ -778,17 +780,17 @@ export default function DashboardMain() {
                           ) : (
                             <div className="bg-gray-50 p-2 rounded-md">
                               <Typography variant="small" className="text-gray-500 italic">
-                                Driver Not Assigned
+                                {t("dashboard.driverNotAssigned")}
                               </Typography>
                             </div>
                           )}
                         </div>
                         
                         <Typography variant="small" className="text-gray-500 mb-2">
-                          {veh.location || "No location data"}
+                          {veh.location || t("dashboard.noLocationData")}
                         </Typography>
                         <Typography variant="small" className="text-gray-400 mb-3">
-                          Last Updated: {new Date(veh.lastPacketReceivedAt).toLocaleString()}
+                          {t("dashboard.lastUpdated")} {new Date(veh.lastPacketReceivedAt).toLocaleString()}
                         </Typography>
                         
                         {/* Action Buttons */}
@@ -801,7 +803,7 @@ export default function DashboardMain() {
                               handleShowVehicleHistory(veh.vehicleNumber);
                             }}
                             className="px-2 py-1 text-xs flex items-center gap-1 whitespace-nowrap flex-shrink-0 border-none shadow-none bg-transparent hover:bg-gray-100"
-                            title="History"
+                            title={t("dashboard.buttons.history")}
                           >
                             <img
                               src="/vehicle_history.png"
@@ -815,7 +817,7 @@ export default function DashboardMain() {
                             size="sm"
                             variant="ghost"
                             className="px-2 py-1 text-xs flex items-center gap-1 whitespace-nowrap flex-shrink-0 border-none shadow-none bg-transparent hover:bg-gray-100"
-                            title="Battery Health"
+                            title={t("dashboard.buttons.batteryHealth")}
                           >
                             <img 
                               src="/battery_health.png" 
@@ -838,7 +840,7 @@ export default function DashboardMain() {
                             size="sm"
                             variant="ghost"
                             className="px-2 py-1 text-xs flex items-center gap-1 whitespace-nowrap flex-shrink-0 border-none shadow-none bg-transparent hover:bg-gray-100"
-                            title="Battery Status"
+                            title={t("dashboard.buttons.batteryStatus")}
                           >
                             <img 
                               src="/battery_status.png" 
@@ -861,7 +863,7 @@ export default function DashboardMain() {
                             size="sm"
                             variant="ghost"
                             className="px-2 py-1 text-xs flex items-center gap-1 whitespace-nowrap flex-shrink-0 border-none shadow-none bg-transparent hover:bg-gray-100"
-                            title="Engine Health"
+                            title={t("dashboard.buttons.engineHealth")}
                           >
                             <img 
                               src="/engine_health.png" 
@@ -886,11 +888,11 @@ export default function DashboardMain() {
               )
             ) : (
               loadingDrivers ? (
-                <Typography>Loading...</Typography>
+                <Typography>{t("common.loading")}</Typography>
               ) : error ? (
                 <Typography color="red">{error}</Typography>
               ) : filteredDrivers.length === 0 ? (
-                <Typography>No Drivers</Typography>
+                <Typography>{t("dashboard.no_drivers")}</Typography>
               ) : (
                 <div className="space-y-2">
                   {filteredDrivers.map((enhancedDriver) => {
@@ -958,7 +960,7 @@ export default function DashboardMain() {
                           {/* Last Updated */}
                           {enhancedDriver.lastKnownLocation?.timestamp && (
                             <Typography variant="small" className="text-gray-400 text-xs mt-1">
-                              Last Updated: {new Date(enhancedDriver.lastKnownLocation.timestamp).toLocaleString()}
+                              {t("dashboard.lastUpdated")} {new Date(enhancedDriver.lastKnownLocation.timestamp).toLocaleString()}
                             </Typography>
                           )}
                         </CardBody>

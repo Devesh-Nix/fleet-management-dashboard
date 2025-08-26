@@ -1,0 +1,338 @@
+{
+  "navigation": {
+    "dashboard": "ダッシュボード",
+    "fleet_utilization": "フリートパフォーマンス",
+    "fleet_operations": "フリート運用",
+    "fleet_maintenance": "フリートメンテナンス",
+    "administration": "管理",
+    "alerts": "アラート",
+    "reports": "レポート",
+    "subscription": "財務",
+    "support": "サポート"
+  },
+  "topbar": {
+    "notifications": "通知",
+    "no_notifications": "通知はありません",
+    "account": "アカウント",
+    "driver_app": "ドライバーアプリ",
+    "reset_password": "パスワードリセット",
+    "logout": "ログアウト",
+    "countries": {
+      "INDIA": "インド",
+      "THAILAND": "タイ",
+      "CHINA": "中国",
+      "JAPAN": "日本"
+    },
+    "vehicles": "車両",
+    "drivers": "ドライバー"
+  },
+  "dashboard": {
+    "title": "ダッシュボード",
+    "welcome": "Veyzaダッシュボードへようこそ",
+    "vehicles": "車両",
+    "drivers": "ドライバー",
+    "all_vehicles": "全車両",
+    "ev_non_ev": "EV / 一般車",
+    "running": "運転中",
+    "stopped": "停止中",
+    "idle": "アイドル",
+    "disconnected": "切断",
+    "carbon_saved": "CO2削減",
+    "trees_saved": "樹木保護",
+    "total_drivers": "総ドライバー数",
+    "online": "オンライン",
+    "offline": "オフライン",
+    "sim": "SIM",
+    "app": "アプリ",
+    "loading": "読み込み中...",
+    "no_vehicles": "車両なし",
+        "no_drivers": "ドライバーなし",
+    "status": {
+      "running": "稼働中",
+      "stopped": "停止",
+      "idle": "待機中",
+      "parked": "駐車中"
+    },
+    "driver": "ドライバー:",
+    "driverNotAssigned": "ドライバー未割り当て",
+    "noLocationData": "位置データなし",
+    "lastUpdated": "最終更新:",
+    "unknownStatus": "不明なステータス",
+    "buttons": {
+      "history": "履歴",
+      "batteryHealth": "バッテリー状態",
+      "batteryStatus": "バッテリーステータス",
+      "engineHealth": "エンジン状態"
+    }
+  },
+  "common": {
+    "loading": "読み込み中...",
+    "save": "保存",
+    "cancel": "キャンセル",
+    "delete": "削除",
+    "edit": "編集",
+    "add": "追加",
+    "search": "検索",
+    "filter": "フィルター",
+    "export": "エクスポート",
+    "import": "インポート",
+    "submit": "送信",
+    "close": "閉じる",
+    "confirm": "確認",
+    "yes": "はい",
+    "no": "いいえ",
+    "comingSoon": "近日公開"
+  },
+  "notifications": {
+    "trip_delay": "トリップ遅延",
+    "driver_checked_in": "ドライバーチェックイン",
+    "document_uploaded": "文書アップロード",
+    "trip_delay_message": "車両 {{vehicle}} が交通渋滞により遅延を報告しました",
+    "driver_checked_in_message": "ドライバー {{driver}} がトリップ #{{trip}} にチェックインしました",
+    "document_uploaded_message": "トリップ #{{trip}} のPODがアップロードされました"
+  },
+  "fleet": {
+    "periods": {
+      "today": "今日",
+      "thisWeek": "今週",
+      "thisMonth": "今月",
+      "thisQuarter": "今四半期",
+      "thisYear": "今年"
+    },
+    "kpi": {
+      "totalKilometers": "総走行距離",
+      "totalTrips": "総トリップ数",
+      "unscheduledStoppage": "予定外停車",
+      "tripDelay": "トリップ遅延",
+      "kilometersDriven": "走行キロ数",
+      "tripsCompleted": "完了トリップ",
+      "unplannedStops": "予定外停車",
+      "delayedTrips": "遅延トリップ"
+    },
+    "filters": {
+      "timePeriod": "期間"
+    },
+    "columns": {
+      "vehicleNo": "車両番号",
+      "todaysKM": "今日のKM",
+      "monthlyKM": "月間KM",
+      "totalKM": "総KM",
+      "lastLocation": "最終位置",
+      "lastUpdate": "最終更新",
+      "driver": "ドライバー",
+      "contact": "連絡先",
+      "vendor": "ベンダー",
+      "source": "出発地",
+      "destination": "目的地",
+      "distance": "距離",
+      "freightAmount": "運賃",
+      "penalty": "ペナルティ",
+      "advanceValue": "前払い額",
+      "invoiceValue": "請求額",
+      "status": "ステータス",
+      "stopLocation": "停車場所",
+      "reason": "理由",
+      "delayReason": "遅延理由"
+    },
+    "tables": {
+      "kilometersDetails": "走行距離詳細",
+      "tripsDetails": "トリップ詳細",
+      "unscheduledStoppageDetails": "予定外停車詳細",
+      "tripDelayDetails": "トリップ遅延詳細"
+    },
+    "messages": {
+      "noKilometerData": "走行距離データがありません",
+      "noTripData": "トリップデータがありません",
+      "noStoppagesFound": "予定外停車が見つかりません",
+      "noDelaysFound": "トリップ遅延が見つかりません"
+    },
+    "status": {
+      "scheduled": "予定済み",
+      "ongoing": "進行中", 
+      "completed": "完了"
+    }
+  },
+  "fleetOps": {
+    "title": "フリート運用",
+    "tabs": {
+      "geofences": "ジオフェンス",
+      "trips": "トリップ",
+      "routeOptimization": "ルート最適化",
+      "fuel": "燃料",
+      "tyreManagement": "タイヤ管理",
+      "workshop": "ワークショップ",
+      "vehicleService": "車両サービス",
+      "tollTax": "通行料金"
+    },
+    "sections": {
+      "geofenceManagement": "ジオフェンス管理",
+      "tripManagement": "トリップ管理",
+      "routeOptimization": "ルート最適化",
+      "fuelManagement": "燃料管理",
+      "tyreManagement": "タイヤ管理",
+      "tollTaxManagement": "通行料金管理",
+      "vehicleServiceManagement": "車両サービス管理",
+      "workshopManagement": "ワークショップ管理",
+      "listView": "リストビュー",
+      "serviceDaysSinceLastService": "サービス - 最後のサービスからの日数",
+      "workshopRecord": "ワークショップ記録"
+    },
+    "columns": {
+      "vehicleNo": "車両番号",
+      "driver": "ドライバー",
+      "detail": "詳細",
+      "dateSince": "日付",
+      "serviceType": "サービスタイプ",
+      "location": "場所",
+      "vehicleStatus": "車両ステータス"
+    },
+    "geofence": {
+      "geofences": "ジオフェンス",
+      "bulkUpload": "一括アップロード",
+      "createGeofence": "ジオフェンス作成",
+      "noGeofences": "ジオフェンスがありません",
+      "searchPlaceholder": "{{type}}を検索",
+      "modal": {
+        "title": "新しいジオフェンスを作成",
+        "name": "ジオフェンス名",
+        "latitude": "緯度",
+        "longitude": "経度",
+        "radius": "半径（km）",
+        "create": "作成"
+      },
+      "validation": {
+        "fillAllFields": "有効なジオフェンス詳細を提供してください。"
+      },
+      "errors": {
+        "createFailed": "ジオフェンス作成エラー"
+      }
+    },
+    "trips": {
+      "title": "トリップ",
+      "autoRefreshOn": "自動更新 オン",
+      "refreshNow": "今すぐ更新",
+      "createTrip": "トリップ作成",
+      "statusMonitor": "ステータス監視：アクティブ",
+      "lastUpdated": "最終更新：なし",
+      "nextCheck": "次回チェック：{{seconds}}秒",
+      "statusChecks": "ステータスチェック：{{count}}",
+      "forceUpdate": "強制更新",
+      "tabs": {
+        "scheduled": "予定済み",
+        "ongoing": "進行中",
+        "delay": "遅延",
+        "successful": "成功",
+        "cancelled": "キャンセル"
+      },
+      "columns": {
+        "vehicleNo": "車両番号",
+        "vendor": "ベンダー",
+        "driverName": "運転手名",
+        "driverContact": "運転手連絡先",
+        "source": "出発地",
+        "destination": "目的地",
+        "km": "キロメートル",
+        "scheduleDeparture": "予定出発時刻",
+        "actualDeparture": "実際出発時刻",
+        "departureStatus": "出発ステータス",
+        "eta": "到着予定時刻",
+        "actualArrival": "実際到着時刻",
+        "arrivalStatus": "到着ステータス",
+        "duration": "所要時間",
+        "actualDuration": "実際所要時間",
+        "delayReason": "遅延理由",
+        "loadType": "貨物種別",
+        "loadInTons": "積載量（トン）",
+        "quantity": "数量",
+        "freightAmount": "運送料金",
+        "advanceAmount": "前払い金",
+        "penalty": "罰金",
+        "invoiceValue": "請求書金額",
+        "tripStartDoc": "トリップ開始書類",
+        "invoiceEwayBill": "請求書/電子運送状",
+        "pod": "配達証明",
+        "podDocument": "配達証明書類"
+      },
+      "contactNotAvailable": "連絡先なし",
+      "invalidDate": "無効な日付",
+      "status": {
+        "delay": "遅延 {{hours}}時間 {{minutes}}分",
+        "early": "早着 {{hours}}時間 {{minutes}}分",
+        "onTime": "定刻",
+        "pending": "保留中",
+        "received": "受領済み",
+        "completed": "完了",
+        "inProgress": "進行中",
+        "cancelled": "キャンセル",
+        "unknown": "不明"
+      },
+      "unknown": "不明",
+      "notAvailable": "利用不可",
+      "uploading": "アップロード中...",
+      "pod": "配達証明",
+      "alerts": {
+        "documentsOnlyCompleted": "完了したトリップのみ書類をアップロードできます",
+        "documentsOnlyInProgressOrCompleted": "進行中または完了したトリップのみ書類をアップロードできます"
+      }
+    },
+    "createTrip": {
+      "title": "新しいトリップを作成",
+      "selectRoute": "ルート最適化からルートを選択",
+      "selectRouteDescription": "事前に計算されたルートを選択して、出発地、目的地、距離情報を設定してください。",
+      "selectRouteLabel": "ルートを選択（必須）",
+      "pleaseSelectRoute": "ルートを選択してください",
+      "loadingRoutes": "保存されたルートを読み込み中...",
+      "noRoutesAvailable": "保存されたルートがありません - まずルート最適化でルートを作成してください",
+      "selectedRouteDetails": "選択されたルートの詳細：",
+      "route": "ルート",
+      "distance": "距離",
+      "vehicle": "車両",
+      "fuelCost": "燃料費",
+      "checkpoints": "チェックポイント",
+      "selectVendor": "ベンダーを選択",
+      "departureDateTime": "出発日時",
+      "selectVehicle": "車両を選択",
+      "assignedDriverName": "割り当て運転手名",
+      "freightAmount": "運送料金",
+      "advanceAmount": "前払い金",
+      "loadType": "貨物種別",
+      "loadInTons": "積載量（トン）",
+      "quantity": "数量",
+      "cancel": "キャンセル",
+      "submit": "送信",
+      "loadingVehicles": "車両を読み込み中...",
+      "noVehiclesAvailable": "利用可能な車両がありません",
+      "placeholders": {
+        "freightAmount": "例：50000",
+        "advanceAmount": "例：10000",
+        "loadType": "例：フル積載、部分積載",
+        "loadInTons": "例：15.5",
+        "quantity": "例：500"
+      },
+      "validation": {
+        "selectVehicle": "車両を選択してください。",
+        "selectRoute": "保存されたルートを選択するか、出発地と目的地のジオフェンスを選択してください。",
+        "routeDistanceRequired": "ルート距離の計算が必要です。",
+        "routeCalculationError": "ルート計算エラーによりトリップを作成できません：",
+        "selectDepartureTime": "出発日時を選択してください。",
+        "selectVendor": "ベンダーを選択してください。",
+        "validFreightAmount": "有効な運送料金を入力してください。",
+        "validAdvanceAmount": "有効な前払い金を入力してください。",
+        "enterLoadType": "貨物種別を入力してください。",
+        "validLoadWeight": "有効な積載重量（トン）を入力してください。",
+        "validQuantity": "有効な数量を入力してください。",
+        "routeNotFound": "出発地または目的地のジオフェンスが見つかりません。有効なルートを選択してください。"
+      },
+      "success": {
+        "tripCreated": "トリップが正常に作成されました！"
+      },
+      "errors": {
+        "createTripFailed": "トリップ作成エラー：",
+        "authTokenNotFound": "認証トークンが見つかりません。ログインしてください。",
+        "routeCalculationFailed": "ルート計算に失敗しました：",
+        "selectedRouteNotFound": "選択されたルートが見つかりません。",
+        "routeMissingInfo": "ルートに出発地または目的地の情報がありません。"
+      }
+    }
+  }
+}

@@ -1,0 +1,338 @@
+{
+  "navigation": {
+    "dashboard": "仪表板",
+    "fleet_utilization": "车队绩效",
+    "fleet_operations": "车队运营",
+    "fleet_maintenance": "车队维护",
+    "administration": "管理",
+    "alerts": "警报",
+    "reports": "报告",
+    "subscription": "财务",
+    "support": "支持"
+  },
+  "topbar": {
+    "notifications": "通知",
+    "no_notifications": "暂无通知",
+    "account": "账户",
+    "driver_app": "司机应用",
+    "reset_password": "重置密码",
+    "logout": "登出",
+    "countries": {
+      "INDIA": "印度",
+      "THAILAND": "泰国",
+      "CHINA": "中国",
+      "JAPAN": "日本"
+    },
+    "vehicles": "车辆",
+    "drivers": "司机"
+  },
+  "dashboard": {
+    "title": "仪表板",
+    "welcome": "欢迎来到Veyza仪表板",
+    "vehicles": "车辆",
+    "drivers": "司机",
+    "all_vehicles": "所有车辆",
+    "ev_non_ev": "电动/传统",
+    "running": "行驶中",
+    "stopped": "已停止",
+    "idle": "空闲",
+    "disconnected": "已断开",
+    "carbon_saved": "碳节省",
+    "trees_saved": "树木节省",
+    "total_drivers": "司机总数",
+    "online": "在线",
+    "offline": "离线",
+    "sim": "SIM卡",
+    "app": "应用",
+    "loading": "加载中...",
+    "no_vehicles": "无车辆",
+        "no_drivers": "无司机",
+    "status": {
+      "running": "运行中",
+      "stopped": "停止",
+      "idle": "空闲",
+      "parked": "停泊"
+    },
+    "driver": "司机:",
+    "driverNotAssigned": "司机未分配",
+    "noLocationData": "无位置数据",
+    "lastUpdated": "最后更新:",
+    "unknownStatus": "未知状态",
+    "buttons": {
+      "history": "历史",
+      "batteryHealth": "电池健康",
+      "batteryStatus": "电池状态",
+      "engineHealth": "引擎健康"
+    }
+  },
+  "common": {
+    "loading": "加载中...",
+    "save": "保存",
+    "cancel": "取消",
+    "delete": "删除",
+    "edit": "编辑",
+    "add": "添加",
+    "search": "搜索",
+    "filter": "筛选",
+    "export": "导出",
+    "import": "导入",
+    "submit": "提交",
+    "close": "关闭",
+    "confirm": "确认",
+    "yes": "是",
+    "no": "否",
+    "comingSoon": "即将到来"
+  },
+  "notifications": {
+    "trip_delay": "行程延误",
+    "driver_checked_in": "司机签到",
+    "document_uploaded": "文档上传",
+    "trip_delay_message": "车辆 {{vehicle}} 因交通拥堵报告延误",
+    "driver_checked_in_message": "司机 {{driver}} 为行程 #{{trip}} 签到",
+    "document_uploaded_message": "为行程 #{{trip}} 上传了POD"
+  },
+  "fleet": {
+    "periods": {
+      "today": "今天",
+      "thisWeek": "本周",
+      "thisMonth": "本月",
+      "thisQuarter": "本季度",
+      "thisYear": "今年"
+    },
+    "kpi": {
+      "totalKilometers": "总公里数",
+      "totalTrips": "总行程",
+      "unscheduledStoppage": "计划外停车",
+      "tripDelay": "行程延误",
+      "kilometersDriven": "行驶公里数",
+      "tripsCompleted": "完成行程",
+      "unplannedStops": "计划外停车",
+      "delayedTrips": "延误行程"
+    },
+    "filters": {
+      "timePeriod": "时间段"
+    },
+    "columns": {
+      "vehicleNo": "车辆编号",
+      "todaysKM": "今日公里数",
+      "monthlyKM": "月度公里数",
+      "totalKM": "总公里数",
+      "lastLocation": "最后位置",
+      "lastUpdate": "最后更新",
+      "driver": "司机",
+      "contact": "联系方式",
+      "vendor": "供应商",
+      "source": "起点",
+      "destination": "终点",
+      "distance": "距离",
+      "freightAmount": "运费金额",
+      "penalty": "罚款",
+      "advanceValue": "预付款",
+      "invoiceValue": "发票金额",
+      "status": "状态",
+      "stopLocation": "停车位置",
+      "reason": "原因",
+      "delayReason": "延误原因"
+    },
+    "tables": {
+      "kilometersDetails": "公里数详情",
+      "tripsDetails": "行程详情",
+      "unscheduledStoppageDetails": "计划外停车详情",
+      "tripDelayDetails": "行程延误详情"
+    },
+    "messages": {
+      "noKilometerData": "无公里数据",
+      "noTripData": "无行程数据",
+      "noStoppagesFound": "未找到计划外停车",
+      "noDelaysFound": "未找到行程延误"
+    },
+    "status": {
+      "scheduled": "已安排",
+      "ongoing": "进行中",
+      "completed": "已完成"
+    }
+  },
+  "fleetOps": {
+    "title": "车队运营",
+    "tabs": {
+      "geofences": "地理围栏",
+      "trips": "行程",
+      "routeOptimization": "路线优化",
+      "fuel": "燃油",
+      "tyreManagement": "轮胎管理",
+      "workshop": "车间",
+      "vehicleService": "车辆服务",
+      "tollTax": "过路费"
+    },
+    "sections": {
+      "geofenceManagement": "地理围栏管理",
+      "tripManagement": "行程管理",
+      "routeOptimization": "路线优化",
+      "fuelManagement": "燃油管理",
+      "tyreManagement": "轮胎管理",
+      "tollTaxManagement": "过路费管理",
+      "vehicleServiceManagement": "车辆服务管理",
+      "workshopManagement": "车间管理",
+      "listView": "列表视图",
+      "serviceDaysSinceLastService": "服务 - 自上次服务以来的天数",
+      "workshopRecord": "车间记录"
+    },
+    "columns": {
+      "vehicleNo": "车辆编号",
+      "driver": "司机",
+      "detail": "详情",
+      "dateSince": "日期自",
+      "serviceType": "服务类型",
+      "location": "位置",
+      "vehicleStatus": "车辆状态"
+    },
+    "geofence": {
+      "geofences": "地理围栏",
+      "bulkUpload": "批量上传",
+      "createGeofence": "创建地理围栏",
+      "noGeofences": "没有地理围栏",
+      "searchPlaceholder": "搜索{{type}}",
+      "modal": {
+        "title": "创建新地理围栏",
+        "name": "地理围栏名称",
+        "latitude": "纬度",
+        "longitude": "经度",
+        "radius": "半径（公里）",
+        "create": "创建"
+      },
+      "validation": {
+        "fillAllFields": "请提供有效的地理围栏详情。"
+      },
+      "errors": {
+        "createFailed": "创建地理围栏时出错"
+      }
+    },
+    "trips": {
+      "title": "行程",
+      "autoRefreshOn": "自动刷新 开启",
+      "refreshNow": "立即刷新",
+      "createTrip": "创建行程",
+      "statusMonitor": "状态监控：活跃",
+      "lastUpdated": "最后更新：从未",
+      "nextCheck": "下次检查：{{seconds}} 秒",
+      "statusChecks": "状态检查：{{count}}",
+      "forceUpdate": "强制更新",
+      "tabs": {
+        "scheduled": "已安排",
+        "ongoing": "进行中",
+        "delay": "延误",
+        "successful": "成功",
+        "cancelled": "已取消"
+      },
+      "columns": {
+        "vehicleNo": "车辆号码",
+        "vendor": "供应商",
+        "driverName": "司机姓名",
+        "driverContact": "司机联系方式",
+        "source": "出发地",
+        "destination": "目的地",
+        "km": "公里",
+        "scheduleDeparture": "计划出发",
+        "actualDeparture": "实际出发",
+        "departureStatus": "出发状态",
+        "eta": "预计到达时间",
+        "actualArrival": "实际到达", 
+        "arrivalStatus": "到达状态",
+        "duration": "持续时间",
+        "actualDuration": "实际持续时间",
+        "delayReason": "延误原因",
+        "loadType": "货物类型",
+        "loadInTons": "载重(吨)",
+        "quantity": "数量",
+        "freightAmount": "运费金额",
+        "advanceAmount": "预付款", 
+        "penalty": "罚金",
+        "invoiceValue": "发票金额",
+        "tripStartDoc": "行程开始文档",
+        "invoiceEwayBill": "发票/电子运单",
+        "pod": "交付证明",
+        "podDocument": "交付证明文档"
+      },
+      "contactNotAvailable": "联系方式不可用",
+      "invalidDate": "无效日期",
+      "status": {
+        "delay": "延误 {{hours}}小时 {{minutes}}分钟",
+        "early": "提前 {{hours}}小时 {{minutes}}分钟", 
+        "onTime": "准时",
+        "pending": "待处理",
+        "received": "已接收",
+        "completed": "已完成",
+        "inProgress": "进行中",
+        "cancelled": "已取消",
+        "unknown": "未知"
+      },
+      "unknown": "未知",
+      "notAvailable": "不可用",
+      "uploading": "上传中...",
+      "pod": "交付证明",
+      "alerts": {
+        "documentsOnlyCompleted": "只能为已完成的行程上传文档",
+        "documentsOnlyInProgressOrCompleted": "只能为进行中或已完成的行程上传文档"
+      }
+    },
+    "createTrip": {
+      "title": "创建新行程",
+      "selectRoute": "从路线优化中选择路线",
+      "selectRouteDescription": "选择一个预先计算的路线来设置起点、终点和距离信息。",
+      "selectRouteLabel": "选择路线（必需）",
+      "pleaseSelectRoute": "请选择一条路线",
+      "loadingRoutes": "正在加载已保存的路线...",
+      "noRoutesAvailable": "没有可用的已保存路线 - 请先在路线优化中创建路线",
+      "selectedRouteDetails": "所选路线详情：",
+      "route": "路线",
+      "distance": "距离",
+      "vehicle": "车辆",
+      "fuelCost": "燃料成本",
+      "checkpoints": "检查点",
+      "selectVendor": "选择供应商",
+      "departureDateTime": "出发日期和时间",
+      "selectVehicle": "选择车辆",
+      "assignedDriverName": "指派司机姓名",
+      "freightAmount": "运费金额",
+      "advanceAmount": "预付款",
+      "loadType": "货物类型",
+      "loadInTons": "载重（吨）",
+      "quantity": "数量",
+      "cancel": "取消",
+      "submit": "提交",
+      "loadingVehicles": "正在加载车辆...",
+      "noVehiclesAvailable": "没有可用车辆",
+      "placeholders": {
+        "freightAmount": "例如：50000",
+        "advanceAmount": "例如：10000",
+        "loadType": "例如：整车装载，部分装载",
+        "loadInTons": "例如：15.5",
+        "quantity": "例如：500"
+      },
+      "validation": {
+        "selectVehicle": "请选择车辆。",
+        "selectRoute": "请选择已保存的路线或选择起点和终点地理围栏。",
+        "routeDistanceRequired": "需要路线距离计算。",
+        "routeCalculationError": "由于路线计算错误无法创建行程：",
+        "selectDepartureTime": "请选择出发日期和时间。",
+        "selectVendor": "请选择供应商。",
+        "validFreightAmount": "请输入有效的运费金额。",
+        "validAdvanceAmount": "请输入有效的预付款金额。",
+        "enterLoadType": "请输入货物类型。",
+        "validLoadWeight": "请输入有效的载重量（吨）。",
+        "validQuantity": "请输入有效的数量。",
+        "routeNotFound": "找不到起点或终点地理围栏。请选择有效路线。"
+      },
+      "success": {
+        "tripCreated": "行程创建成功！"
+      },
+      "errors": {
+        "createTripFailed": "创建行程时出错：",
+        "authTokenNotFound": "未找到认证令牌。请登录。",
+        "routeCalculationFailed": "路线计算失败：",
+        "selectedRouteNotFound": "未找到所选路线。",
+        "routeMissingInfo": "路线缺少起点或终点信息。"
+      }
+    }
+  }
+}
