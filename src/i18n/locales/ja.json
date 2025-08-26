@@ -877,5 +877,123 @@
         }
       }
     }
+  },
+  "subscription": {
+    "tabs": {
+      "orderSubscription": "サブスクリプション注文",
+      "payments": "支払い",
+      "payout": "支払い設定"
+    },
+    "vehicleSubscriptions": {
+      "title": "車両サブスクリプション"
+    },
+    "status": {
+      "title": "サブスクリプションステータス",
+      "approvedPayments": "承認済み支払い",
+      "totalPaymentsApproved": "承認された支払い総数",
+      "extendedDays": "延長日数",
+      "daysDescription": "日数（{{plan}}支払いあたり{{daysPerPayment}}日）",
+      "activeVehicles": "アクティブ車両",
+      "currentlySubscribed": "現在契約中",
+      "paymentExtensionNote": "💡 承認された支払いごとに、すべての車両サブスクリプションが開始日から{{daysPerPayment}}日間延長されます（{{plan}}プラン）"
+    },
+    "accountDetails": {
+      "title": "アカウント詳細",
+      "company": "会社名",
+      "email": "メールアドレス",
+      "plan": "プラン",
+      "phone": "電話番号",
+      "type": "タイプ",
+      "duration": "期間",
+      "address": "住所",
+      "loading": "読み込み中...",
+      "loadingInfo": "アカウント情報を読み込み中...",
+      "oneMonth": "1ヶ月"
+    },
+    "paymentMethods": {
+      "title": "支払い方法",
+      "upiPayment": "UPI支払い",
+      "qrCodeAlt": "UPI支払いQRコード",
+      "scanQrCode": "任意のUPIアプリでQRコードをスキャンしてください",
+      "bankTransfer": "銀行振込 / RTGS",
+      "company": "会社名",
+      "accountNo": "口座番号",
+      "ifsc": "IFSC",
+      "swift": "SWIFT",
+      "bank": "銀行",
+      "branch": "支店"
+    },
+    "transactionDetails": {
+      "title": "取引詳細",
+      "transactionIdLabel": "取引ID / 参照番号 *",
+      "transactionIdPlaceholder": "支払いアプリの取引IDを入力してください",
+      "transactionIdHelp": "UPIアプリまたは銀行からの取引IDまたは参照番号を入力してください",
+      "screenshotLabel": "取引スクリーンショット（オプション）",
+      "uploadScreenshot": "取引スクリーンショットをアップロード",
+      "fileFormats": "PNG、JPG、GIF 最大5MB",
+      "chooseFile": "ファイルを選択"
+    },
+    "orderSummary": {
+      "title": "注文概要",
+      "vehiclesSelected": "選択車両数",
+      "pricePerVehicle": "車両単価",
+      "baseAmount": "基本金額",
+      "gst": "GST (18%)",
+      "totalAmount": "合計金額"
+    },
+    "filters": {
+      "searchPlaceholder": "車両番号、メーカー、モデルで検索...",
+      "statusLabel": "ステータスでフィルター",
+      "allVehicles": "全車両",
+      "activeSubscription": "アクティブサブスクリプション",
+      "expiredSubscription": "期限切れサブスクリプション",
+      "notSubscribed": "未契約",
+      "showing": "{{total}}台中{{start}}〜{{end}}台を表示{{filtered}}",
+      "filteredFrom": "（全{{total}}台からフィルター済み）",
+      "clearSearch": "検索をクリア"
+    },
+    "table": {
+      "vehicleNumber": "車両番号",
+      "subscriptionPlan": "サブスクリプションプラン",
+      "dateStarted": "開始日",
+      "dateExpiry": "有効期限",
+      "daysLeft": "残り日数",
+      "status": "ステータス"
+    },
+    "summary": {
+      "vehiclesSelected": "{{count}}台の車両{{plural}}が選択されています",
+      "totalValue": "合計金額: ₹{{baseAmount}} + ₹{{gstAmount}}(消費税) = ₹{{totalAmount}}"
+    },
+    "buttons": {
+      "proceedToPayment": "支払いに進む",
+      "refresh": "更新",
+      "cancel": "キャンセル",
+      "completePayment": "支払い完了",
+      "enterTransactionId": "取引IDを入力"
+    },
+    "paymentHistory": {
+      "title": "支払い履歴",
+      "loading": "支払い履歴を読み込み中...",
+      "noDataTitle": "支払い履歴がありません",
+      "noDataMessage": "初回サブスクリプション支払い後に支払い履歴が表示されます。",
+      "table": {
+        "paymentId": "支払いID",
+        "date": "日付",
+        "vehicles": "車両",
+        "amount": "金額",
+        "transactionId": "取引ID",
+        "status": "ステータス",
+        "method": "支払い方法",
+        "actions": "アクション"
+      }
+    },
+    "success": {
+      "title": "支払い成功！",
+      "message": "サブスクリプション注文が正常に処理されました",
+      "transactionId": "取引ID: {{id}}",
+      "subscriptionExtended": "🎉 全車両のサブスクリプションが{{days}}日間延長されました（{{plan}}プラン）！",
+      "receiptDownloading": "📄 領収書を自動ダウンロード中...",
+      "closingAutomatically": "自動的に閉じています..."
+    }
   }
 }

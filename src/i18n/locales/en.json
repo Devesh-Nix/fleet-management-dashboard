@@ -904,5 +904,123 @@
         }
       }
     }
+  },
+  "subscription": {
+    "tabs": {
+      "orderSubscription": "Order Subscription",
+      "payments": "Payments",
+      "payout": "Payout"
+    },
+    "vehicleSubscriptions": {
+      "title": "Vehicle Subscriptions"
+    },
+    "status": {
+      "title": "Subscription Status",
+      "approvedPayments": "Approved Payments",
+      "totalPaymentsApproved": "Total payments approved",
+      "extendedDays": "Extended Days",
+      "daysDescription": "Days ({{daysPerPayment}} days per {{plan}} payment)",
+      "activeVehicles": "Active Vehicles",
+      "currentlySubscribed": "Currently subscribed",
+      "paymentExtensionNote": "💡 Each approved payment extends all vehicle subscriptions by {{daysPerPayment}} days from their start date ({{plan}} plan)"
+    },
+    "accountDetails": {
+      "title": "Account Details",
+      "company": "Company",
+      "email": "Email", 
+      "plan": "Plan",
+      "phone": "Phone",
+      "type": "Type",
+      "duration": "Duration",
+      "address": "Address",
+      "loading": "Loading...",
+      "loadingInfo": "Loading account information...",
+      "oneMonth": "1 Month"
+    },
+    "paymentMethods": {
+      "title": "Payment Methods",
+      "upiPayment": "UPI Payment",
+      "qrCodeAlt": "UPI Payment QR Code",
+      "scanQrCode": "Scan QR code with any UPI app",
+      "bankTransfer": "Bank Transfer / RTGS",
+      "company": "Company",
+      "accountNo": "Account No",
+      "ifsc": "IFSC",
+      "swift": "SWIFT",
+      "bank": "Bank",
+      "branch": "Branch"
+    },
+    "transactionDetails": {
+      "title": "Transaction Details",
+      "transactionIdLabel": "Transaction ID / Reference Number *",
+      "transactionIdPlaceholder": "Enter transaction ID from your payment app",
+      "transactionIdHelp": "Enter the transaction ID or reference number from your UPI app or bank",
+      "screenshotLabel": "Transaction Screenshot (Optional)",
+      "uploadScreenshot": "Upload transaction screenshot",
+      "fileFormats": "PNG, JPG, GIF up to 5MB",
+      "chooseFile": "Choose File"
+    },
+    "orderSummary": {
+      "title": "Order Summary",
+      "vehiclesSelected": "Vehicles Selected",
+      "pricePerVehicle": "Price per Vehicle",
+      "baseAmount": "Base Amount",
+      "gst": "GST (18%)",
+      "totalAmount": "Total Amount"
+    },
+    "filters": {
+      "searchPlaceholder": "Search vehicles by number, make, or model...",
+      "statusLabel": "Filter by Status",
+      "allVehicles": "All Vehicles",
+      "activeSubscription": "Active Subscription",
+      "expiredSubscription": "Expired Subscription",
+      "notSubscribed": "Not Subscribed",
+      "showing": "Showing {{start}} to {{end}} of {{total}} vehicles{{filtered}}",
+      "filteredFrom": "filtered from {{total}} total",
+      "clearSearch": "Clear Search"
+    },
+    "table": {
+      "vehicleNumber": "Vehicle Number",
+      "subscriptionPlan": "Subscription Plan",
+      "dateStarted": "Date Started",
+      "dateExpiry": "Date Expiry",
+      "daysLeft": "Days Left",
+      "status": "Status"
+    },
+    "summary": {
+      "vehiclesSelected": "{{count}} vehicle{{plural}} selected",
+      "totalValue": "Total Value: ₹{{baseAmount}} + ₹{{gstAmount}}(GST) = ₹{{totalAmount}}"
+    },
+    "buttons": {
+      "proceedToPayment": "Proceed to Payment",
+      "refresh": "Refresh",
+      "cancel": "Cancel",
+      "completePayment": "Complete Payment",
+      "enterTransactionId": "Enter Transaction ID"
+    },
+    "paymentHistory": {
+      "title": "Payment History",
+      "loading": "Loading payment history...",
+      "noDataTitle": "No Payment History Available",
+      "noDataMessage": "Payment history will appear here once you make your first subscription payment.",
+      "table": {
+        "paymentId": "Payment ID",
+        "date": "Date",
+        "vehicles": "Vehicles",
+        "amount": "Amount",
+        "transactionId": "Transaction ID",
+        "status": "Status",
+        "method": "Method",
+        "actions": "Actions"
+      }
+    },
+    "success": {
+      "title": "Payment Successful!",
+      "message": "Your subscription order has been placed successfully",
+      "transactionId": "Transaction ID: {{id}}",
+      "subscriptionExtended": "🎉 All vehicle subscriptions extended by {{days}} days ({{plan}} plan)!",
+      "receiptDownloading": "📄 Receipt is downloading automatically...",
+      "closingAutomatically": "Closing automatically..."
+    }
   }
 }
