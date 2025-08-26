@@ -1022,5 +1022,55 @@
       "receiptDownloading": "📄 Receipt is downloading automatically...",
       "closingAutomatically": "Closing automatically..."
     }
+  },
+  "reports": {
+    "loading": {
+      "tripData": "Loading trip data..."
+    },
+    "errors": {
+      "fetchFailed": "Failed to fetch reports.xlsx",
+      "noWorksheets": "No worksheets found in the Excel file",
+      "noData": "No data found in the Excel file"
+    },
+    "error": {
+      "title": "Error",
+      "checkFile": "Please check the reports.xlsx file in the public folder."
+    },
+    "tabs": {
+      "tripReport": "Trip Report",
+      "summaryReport": "Summary Report",
+      "geofenceReport": "Geofence Report",
+      "delayReport": "Delay Report",
+      "custom": "Custom"
+    },
+    "overview": {
+      "title": "Trip Report Dashboard",
+      "description": "Welcome to the Trip Detail Report system. Click on the \"Report Trip\" tab to view the detailed trip data.",
+      "totalRecords": "Total Records Available: {{count}}"
+    },
+    "tripReport": {
+      "title": "Trip Detail Report",
+      "noData": "No trip data available."
+    },
+    "pagination": {
+      "showing": "Showing <span class=\"font-bold text-[#064737]\">{{current}}</span> of <span class=\"font-bold text-[#064737]\">{{total}}</span> trip record(s)",
+      "previous": "Previous",
+      "next": "Next",
+      "pageInfo": "Page <span class=\"font-bold text-[#064737]\">{{current}}</span> of <span class=\"font-bold text-[#064737]\">{{total}}</span>"
+    },
+    "summaryReport": {
+      "title": "Summary Report",
+      "description": "This section will display summary statistics and analytics for trip data.",
+      "comingSoon": "Content coming soon..."
+    },
+    "delayReport": {
+      "title": "Vehicle Delay Management Report",
+      "tableTitle": "Vehicle Delay Report"
+    },
+    "customReports": {
+      "title": "Custom Reports",
+      "description": "This section will allow you to create and view custom reports based on your specific requirements.",
+      "comingSoon": "Content coming soon..."
+    }
   }
 }

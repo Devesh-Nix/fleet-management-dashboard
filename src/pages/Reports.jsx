@@ -4,6 +4,7 @@ import { Card, CardBody, Typography, IconButton } from "@material-tailwind/react
 import Button from "../components/common/Button";
 import { ChevronLeftIcon, ChevronRightIcon } from "@heroicons/react/24/outline";
 import { useNavigate } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import * as XLSX from "xlsx";
 import SimpleTable from "../components/SimpleTable";
 import DelayReportTable from "../components/DelayReportTable";
@@ -17,6 +18,7 @@ const REQUIRED_COLUMNS = [
 
 export default function TripReport() {
   const navigate = useNavigate();
+  const { t } = useTranslation();
   const [data, setData] = useState([]);
   const [columns, setColumns] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -40,16 +42,16 @@ export default function TripReport() {
       setError(null);
       try {
         const response = await fetch("/VT.xlsx");
-        if (!response.ok) throw new Error("Failed to fetch reports.xlsx");
+        if (!response.ok) throw new Error(t('reports.errors.fetchFailed'));
         const arrayBuffer = await response.arrayBuffer();
         const workbook = XLSX.read(arrayBuffer, { type: "array" });
         if (!workbook.SheetNames || workbook.SheetNames.length === 0) {
-          throw new Error("No worksheets found in the Excel file");
+          throw new Error(t('reports.errors.noWorksheets'));
         }
         const worksheet = workbook.Sheets[workbook.SheetNames[0]];
         const jsonData = XLSX.utils.sheet_to_json(worksheet, { header: 1 });
         if (!jsonData || jsonData.length === 0) {
-          throw new Error("No data found in the Excel file");
+          throw new Error(t('reports.errors.noData'));
         }
         const headers = jsonData[0] || [];
         const headerMap = headers.map(h => (h || "").toString().trim().toLowerCase());
@@ -115,7 +117,7 @@ export default function TripReport() {
         <Card className="rounded-xl shadow-sm">
           <CardBody>
             <div className="flex justify-center items-center h-32">
-              <Typography>Loading trip data...</Typography>
+              <Typography>{t('reports.loading.tripData')}</Typography>
             </div>
           </CardBody>
         </Card>
@@ -129,10 +131,10 @@ export default function TripReport() {
         <Card className="rounded-xl shadow-sm mb-4 bg-red-50">
           <CardBody>
             <Typography color="red" className="mb-2">
-              Error: {error}
+              {t('reports.error.title')}: {error}
             </Typography>
             <Typography variant="small" color="gray">
-              Please check the reports.xlsx file in the public folder.
+              {t('reports.error.checkFile')}
             </Typography>
           </CardBody>
         </Card>
@@ -154,7 +156,7 @@ export default function TripReport() {
                       : "hover:bg-gray-100"
                   }`}
                 >
-                  Trip Report
+                  {t('reports.tabs.tripReport')}
                 </Button>
                 <Button
                   variant={activeTab === "summary-report" ? "primary" : "ghost"}
@@ -166,7 +168,7 @@ export default function TripReport() {
                       : "hover:bg-gray-100"
                   }`}
                 >
-                  Summary Report
+                  {t('reports.tabs.summaryReport')}
                 </Button>
                 <Button
                   variant={activeTab === "geofence-report" ? "primary" : "ghost"}
@@ -178,7 +180,7 @@ export default function TripReport() {
                       : "hover:bg-gray-100"
                   }`}
                 >
-                  Geofence Report
+                  {t('reports.tabs.geofenceReport')}
                 </Button>
                 <Button
                   variant={activeTab === "delay-report" ? "primary" : "ghost"}
@@ -190,7 +192,7 @@ export default function TripReport() {
                       : "hover:bg-gray-100"
                   }`}
                 >
-                  Delay Report
+                  {t('reports.tabs.delayReport')}
                 </Button>
                 <Button
                   variant={activeTab === "custom" ? "primary" : "ghost"}
@@ -202,7 +204,7 @@ export default function TripReport() {
                       : "hover:bg-gray-100"
                   }`}
                 >
-                  Custom
+                  {t('reports.tabs.custom')}
                 </Button>
               </div>
             </div>
@@ -213,13 +215,13 @@ export default function TripReport() {
             <div className="p-0 pt-4">
               <div className="text-center py-8">
                 <Typography variant="h6" color="blue-gray" className="mb-2">
-                  Trip Report Dashboard
+                  {t('reports.overview.title')}
                 </Typography>
                 <Typography color="gray" className="mb-4">
-                  Welcome to the Trip Detail Report system. Click on the "Report Trip" tab to view the detailed trip data.
+                  {t('reports.overview.description')}
                 </Typography>
                 <Typography variant="small" color="gray">
-                  Total Records Available: {data.length}
+                  {t('reports.overview.totalRecords', { count: data.length })}
                 </Typography>
               </div>
             </div>
@@ -230,14 +232,17 @@ export default function TripReport() {
               {columns.length > 0 && data.length >= 0 ? (
                 <>
                   <SimpleTable
-                    title="Trip Detail Report"
+                    title={t('reports.tripReport.title')}
                     columns={columns}
                     data={paginatedData}
                   />
                   {/* Perfect Pagination controls */}
                   <div className="mt-8 flex items-center justify-between border-t pt-6">
                     <Typography variant="small" color="gray" className="font-medium">
-                      Showing <span className="font-bold text-[#064737]">{paginatedData.length}</span> of <span className="font-bold text-[#064737]">{data.length}</span> trip record(s)
+                      {t('reports.pagination.showing', { 
+                        current: paginatedData.length, 
+                        total: data.length 
+                      })}
                     </Typography>
                     <div className="flex items-center gap-4">
                       <Button
@@ -248,11 +253,11 @@ export default function TripReport() {
                         className="flex items-center gap-2 min-w-[100px]"
                       >
                         <ChevronLeftIcon className="w-4 h-4" />
-                        Previous
+                        {t('reports.pagination.previous')}
                       </Button>
                       
                       <div className="text-sm text-gray-600 font-medium bg-gray-50 px-4 py-2 rounded-lg">
-                        Page <span className="font-bold text-[#064737]">{page}</span> of <span className="font-bold text-[#064737]">{totalPages}</span>
+                        {t('reports.pagination.pageInfo', { current: page, total: totalPages })}
                       </div>
                       
                       <Button
@@ -262,7 +267,7 @@ export default function TripReport() {
                         disabled={page === totalPages}
                         className="flex items-center gap-2 min-w-[100px]"
                       >
-                        Next
+                        {t('reports.pagination.next')}
                         <ChevronRightIcon className="w-4 h-4" />
                       </Button>
                     </div>
@@ -271,7 +276,7 @@ export default function TripReport() {
               ) : (
                 <div className="text-center py-8">
                   <Typography color="gray">
-                    No trip data available.
+                    {t('reports.tripReport.noData')}
                   </Typography>
                 </div>
               )}
@@ -282,13 +287,13 @@ export default function TripReport() {
             <div className="p-0 pt-4">
               <div className="text-center py-12">
                 <Typography variant="h6" color="blue-gray" className="mb-2">
-                  Summary Report
+                  {t('reports.summaryReport.title')}
                 </Typography>
                 <Typography color="gray" className="mb-4">
-                  This section will display summary statistics and analytics for trip data.
+                  {t('reports.summaryReport.description')}
                 </Typography>
                 <Typography variant="small" color="gray">
-                  Content coming soon...
+                  {t('reports.summaryReport.comingSoon')}
                 </Typography>
               </div>
             </div>
@@ -303,10 +308,10 @@ export default function TripReport() {
           {activeTab === "delay-report" && (
             <div className="p-0 pt-4">
               <Typography variant="h6" color="blue-gray" className="mb-2">
-                Vehicle Delay Management Report
+                {t('reports.delayReport.title')}
               </Typography>
               <DelayReportTable
-                title="Vehicle Delay Report"
+                title={t('reports.delayReport.tableTitle')}
                 showFilters={true}
                 showPagination={true}
                 pageSize={25}
@@ -318,13 +323,13 @@ export default function TripReport() {
             <div className="p-0 pt-4">
               <div className="text-center py-12">
                 <Typography variant="h6" color="blue-gray" className="mb-2">
-                  Custom Reports
+                  {t('reports.customReports.title')}
                 </Typography>
                 <Typography color="gray" className="mb-4">
-                  This section will allow you to create and view custom reports based on your specific requirements.
+                  {t('reports.customReports.description')}
                 </Typography>
                 <Typography variant="small" color="gray">
-                  Content coming soon...
+                  {t('reports.customReports.comingSoon')}
                 </Typography>
               </div>
             </div>
