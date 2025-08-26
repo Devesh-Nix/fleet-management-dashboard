@@ -995,5 +995,55 @@
       "receiptDownloading": "📄 領収書を自動ダウンロード中...",
       "closingAutomatically": "自動的に閉じています..."
     }
+  },
+  "reports": {
+    "loading": {
+      "tripData": "行程データを読み込み中..."
+    },
+    "errors": {
+      "fetchFailed": "reports.xlsxの取得に失敗しました",
+      "noWorksheets": "Excelファイルにワークシートが見つかりません",
+      "noData": "Excelファイルにデータが見つかりません"
+    },
+    "error": {
+      "title": "エラー",
+      "checkFile": "publicフォルダのreports.xlsxファイルを確認してください。"
+    },
+    "tabs": {
+      "tripReport": "行程レポート",
+      "summaryReport": "概要レポート",
+      "geofenceReport": "ジオフェンスレポート",
+      "delayReport": "遅延レポート",
+      "custom": "カスタム"
+    },
+    "overview": {
+      "title": "行程レポートダッシュボード",
+      "description": "行程詳細レポートシステムへようこそ。詳細な行程データを表示するには、「行程レポート」タブをクリックしてください。",
+      "totalRecords": "利用可能な総レコード数: {{count}}"
+    },
+    "tripReport": {
+      "title": "行程詳細レポート",
+      "noData": "行程データがありません。"
+    },
+    "pagination": {
+      "showing": "<span class=\"font-bold text-[#064737]\">{{total}}</span>件中<span class=\"font-bold text-[#064737]\">{{current}}</span>件の行程記録を表示中",
+      "previous": "前へ",
+      "next": "次へ",
+      "pageInfo": "<span class=\"font-bold text-[#064737]\">{{total}}</span>ページ中<span class=\"font-bold text-[#064737]\">{{current}}</span>ページ"
+    },
+    "summaryReport": {
+      "title": "概要レポート",
+      "description": "このセクションでは、行程データの概要統計と分析を表示します。",
+      "comingSoon": "コンテンツは近日公開..."
+    },
+    "delayReport": {
+      "title": "車両遅延管理レポート",
+      "tableTitle": "車両遅延レポート"
+    },
+    "customReports": {
+      "title": "カスタムレポート",
+      "description": "このセクションでは、特定の要件に基づいてカスタムレポートを作成および表示できます。",
+      "comingSoon": "コンテンツは近日公開..."
+    }
   }
 }

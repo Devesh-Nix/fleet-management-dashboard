@@ -995,5 +995,55 @@
       "receiptDownloading": "📄 收据正在自动下载...",
       "closingAutomatically": "正在自动关闭..."
     }
+  },
+  "reports": {
+    "loading": {
+      "tripData": "正在加载行程数据..."
+    },
+    "errors": {
+      "fetchFailed": "获取reports.xlsx失败",
+      "noWorksheets": "Excel文件中未找到工作表",
+      "noData": "Excel文件中未找到数据"
+    },
+    "error": {
+      "title": "错误",
+      "checkFile": "请检查public文件夹中的reports.xlsx文件。"
+    },
+    "tabs": {
+      "tripReport": "行程报告",
+      "summaryReport": "摘要报告",
+      "geofenceReport": "地理围栏报告",
+      "delayReport": "延误报告",
+      "custom": "自定义"
+    },
+    "overview": {
+      "title": "行程报告仪表板",
+      "description": "欢迎使用行程详细报告系统。点击\"行程报告\"标签查看详细的行程数据。",
+      "totalRecords": "可用记录总数：{{count}}"
+    },
+    "tripReport": {
+      "title": "行程详细报告",
+      "noData": "无行程数据可用。"
+    },
+    "pagination": {
+      "showing": "显示 <span class=\"font-bold text-[#064737]\">{{total}}</span> 条中的 <span class=\"font-bold text-[#064737]\">{{current}}</span> 条行程记录",
+      "previous": "上一页",
+      "next": "下一页",
+      "pageInfo": "第 <span class=\"font-bold text-[#064737]\">{{current}}</span> 页，共 <span class=\"font-bold text-[#064737]\">{{total}}</span> 页"
+    },
+    "summaryReport": {
+      "title": "摘要报告",
+      "description": "此部分将显示行程数据的摘要统计和分析。",
+      "comingSoon": "内容即将推出..."
+    },
+    "delayReport": {
+      "title": "车辆延误管理报告",
+      "tableTitle": "车辆延误报告"
+    },
+    "customReports": {
+      "title": "自定义报告",
+      "description": "此部分允许您根据特定需求创建和查看自定义报告。",
+      "comingSoon": "内容即将推出..."
+    }
   }
 }

@@ -1023,5 +1023,55 @@
       "receiptDownloading": "📄 ใบเสร็จกำลังดาวน์โหลดอัตโนมัติ...",
       "closingAutomatically": "กำลังปิดอัตโนมัติ..."
     }
+  },
+  "reports": {
+    "loading": {
+      "tripData": "กำลังโหลดข้อมูลการเดินทาง..."
+    },
+    "errors": {
+      "fetchFailed": "ไม่สามารถดึงไฟล์ reports.xlsx ได้",
+      "noWorksheets": "ไม่พบเวิร์กชีตในไฟล์ Excel",
+      "noData": "ไม่พบข้อมูลในไฟล์ Excel"
+    },
+    "error": {
+      "title": "ข้อผิดพลาด",
+      "checkFile": "โปรดตรวจสอบไฟล์ reports.xlsx ในโฟลเดอร์ public"
+    },
+    "tabs": {
+      "tripReport": "รายงานการเดินทาง",
+      "summaryReport": "รายงานสรุป",
+      "geofenceReport": "รายงาน Geofence",
+      "delayReport": "รายงานความล่าช้า",
+      "custom": "กำหนดเอง"
+    },
+    "overview": {
+      "title": "แดชบอร์ดรายงานการเดินทาง",
+      "description": "ยินดีต้อนรับสู่ระบบรายงานรายละเอียดการเดินทาง คลิกที่แท็บ \"รายงานการเดินทาง\" เพื่อดูข้อมูลรายละเอียดการเดินทาง",
+      "totalRecords": "จำนวนรายการทั้งหมดที่มี: {{count}}"
+    },
+    "tripReport": {
+      "title": "รายงานรายละเอียดการเดินทาง",
+      "noData": "ไม่มีข้อมูลการเดินทาง"
+    },
+    "pagination": {
+      "showing": "แสดง <span class=\"font-bold text-[#064737]\">{{current}}</span> จาก <span class=\"font-bold text-[#064737]\">{{total}}</span> รายการเดินทาง",
+      "previous": "ก่อนหน้า",
+      "next": "ถัดไป",
+      "pageInfo": "หน้า <span class=\"font-bold text-[#064737]\">{{current}}</span> จาก <span class=\"font-bold text-[#064737]\">{{total}}</span>"
+    },
+    "summaryReport": {
+      "title": "รายงานสรุป",
+      "description": "ส่วนนี้จะแสดงสถิติสรุปและการวิเคราะห์ข้อมูลการเดินทาง",
+      "comingSoon": "เนื้อหาจะมาเร็วๆ นี้..."
+    },
+    "delayReport": {
+      "title": "รายงานการจัดการความล่าช้าของยานพาหนะ",
+      "tableTitle": "รายงานความล่าช้าของยานพาหนะ"
+    },
+    "customReports": {
+      "title": "รายงานกำหนดเอง",
+      "description": "ส่วนนี้จะให้คุณสร้างและดูรายงานแบบกำหนดเองตามความต้องการเฉพาะของคุณ",
+      "comingSoon": "เนื้อหาจะมาเร็วๆ นี้..."
+    }
   }
 }
