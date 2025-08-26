@@ -37,12 +37,12 @@
     "vehicles": "ยานพาหนะ",
     "drivers": "คนขับ",
     "all_vehicles": "ยานพาหนะทั้งหมด",
-    "ev_non_ev": "EV/ไม่ใช่ EV",
+    "ev_non_ev": "รถไฟฟ้า/รถทั่วไป",
     "running": "กำลังทำงาน",
     "stopped": "หยุด",
     "idle": "ไม่ได้ใช้งาน",
     "disconnected": "ขาดการเชื่อมต่อ",
-    "carbon_saved": "คาร์บอนที่ประหยัด",
+    "carbon_saved": "การลดก๊าซเรือนกระจก",
     "trees_saved": "ต้นไม้ที่ช่วยได้",
     "total_drivers": "คนขับทั้งหมด",
     "totalRevenue": "รายได้รวม",
@@ -77,17 +77,39 @@
     "loading": "กำลังโหลด...",
     "no_vehicles": "ไม่มียานพาหนะ",
     "no_drivers": "ไม่มีคนขับ",
-    "status": {
-      "running": "กำลังทำงาน",
-      "stopped": "หยุด",
-      "idle": "ไม่ได้ใช้งาน",
-      "parked": "จอด"
-    },
     "driver": "คนขับ:",
     "driverNotAssigned": "ไม่มีคนขับที่ได้รับมอบหมาย",
     "noLocationData": "ไม่มีข้อมูลตำแหน่ง",
     "lastUpdated": "อัปเดตล่าสุด:",
     "unknownStatus": "สถานะไม่ทราบ",
+    "driverStatus": {
+      "lastUpdated": "อัปเดตล่าสุด",
+      "offlineSince": "ออฟไลน์ตั้งแต่",
+      "noRecentLocationData": "ไม่มีข้อมูลตำแหน่งล่าสุด",
+      "noMobileNumber": "ไม่มีหมายเลขมือถือ",
+      "noVehicleAssigned": "ไม่มีการมอบหมายยานพาหนะ",
+      "justNow": "เพิ่งเกิดขึ้น",
+      "minuteAgo": "นาทีที่แล้ว",
+      "minutesAgo": "นาทีที่แล้ว",
+      "hourAgo": "ชั่วโมงที่แล้ว",
+      "hoursAgo": "ชั่วโมงที่แล้ว",
+      "dayAgo": "วันที่แล้ว",
+      "daysAgo": "วันที่แล้ว"
+    },
+    "status": {
+      "running": "กำลังทำงาน",
+      "stopped": "หยุด",
+      "idle": "ไม่ได้ใช้งาน",
+      "parked": "จอด",
+      "active": "ใช้งาน",
+      "inactive": "ไม่ใช้งาน",
+      "maintenance": "บำรุงรักษา",
+      "available": "พร้อมใช้งาน",
+      "busy": "ไม่ว่าง",
+      "offline": "ออฟไลน์",
+      "online": "ออนไลน์",
+      "unknown": "ไม่ทราบ"
+    },
     "buttons": {
       "history": "ประวัติ",
       "batteryHealth": "สุขภาพแบตเตอรี่",
@@ -127,6 +149,11 @@
       "thisMonth": "เดือนนี้",
       "thisQuarter": "ไตรมาสนี้",
       "thisYear": "ปีนี้"
+    },
+    "timePeriods": {
+      "ftd": "วันนี้",
+      "mtd": "รายเดือน",
+      "total": "รวมทั้งหมด"
     },
     "kpi": {
       "totalKilometers": "รวมกิโลเมตร",
@@ -361,6 +388,521 @@
         "routeCalculationFailed": "ไม่สามารถคำนวณเส้นทางได้: ",
         "selectedRouteNotFound": "ไม่พบเส้นทางที่เลือก",
         "routeMissingInfo": "เส้นทางขาดข้อมูลจุดเริ่มต้นหรือปลายทาง"
+      }
+    },
+    "routeOptimization": {
+      "title": "เครื่องคำนวณเส้นทาง",
+      "routePoints": "จุดเส้นทาง",
+      "sourceGeofence": "จุดเริ่มต้น",
+      "destinationGeofence": "จุดหมายปลายทาง",
+      "selectSource": "เลือกจุดเริ่มต้น",
+      "selectDestination": "เลือกจุดหมายปลายทาง",
+      "returnToSource": "กลับสู่จุดเริ่มต้น",
+      "checkpoint1": "จุดตรวจ 1 (ไม่บังคับ)",
+      "checkpoint2": "จุดตรวจ 2 (ไม่บังคับ)",
+      "checkpoint3": "จุดตรวจ 3 (ไม่บังคับ)",
+      "none": "ไม่มี",
+      "configureVehicleFuel": "ตั้งค่ายานพาหนะและเชื้อเพลิง",
+      "reset": "รีเซ็ต",
+      "calculate": "คำนวณ",
+      "tripSummary": "สรุปการเดินทาง",
+      "distance": "ระยะทาง",
+      "duration": "ระยะเวลา",
+      "fuelCost": "ค่าเชื้อเพลิง",
+      "source": "จุดเริ่มต้น",
+      "destination": "จุดหมายปลายทาง",
+      "checkpoints": "จุดตรวจ",
+      "vehicleFuelConfig": {
+        "title": "การตั้งค่ายานพาหนะและเชื้อเพลิง",
+        "subtitle": "ปรับแต่งการตั้งค่าสำหรับการคำนวณเส้นทางที่แม่นยำ",
+        "vehicleInfo": "ข้อมูลยานพาหนะ",
+        "vehicleCategory": "ประเภทยานพาหนะ",
+        "vehicleType": "ชนิดยานพาหนะ",
+        "mileage": "อัตราการใช้เชื้อเพลิง (กม./ลิตร)",
+        "fuelInfo": "ข้อมูลเชื้อเพลิง",
+        "fuelType": "ประเภทเชื้อเพลิง",
+        "fuelPrice": "ราคาเชื้อเพลิง",
+        "cancel": "ยกเลิก",
+        "applyConfig": "ใช้การตั้งค่า"
+      },
+      "history": {
+        "title": "ประวัติการปรับเส้นทางให้เหมาะสม",
+        "subtitle": "ดูและจัดการการคำนวณเส้นทางที่บันทึกไว้",
+        "refresh": "รีเฟรช",
+        "errorLoading": "ข้อผิดพลาดในการโหลดเส้นทาง",
+        "loading": "กำลังโหลดเส้นทาง...",
+        "loadingSubtitle": "กรุณารอสักครู่ขณะที่เราดึงข้อมูลเส้นทาง",
+        "noRoutes": "ไม่พบเส้นทาง",
+        "noRoutesDescription": "สร้างการปรับเส้นทางให้เหมาะสมครั้งแรกโดยใช้เครื่องคำนวณด้านบน เส้นทางที่บันทึกไว้จะปรากฏที่นี่เพื่อการเข้าถึงและจัดการที่ง่าย",
+        "routeName": "ชื่อเส้นทาง",
+        "vehicleDetails": "รายละเอียดยานพาหนะ",
+        "createdAt": "สร้างเมื่อ",
+        "previous": "ก่อนหน้า",
+        "next": "ถัดไป",
+        "noCheckpoints": "ไม่มีจุดตรวจ"
+      }
+    }
+  },
+  "administration": {
+    "vehicles": {
+      "title": "ยานพาหนะ",
+      "searchPlaceholder": "ค้นหาตามหมายเลขยานพาหนะ",
+      "bulkAssign": "มอบหมายจำนวนมาก",
+      "export": "ส่งออก",
+      "loading": "กำลังโหลด...",
+      "noDriversAssigned": "ไม่มีคนขับที่ได้รับมอบหมาย",
+      "assignDriver": "มอบหมายคนขับ",
+      "table": {
+        "vehicleNumber": "หมายเลขยานพาหนะ",
+        "createdDate": "วันที่สร้าง",
+        "expiryDate": "วันหมดอายุ",
+        "deviceId": "ID อุปกรณ์",
+        "simNumber": "หมายเลข SIM",
+        "assignedDrivers": "คนขับที่ได้รับมอบหมาย",
+        "actions": "การดำเนินการ"
+      },
+      "dialog": {
+        "assignDriver": "มอบหมายคนขับ",
+        "vehicleLabel": "ยานพาหนะ",
+        "loadingDrivers": "กำลังโหลดคนขับ...",
+        "selectDriver": "เลือกคนขับ",
+        "selectDriverDescription": "เลือกคนขับจากรายการด้านล่างเพื่อมอบหมายให้กับยานพาหนะคันนี้ จะแสดงเฉพาะคนขับที่พร้อมใช้งาน",
+        "chooseDriver": "เลือกคนขับ",
+        "noAvailableDrivers": "ไม่มีคนขับที่พร้อมใช้งาน",
+        "noAvailableDriversDescription": "คนขับทุกคนได้รับมอบหมายให้กับยานพาหนะคันนี้แล้ว หรือไม่มีคนขับในระบบ",
+        "availableDriversCount": "คนขับที่พร้อมใช้งาน {{count}} คน",
+        "cancel": "ยกเลิก"
+      },
+      "errors": {
+        "fetchFailed": "ไม่สามารถดึงข้อมูลยานพาหนะได้",
+        "fetchDriversFailed": "ไม่สามารถดึงข้อมูลคนขับได้",
+        "driverMobileNotFound": "ไม่พบหมายเลขโทรศัพท์มือถือของคนขับ",
+        "driverAlreadyAssigned": "คนขับคนนี้ได้รับมอบหมายให้กับยานพาหนะอื่นแล้ว กรุณาเลือกคนขับคนอื่น",
+        "assignFailed": "ไม่สามารถมอบหมายคนขับได้",
+        "assignFailedWithMessage": "ไม่สามารถมอบหมายคนขับได้: {{message}}",
+        "unassignFailed": "ไม่สามารถยกเลิกการมอบหมายคนขับได้",
+        "unassignFailedWithMessage": "ไม่สามารถยกเลิกการมอบหมายคนขับได้: {{message}}"
+      },
+      "success": {
+        "driverAssigned": "มอบหมายคนขับสำเร็จแล้ว!",
+        "driverUnassigned": "ยกเลิกการมอบหมายคนขับสำเร็จแล้ว!"
+      }
+    },
+    "drivers": {
+      "title": "รายชื่อคนขับ",
+      "active": "ใช้งานอยู่",
+      "inactive": "ไม่ใช้งาน",
+      "noData": "ไม่มีข้อมูล",
+      "loading": "กำลังโหลดคนขับ...",
+      "noDriversAvailable": "ไม่มีคนขับที่พร้อมใช้งาน",
+      "bulkUpload": "อัปโหลดจำนวนมาก",
+      "bulkAssign": "มอบหมายจำนวนมาก",
+      "addDriver": "เพิ่มคนขับ",
+      "table": {
+        "name": "ชื่อ",
+        "mobile": "โทรศัพท์มือถือ",
+        "aadhaar": "อาธาร์",
+        "dlNumber": "หมายเลขใบขับขี่",
+        "dlExpiry": "วันหมดอายุใบขับขี่",
+        "simTracking": "การติดตาม SIM",
+        "status": "สถานะ",
+        "tracking": "การติดตาม",
+        "location": "ตำแหน่ง"
+      },
+      "dlExpiry": {
+        "day": "วัน",
+        "days": "วัน",
+        "expiredAgo": "หมดอายุ {{days}} {{unit}} ที่แล้ว",
+        "expiresToday": "หมดอายุวันนี้",
+        "daysLeft": "เหลือ {{days}} {{unit}}",
+        "invalidDate": "วันที่ไม่ถูกต้อง"
+      },
+      "status": {
+        "consented": "ให้ความยินยอมแล้ว",
+        "notConsented": "ยังไม่ให้ความยินยอม",
+        "enabled": "เปิดใช้งาน",
+        "disabled": "ปิดใช้งาน",
+        "tracked": "ติดตามแล้ว",
+        "notTracked": "ยังไม่ติดตาม",
+        "unknown": "ไม่ทราบ"
+      },
+      "flyout": {
+        "title": "รายละเอียดคนขับ",
+        "close": "ปิด",
+        "name": "ชื่อ",
+        "mobile": "โทรศัพท์มือถือ",
+        "aadhaar": "อาธาร์",
+        "dlNumber": "หมายเลขใบขับขี่",
+        "dlExpiry": "วันหมดอายุใบขับขี่",
+        "consent": "ความยินยอม",
+        "tracking": "การติดตาม",
+        "location": "ตำแหน่ง",
+        "entityId": "ID เอนทิตี",
+        "enableTracking": "เปิดใช้งานการติดตาม",
+        "sendConsentSMS": "ส่ง SMS ขอความยินยอม"
+      },
+      "errors": {
+        "fetchFailed": "ไม่สามารถดึงข้อมูลคนขับได้",
+        "invalidMobileTooShort": "หมายเลขโทรศัพท์มือถือไม่ถูกต้อง: สั้นเกินไป",
+        "invalidMobileFormat": "รูปแบบหมายเลขโทรศัพท์มือถือไม่ถูกต้อง",
+        "consentTimeout": "ไม่ได้รับความยินยอมจากคนขับภายในเวลาที่กำหนด",
+        "simTrackingFailed": "ไม่สามารถเปิดใช้งานการติดตาม SIM สำหรับคนขับคนนี้ได้ อาจเป็นเพราะหมายเลขโทรศัพท์มือถือไม่ถูกต้อง การนำเข้าซ้ำ ปัญหาการรับรองความถูกต้อง หรือปัญหาเซิร์ฟเวอร์ กรุณาลองอีกครั้งในภายหลังหรือติดต่อฝ่ายสนับสนุน",
+        "noEntityId": "ไม่พบ ID เอนทิตีสำหรับคนขับคนนี้ในการเปิดใช้งานการติดตาม กรุณาตรวจสอบว่าได้นำเข้าและให้ความยินยอมแล้ว",
+        "trackingFailed": "ไม่สามารถเปิดใช้งานการติดตามได้: {{message}}"
+      }
+    },
+    "attendance": {
+      "title": "การเข้างานของคนขับ",
+      "loading": "กำลังโหลด...",
+      "noData": "ไม่มีข้อมูลการเข้างานของคนขับ",
+      "error": "ข้อผิดพลาด",
+      "retry": "ลองอีกครั้ง",
+      "status": {
+        "checkedIn": "เข้างานแล้ว",
+        "checkedOut": "ออกงานแล้ว",
+        "absent": "ขาดงาน",
+        "unknown": "ไม่ทราบ"
+      },
+      "stats": {
+        "totalDrivers": "คนขับทั้งหมด",
+        "checkedIn": "เข้างานแล้ว",
+        "checkedOut": "ออกงานแล้ว", 
+        "absent": "ขาดงาน",
+        "currentlyWorking": "กำลังทำงานอยู่",
+        "completedToday": "เสร็จสิ้นวันนี้",
+        "notMarkedToday": "ยังไม่บันทึกวันนี้"
+      },
+      "table": {
+        "driverName": "ชื่อคนขับ",
+        "mobile": "โทรศัพท์มือถือ",
+        "status": "สถานะ",
+        "checkInTime": "เวลาเข้างาน",
+        "checkOutTime": "เวลาออกงาน",
+        "workingHours": "ชั่วโมงทำงาน"
+      },
+      "filter": {
+        "showing": "แสดง",
+        "drivers": "คนขับ",
+        "clear": "ล้างตัวกรอง",
+        "checkedin": "เข้างานแล้ว",
+        "checkedout": "ออกงานแล้ว",
+        "absent": "ขาดงาน"
+      },
+      "search": {
+        "label": "ค้นหาคนขับ",
+        "placeholder": "🔍 ค้นหาคนขับตามชื่อหรือหมายเลขโทรศัพท์..."
+      },
+      "errors": {
+        "fetchFailed": "ไม่สามารถดึงข้อมูลการเข้างานได้: {{message}}"
+      }
+    },
+    "expenses": {
+      "loading": {
+        "initialData": "กำลังโหลดข้อมูลค่าใช้จ่าย..."
+      },
+      "tabs": {
+        "addExpense": "เพิ่มค่าใช้จ่าย",
+        "allExpenses": "ค่าใช้จ่ายทั้งหมด"
+      },
+      "filters": {
+        "title": "ตัวกรอง",
+        "clearFilters": "ล้างตัวกรอง",
+        "exportCSV": "ส่งออก CSV",
+        "status": "สถานะ",
+        "allStatus": "สถานะทั้งหมด",
+        "vehicle": "ยานพาหนะ",
+        "allVehicles": "ยานพาหนะทั้งหมด",
+        "expenseType": "ประเภทค่าใช้จ่าย",
+        "allTypes": "ประเภททั้งหมด",
+        "startDate": "วันที่เริ่มต้น/เวลา",
+        "endDate": "วันที่สิ้นสุด/เวลา"
+      },
+      "status": {
+        "pending": "รออนุมัติ",
+        "approved": "อนุมัติแล้ว",
+        "rejected": "ถูกปฏิเสธ",
+        "partiallyApproved": "อนุมัติบางส่วน"
+      },
+      "stats": {
+        "totalExpenses": "ค่าใช้จ่ายทั้งหมด",
+        "pending": "รออนุมัติ",
+        "approved": "อนุมัติแล้ว",
+        "rejected": "ถูกปฏิเสธ",
+        "partial": "บางส่วน",
+        "saved": "ประหยัด: {{amount}}"
+      },
+      "pagination": {
+        "pageInfo": "หน้า {{current}} จาก {{total}}",
+        "previous": "ก่อนหน้า",
+        "next": "ถัดไป"
+      },
+      "exportCSV": {
+        "noData": "ไม่มีข้อมูลที่จะส่งออก"
+      },
+      "filePreview": {
+        "title": "ดูตัวอย่างไฟล์",
+        "close": "ปิด",
+        "receiptPreview": "ดูตัวอย่างใบเสร็จ",
+        "invalidFile": "ไฟล์ไม่ถูกต้องหรือขาดหายไป"
+      },
+      "successDialog": {
+        "title": "สำเร็จ!",
+        "message": "เพิ่มค่าใช้จ่ายแล้ว รอการอนุมัติ",
+        "ok": "ตกลง"
+      },
+      "form": {
+        "fields": {
+          "selectVehicle": "เลือกยานพาหนะ",
+          "searchVehicle": "ค้นหาและเลือกยานพาหนะ",
+          "driverName": "ชื่อคนขับ",
+          "assignedDriver": "คนขับที่มอบหมาย",
+          "driverStatus": "สถานะคนขับ",
+          "selectVehicleFirst": "เลือกยานพาหนะก่อน",
+          "expenseType": "ประเภทค่าใช้จ่าย",
+          "expenseDateTime": "วันที่/เวลาค่าใช้จ่าย",
+          "selectDateTime": "เลือกวันที่และเวลา",
+          "expenseAmount": "จำนวนค่าใช้จ่าย",
+          "uploadReceipt": "อัปโหลดใบเสร็จ",
+          "remarks": "หมายเหตุ"
+        },
+        "placeholders": {
+          "searchVehicles": "พิมพ์เพื่อค้นหายานพาหนะ...",
+          "selectExpenseType": "เลือกประเภทค่าใช้จ่าย",
+          "selectDateTime": "คลิกเพื่อเลือกวันที่และเวลา",
+          "enterAmount": "ใส่จำนวนเงิน",
+          "remarks": "ใส่หมายเหตุเพิ่มเติม..."
+        },
+        "messages": {
+          "noVehiclesFound": "ไม่พบยานพาหนะที่ตรงกับ \"{{searchTerm}}\"",
+          "assignedTo": "📍 มอบหมายให้ {{vehicleNumber}}",
+          "contact": "📞 ติดต่อ: {{contact}}",
+          "noDriverAssigned": "ไม่มีคนขับที่มอบหมายให้ยานพาหนะนี้",
+          "noDriverWarning": "⚠️ ยานพาหนะนี้ไม่มีคนขับที่มอบหมาย กรุณามอบหมายคนขับให้ยานพาหนะนี้ก่อนในการจัดการยานพาหนะ",
+          "selectVehicleFirst": "💡 กรุณาเลือกยานพาหนะก่อนเพื่อดูคนขับที่มอบหมาย",
+          "selected": "เลือกแล้ว",
+          "uploadFile": "คลิกเพื่ออัปโหลดหรือลากไฟล์มาที่นี่",
+          "fileRestrictions": "สูงสุด 5MB รองรับ JPG, PNG, PDF",
+          "charactersCount": "{{current}}/{{max}} ตัวอักษร"
+        },
+        "buttons": {
+          "setCurrentTime": "ตั้งเป็นเวลาปัจจุบัน",
+          "cancel": "ยกเลิก",
+          "set": "ตั้งค่า",
+          "clear": "ล้าง",
+          "remove": "ลบ",
+          "reset": "รีเซ็ต",
+          "addExpense": "เพิ่มค่าใช้จ่าย",
+          "updateExpense": "อัปเดตค่าใช้จ่าย"
+        },
+        "errors": {
+          "noAssignedDriver": "ไม่สามารถสร้างค่าใช้จ่าย: ยานพาหนะนี้ไม่มีคนขับที่มอบหมาย กรุณามอบหมายคนขับให้ยานพาหนะนี้ก่อนในการจัดการยานพาหนะ",
+          "driverRequired": "จำเป็นต้องมีชื่อคนขับและต้องมอบหมายอัตโนมัติจากยานพาหนะ",
+          "driverInfoNotFound": "ไม่พบข้อมูลคนขับ กรุณาเลือกยานพาหนะที่ถูกต้องที่มีคนขับที่มอบหมาย",
+          "driverInfoRequired": "จำเป็นต้องมีข้อมูลคนขับ กรุณาเลือกยานพาหนะที่มีคนขับที่มอบหมาย",
+          "missingFields": "ฟิลด์ที่จำเป็นขาดหายไป: {{fields}}",
+          "missingFormDataFields": "ฟิลด์ที่จำเป็นในการส่งขาดหายไป: {{fields}}",
+          "submitFailed": "การส่งฟอร์มล้มเหลว"
+        }
+      },
+      "table": {
+        "headers": {
+          "actions": "การดำเนินการ",
+          "vehicle": "ยานพาหนะ",
+          "driver": "คนขับ",
+          "submitDateTime": "วันที่/เวลาส่ง",
+          "type": "ประเภท",
+          "originalAmount": "จำนวนเดิม",
+          "approvedAmount": "จำนวนที่อนุมัติ",
+          "savings": "ประหยัด",
+          "actionDateTime": "วันที่/เวลาการดำเนินการ",
+          "resolveDuration": "ระยะเวลาแก้ไข",
+          "remarks": "หมายเหตุ",
+          "receipt": "ใบเสร็จ"
+        },
+        "fields": {
+          "approvedAmount": "จำนวนที่อนุมัติ",
+          "adminRemarks": "หมายเหตุผู้ดูแลระบบ"
+        },
+        "buttons": {
+          "save": "บันทึก",
+          "cancel": "ยกเลิก",
+          "approve": "อนุมัติ",
+          "reject": "ปฏิเสธ",
+          "partial": "บางส่วน"
+        },
+        "noExpenses": "ไม่พบค่าใช้จ่าย",
+        "noExpensesSubtext": "ลองปรับตัวกรองหรือเพิ่มค่าใช้จ่ายใหม่",
+        "viewImage": "🖼️ ดู",
+        "noFile": "ไม่มีไฟล์",
+        "errors": {
+          "validAmount": "กรุณาป้อนจำนวนเงินที่อนุมัติที่ถูกต้อง",
+          "updateFailed": "ไม่สามารถอัพเดทสถานะค่าใช้จ่ายได้ กรุณาลองอีกครั้ง"
+        }
+      }
+    },
+    "users": {
+      "title": "การจัดการผู้ใช้",
+      "tabs": {
+        "vendors": "ผู้ขาย",
+        "subUsers": "ผู้ใช้รอง",
+        "supervisors": "ผู้ดูแล"
+      },
+      "vendors": {
+        "title": "การจัดการผู้ขาย",
+        "tableTitle": "ผู้ขาย",
+        "addVendor": "เพิ่มผู้ขาย",
+        "userType": "ผู้ขาย",
+        "columns": {
+          "companyName": "ชื่อบริษัท",
+          "contactNumber": "หมายเลขติดต่อ",
+          "pocName": "ชื่อผู้ติดต่อ",
+          "email": "อีเมล",
+          "address": "ที่อยู่",
+          "gstAadhaar": "หมายเลข GST/หมายเลขบัตรประชาชน",
+          "verificationType": "ประเภทการตรวจสอบ"
+        },
+        "data": {
+          "gstNumber": "หมายเลข GST",
+          "aadhaarNumber": "หมายเลขบัตรประชาชน"
+        },
+        "messages": {
+          "addSuccess": "เพิ่มผู้ขายเรียบร้อยแล้ว!"
+        },
+        "addModal": {
+          "title": "เพิ่มผู้ขายใหม่",
+          "fields": {
+            "companyName": "ชื่อบริษัท *",
+            "contactNumber": "หมายเลขติดต่อ *",
+            "pocName": "ชื่อผู้ติดต่อ *",
+            "email": "อีเมล *",
+            "address": "ที่อยู่",
+            "verificationType": "ประเภทการตรวจสอบ *",
+            "verificationNumber": "หมายเลข GST/หมายเลขบัตรประชาชน",
+            "gstCertificate": "อัพโหลดใบรับรอง GST"
+          },
+          "placeholders": {
+            "address": "กรอกที่อยู่ที่สมบูรณ์พร้อมเมือง จังหวัด และรหัสไปรษณีย์",
+            "gstNumber": "22AAAAA0000A1Z5",
+            "aadhaarNumber": "123456789012 (12 หลัก)",
+            "verificationNumber": "กรอกหมายเลข GST หรือหมายเลขบัตรประชาชน"
+          },
+          "options": {
+            "gstNumber": "หมายเลข GST",
+            "aadhaarNumber": "หมายเลขบัตรประชาชน"
+          },
+          "buttons": {
+            "chooseFile": "เลือกไฟล์",
+            "remove": "ลบ",
+            "cancel": "ยกเลิก",
+            "addVendor": "เพิ่มผู้ขาย"
+          },
+          "fileInfo": "รูปแบบที่รองรับ: PDF, JPEG, JPG, PNG (สูงสุด 5MB)",
+          "requiredFieldsNote": "* ฟิลด์ที่จำเป็น",
+          "errors": {
+            "invalidFileType": "กรุณาอัพโหลดไฟล์ที่ถูกต้อง (PDF, JPEG, JPG หรือ PNG)",
+            "fileSizeLimit": "ขนาดไฟล์ต้องน้อยกว่า 5MB",
+            "requiredFields": "กรุณากรอกฟิลด์ที่จำเป็นทั้งหมด (ชื่อบริษัท, ชื่อผู้ติดต่อ, อีเมล, หมายเลขติดต่อ)",
+            "invalidEmail": "กรุณากรอกที่อยู่อีเมลที่ถูกต้อง",
+            "invalidPhone": "กรุณากรอกหมายเลขติดต่อที่ถูกต้อง",
+            "selectVerificationType": "กรุณาเลือกประเภทการตรวจสอบ",
+            "enterVerificationNumber": "กรุณากรอกหมายเลข GST หรือหมายเลขบัตรประชาชน",
+            "invalidGST": "กรุณากรอกหมายเลข GST ที่ถูกต้อง (15 ตัวอักษร: 22AAAAA0000A1Z5)",
+            "invalidAadhaar": "กรุณากรอกหมายเลขบัตรประชาชนที่ถูกต้อง (12 หลัก)",
+            "gstCertificateRequired": "กรุณาอัพโหลดใบรับรอง GST เมื่อเลือกหมายเลข GST"
+          }
+        }
+      },
+      "subUsers": {
+        "title": "การจัดการผู้ใช้รอง",
+        "tableTitle": "ผู้ใช้รอง",
+        "addSubUser": "เพิ่มผู้ใช้รอง",
+        "userType": "ผู้ใช้รอง",
+        "columns": {
+          "userName": "ชื่อผู้ใช้",
+          "role": "บทบาท",
+          "department": "แผนก",
+          "manager": "ผู้จัดการ",
+          "contactNumber": "หมายเลขติดต่อ",
+          "status": "สถานะ",
+          "edit": "แก้ไข",
+          "delete": "ลบ"
+        },
+        "data": {
+          "driver": "คนขับ",
+          "assistantManager": "ผู้ช่วยผู้จัดการ",
+          "dispatcher": "ผู้ส่งสัญญาณ",
+          "transportation": "การขนส่ง",
+          "operations": "การดำเนินงาน",
+          "logistics": "โลจิสติกส์",
+          "active": "ใช้งาน",
+          "inactive": "ไม่ใช้งาน",
+          "general": "ทั่วไป",
+          "notAssigned": "ไม่มี"
+        },
+        "addModal": {
+          "title": "เพิ่มผู้ใช้รองใหม่"
+        }
+      },
+      "supervisors": {
+        "title": "การจัดการผู้ดูแล",
+        "tableTitle": "ผู้ดูแล",
+        "addSupervisor": "เพิ่มผู้ดูแล",
+        "userType": "ผู้ดูแล",
+        "columns": {
+          "supervisorName": "ชื่อผู้ดูแล",
+          "department": "แผนก",
+          "teamSize": "ขนาดทีม",
+          "contactNumber": "หมายเลขติดต่อ",
+          "email": "อีเมล",
+          "status": "สถานะ",
+          "edit": "แก้ไข",
+          "delete": "ลบ"
+        },
+        "data": {
+          "transportation": "การขนส่ง",
+          "operations": "การดำเนินงาน",
+          "logistics": "โลจิสติกส์",
+          "active": "ใช้งาน",
+          "general": "ทั่วไป"
+        },
+        "addModal": {
+          "title": "เพิ่มผู้ดูแลใหม่"
+        }
+      },
+      "addModal": {
+        "fields": {
+          "userName": "ชื่อผู้ใช้",
+          "vendorName": "ชื่อผู้ขาย",
+          "supervisorName": "ชื่อผู้ดูแล",
+          "email": "อีเมล",
+          "phoneNumber": "หมายเลขโทรศัพท์",
+          "role": "บทบาท",
+          "company": "บริษัท",
+          "department": "แผนก",
+          "manager": "ผู้จัดการ",
+          "teamSize": "ขนาดทีม"
+        },
+        "roles": {
+          "primaryContact": "ผู้ติดต่อหลัก",
+          "manager": "ผู้จัดการ",
+          "coordinator": "ผู้ประสานงาน",
+          "driver": "คนขับ",
+          "assistantManager": "ผู้ช่วยผู้จัดการ",
+          "dispatcher": "ผู้ส่งสัญญาณ",
+          "operator": "ผู้ปฏิบัติการ",
+          "teamLead": "หัวหน้าทีม",
+          "departmentHead": "หัวหน้าแผนก",
+          "operationsManager": "ผู้จัดการการดำเนินงาน",
+          "admin": "ผู้ดูแลระบบ",
+          "user": "ผู้ใช้"
+        },
+        "buttons": {
+          "cancel": "ยกเลิก",
+          "add": "เพิ่ม"
+        },
+        "errors": {
+          "requiredFields": "กรุณากรอกฟิลด์ที่จำเป็น"
+        }
       }
     }
   }

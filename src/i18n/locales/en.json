@@ -7,6 +7,7 @@
     "administration": "Management",
     "alerts": "Alerts",
     "reports": "Reports",
+    "subscription": "Finance",
     "support": "Support"
   },
   "topbar": {
@@ -39,6 +40,10 @@
     "carbon_saved": "Carbon Saved",
     "trees_saved": "Trees Saved",
     "total_drivers": "Total Drivers",
+    "online": "Online",
+    "offline": "Offline", 
+    "sim": "SIM",
+    "app": "App",
     "totalRevenue": "Total Revenue",
     "totalExpenses": "Total Expenses",
     "netProfit": "Net Profit",
@@ -51,6 +56,7 @@
     "viewAll": "View All",
     "noTrips": "No trips available",
     "noAlerts": "No alerts available",
+    "no_drivers": "No drivers available",
     "viewTripDetails": "View Trip Details",
     "markAsRead": "Mark as Read",
     "vehicleCount": "Vehicle Count",
@@ -68,6 +74,24 @@
     "delayRate": "Delay Rate",
     "onTimeDelivery": "On-Time Delivery",
     "customerSatisfaction": "Customer Satisfaction",
+    "driverNotAssigned": "Driver Not Assigned",
+    "noLocationData": "No Location Data",
+    "lastUpdated": "Last Updated",
+    "driver": "Driver:",
+    "driverStatus": {
+      "lastUpdated": "Last updated",
+      "offlineSince": "Offline since",
+      "noRecentLocationData": "No recent location data",
+      "noMobileNumber": "No mobile number",
+      "noVehicleAssigned": "No vehicle assigned",
+      "justNow": "Just now",
+      "minuteAgo": "minute ago",
+      "minutesAgo": "minutes ago",
+      "hourAgo": "hour ago", 
+      "hoursAgo": "hours ago",
+      "dayAgo": "day ago",
+      "daysAgo": "days ago"
+    },
     "status": {
       "active": "Active",
       "inactive": "Inactive",
@@ -75,9 +99,11 @@
       "available": "Available",
       "busy": "Busy",
       "offline": "Offline",
+      "online": "Online",
       "running": "Running",
       "stopped": "Stopped",
-      "idle": "Idle"
+      "idle": "Idle",
+      "unknown": "Unknown"
     },
     "buttons": {
       "viewDetails": "View Details",
@@ -104,6 +130,7 @@
     "confirm": "Confirm",
     "yes": "Yes",
     "no": "No",
+    "all": "Show All",
     "comingSoon": "Coming Soon"
   },
   "notifications": {
@@ -121,6 +148,11 @@
       "thisMonth": "This Month",
       "thisQuarter": "This Quarter",
       "thisYear": "This Year"
+    },
+    "timePeriods": {
+      "ftd": "FTD",
+      "mtd": "MTD", 
+      "total": "TOTAL"
     },
     "kpi": {
       "totalKilometers": "Total Kilometers",
@@ -355,6 +387,521 @@
         "routeCalculationFailed": "Failed to calculate route: ",
         "selectedRouteNotFound": "Selected route not found.",
         "routeMissingInfo": "Route missing source or destination information."
+      }
+    },
+    "routeOptimization": {
+      "title": "Route Calculator",
+      "routePoints": "Route Points",
+      "sourceGeofence": "Source Geofence",
+      "destinationGeofence": "Destination Geofence",
+      "selectSource": "Select Source",
+      "selectDestination": "Select Destination",
+      "returnToSource": "Return to Source",
+      "checkpoint1": "Checkpoint 1 (Optional)",
+      "checkpoint2": "Checkpoint 2 (Optional)",
+      "checkpoint3": "Checkpoint 3 (Optional)",
+      "none": "None",
+      "configureVehicleFuel": "Configure Vehicle & Fuel",
+      "reset": "Reset",
+      "calculate": "Calculate",
+      "tripSummary": "Trip Summary",
+      "distance": "Distance",
+      "duration": "Duration",
+      "fuelCost": "Fuel Cost",
+      "source": "Source",
+      "destination": "Destination",
+      "checkpoints": "Checkpoints",
+      "vehicleFuelConfig": {
+        "title": "Vehicle & Fuel Configuration",
+        "subtitle": "Customize settings for accurate route calculations",
+        "vehicleInfo": "Vehicle Information",
+        "vehicleCategory": "Vehicle Category",
+        "vehicleType": "Vehicle Type",
+        "mileage": "Mileage (km/L)",
+        "fuelInfo": "Fuel Information",
+        "fuelType": "Fuel Type",
+        "fuelPrice": "Fuel Price",
+        "cancel": "Cancel",
+        "applyConfig": "Apply Configuration"
+      },
+      "history": {
+        "title": "Route Optimization History",
+        "subtitle": "View and manage your saved route calculations",
+        "refresh": "Refresh",
+        "errorLoading": "Error Loading Routes",
+        "loading": "Loading routes...",
+        "loadingSubtitle": "Please wait while we fetch your route data",
+        "noRoutes": "No Routes Found",
+        "noRoutesDescription": "Create your first route optimization using the calculator above. Your saved routes will appear here for easy access and management.",
+        "routeName": "Route Name",
+        "vehicleDetails": "Vehicle Details",
+        "createdAt": "Created At",
+        "previous": "Previous",
+        "next": "Next",
+        "noCheckpoints": "No checkpoints"
+      }
+    }
+  },
+  "administration": {
+    "vehicles": {
+      "title": "Vehicles",
+      "searchPlaceholder": "Search by vehicle number",
+      "bulkAssign": "Bulk Assign",
+      "export": "EXPORT",
+      "loading": "Loading...",
+      "noDriversAssigned": "No drivers assigned",
+      "assignDriver": "Assign Driver",
+      "table": {
+        "vehicleNumber": "Vehicle Number",
+        "createdDate": "Created Date",
+        "expiryDate": "Expiry date",
+        "deviceId": "Device ID",
+        "simNumber": "SIM Number",
+        "assignedDrivers": "Assigned Drivers",
+        "actions": "Actions"
+      },
+      "dialog": {
+        "assignDriver": "Assign Driver",
+        "vehicleLabel": "Vehicle",
+        "loadingDrivers": "Loading drivers...",
+        "selectDriver": "Select Driver",
+        "selectDriverDescription": "Choose a driver from the list below to assign to this vehicle. Only available drivers are shown.",
+        "chooseDriver": "Choose Driver",
+        "noAvailableDrivers": "No Available Drivers",
+        "noAvailableDriversDescription": "All drivers are already assigned to this vehicle or no drivers exist in the system.",
+        "availableDriversCount": "{{count}} available driver(s)",
+        "cancel": "Cancel"
+      },
+      "errors": {
+        "fetchFailed": "Failed to fetch vehicle data",
+        "fetchDriversFailed": "Failed to fetch drivers data",
+        "driverMobileNotFound": "Driver mobile number not found",
+        "driverAlreadyAssigned": "This driver is already assigned to another vehicle. Please choose a different driver.",
+        "assignFailed": "Failed to assign driver",
+        "assignFailedWithMessage": "Failed to assign driver: {{message}}",
+        "unassignFailed": "Failed to unassign driver",
+        "unassignFailedWithMessage": "Failed to unassign driver: {{message}}"
+      },
+      "success": {
+        "driverAssigned": "Driver assigned successfully!",
+        "driverUnassigned": "Driver unassigned successfully!"
+      }
+    },
+    "drivers": {
+      "title": "Drivers List",
+      "active": "Active",
+      "inactive": "Inactive",
+      "noData": "No Data",
+      "loading": "Loading drivers...",
+      "noDriversAvailable": "No drivers available",
+      "bulkUpload": "Bulk Upload",
+      "bulkAssign": "Bulk Assign",
+      "addDriver": "Add Driver",
+      "table": {
+        "name": "Name",
+        "mobile": "Mobile",
+        "aadhaar": "Aadhaar",
+        "dlNumber": "DL Number",
+        "dlExpiry": "DL Expiry",
+        "simTracking": "Sim Tracking",
+        "status": "Status",
+        "tracking": "Tracking",
+        "location": "Location"
+      },
+      "dlExpiry": {
+        "day": "day",
+        "days": "days",
+        "expiredAgo": "Expired {{days}} {{unit}} ago",
+        "expiresToday": "Expires today",
+        "daysLeft": "{{days}} {{unit}} left",
+        "invalidDate": "Invalid date"
+      },
+      "status": {
+        "consented": "Consented",
+        "notConsented": "Not Consented",
+        "enabled": "Enabled",
+        "disabled": "Disabled",
+        "tracked": "Tracked",
+        "notTracked": "Not Tracked",
+        "unknown": "Unknown"
+      },
+      "flyout": {
+        "title": "Driver Details",
+        "close": "Close",
+        "name": "Name",
+        "mobile": "Mobile",
+        "aadhaar": "Aadhaar",
+        "dlNumber": "DL Number",
+        "dlExpiry": "DL Expiry",
+        "consent": "Consent",
+        "tracking": "Tracking",
+        "location": "Location",
+        "entityId": "Entity ID",
+        "enableTracking": "Enable Tracking",
+        "sendConsentSMS": "Send Consent SMS"
+      },
+      "errors": {
+        "fetchFailed": "Failed to fetch drivers",
+        "invalidMobileTooShort": "Invalid mobile number: too short",
+        "invalidMobileFormat": "Invalid mobile number format",
+        "consentTimeout": "Consent not received from driver within timeout.",
+        "simTrackingFailed": "Failed to enable SIM tracking for this driver. This may be due to an invalid mobile number, duplicate import, authentication issue, or a server issue. Please try again later or contact support.",
+        "noEntityId": "No entity ID found for this driver to enable tracking. Please ensure they are imported and consented.",
+        "trackingFailed": "Failed to enable tracking: {{message}}"
+      }
+    },
+    "attendance": {
+      "title": "Driver Attendance",
+      "loading": "Loading...",
+      "noData": "No driver attendance data available",
+      "error": "Error",
+      "retry": "Retry",
+      "status": {
+        "checkedIn": "Checked In",
+        "checkedOut": "Checked Out",
+        "absent": "Absent",
+        "unknown": "Unknown"
+      },
+      "stats": {
+        "totalDrivers": "Total Drivers",
+        "checkedIn": "Checked In",
+        "checkedOut": "Checked Out", 
+        "absent": "Absent",
+        "currentlyWorking": "Currently working",
+        "completedToday": "Completed today",
+        "notMarkedToday": "Not marked today"
+      },
+      "table": {
+        "driverName": "Driver Name",
+        "mobile": "Mobile",
+        "status": "Status",
+        "checkInTime": "Check-in Time",
+        "checkOutTime": "Check-out Time",
+        "workingHours": "Working Hours"
+      },
+      "filter": {
+        "showing": "Showing",
+        "drivers": "drivers",
+        "clear": "Clear Filter",
+        "checkedin": "Checked In",
+        "checkedout": "Checked Out",
+        "absent": "Absent"
+      },
+      "search": {
+        "label": "Search Drivers",
+        "placeholder": "🔍 Search drivers by name or mobile number..."
+      },
+      "errors": {
+        "fetchFailed": "Failed to fetch attendance data: {{message}}"
+      }
+    },
+    "expenses": {
+      "loading": {
+        "initialData": "Loading expenses data..."
+      },
+      "tabs": {
+        "addExpense": "Add Expense",
+        "allExpenses": "All Expenses"
+      },
+      "filters": {
+        "title": "Filters",
+        "clearFilters": "Clear Filters",
+        "exportCSV": "Export CSV",
+        "status": "Status",
+        "allStatus": "All Status",
+        "vehicle": "Vehicle",
+        "allVehicles": "All Vehicles",
+        "expenseType": "Expense Type",
+        "allTypes": "All Types",
+        "startDate": "Start Date/Time",
+        "endDate": "End Date/Time"
+      },
+      "status": {
+        "pending": "Pending",
+        "approved": "Approved",
+        "rejected": "Rejected",
+        "partiallyApproved": "Partially Approved"
+      },
+      "stats": {
+        "totalExpenses": "Total Expenses",
+        "pending": "Pending",
+        "approved": "Approved",
+        "rejected": "Rejected",
+        "partial": "Partial",
+        "saved": "Saved: {{amount}}"
+      },
+      "pagination": {
+        "pageInfo": "Page {{current}} of {{total}}",
+        "previous": "Previous",
+        "next": "Next"
+      },
+      "exportCSV": {
+        "noData": "No data to export"
+      },
+      "filePreview": {
+        "title": "File Preview",
+        "close": "Close",
+        "receiptPreview": "Receipt Preview",
+        "invalidFile": "Invalid or missing file"
+      },
+      "successDialog": {
+        "title": "Success!",
+        "message": "Expense Added, Waiting For Approval",
+        "ok": "OK"
+      },
+      "form": {
+        "fields": {
+          "selectVehicle": "Select Vehicle",
+          "searchVehicle": "Search and select vehicle",
+          "driverName": "Driver Name",
+          "assignedDriver": "Assigned Driver",
+          "driverStatus": "Driver Status",
+          "selectVehicleFirst": "Select vehicle first",
+          "expenseType": "Expense Type",
+          "expenseDateTime": "Expense Date/Time",
+          "selectDateTime": "Select Date & Time",
+          "expenseAmount": "Expense Amount",
+          "uploadReceipt": "Upload Receipt",
+          "remarks": "Remarks"
+        },
+        "placeholders": {
+          "searchVehicles": "Type to search vehicles...",
+          "selectExpenseType": "Select Expense Type",
+          "selectDateTime": "Click to select date and time",
+          "enterAmount": "Enter amount",
+          "remarks": "Enter any additional remarks..."
+        },
+        "messages": {
+          "noVehiclesFound": "No vehicles found matching \"{{searchTerm}}\"",
+          "assignedTo": "📍 Assigned to {{vehicleNumber}}",
+          "contact": "📞 Contact: {{contact}}",
+          "noDriverAssigned": "No driver assigned to this vehicle",
+          "noDriverWarning": "⚠️ This vehicle has no assigned driver. Please assign a driver to this vehicle first in Vehicle Management.",
+          "selectVehicleFirst": "💡 Please select a vehicle first to see the assigned driver",
+          "selected": "Selected",
+          "uploadFile": "Click to upload or drag file here",
+          "fileRestrictions": "Max 5MB. JPG, PNG, PDF allowed",
+          "charactersCount": "{{current}}/{{max}} characters"
+        },
+        "buttons": {
+          "setCurrentTime": "Set to Current Time",
+          "cancel": "Cancel",
+          "set": "Set",
+          "clear": "Clear",
+          "remove": "Remove",
+          "reset": "Reset",
+          "addExpense": "Add Expense",
+          "updateExpense": "Update Expense"
+        },
+        "errors": {
+          "noAssignedDriver": "Cannot create expense: This vehicle has no assigned driver. Please assign a driver to this vehicle first in Vehicle Management.",
+          "driverRequired": "Driver name is required and must be automatically assigned from vehicle",
+          "driverInfoNotFound": "Driver information not found. Please select a valid vehicle with an assigned driver.",
+          "driverInfoRequired": "Driver information is required. Please select a vehicle with an assigned driver.",
+          "missingFields": "Missing required fields: {{fields}}",
+          "missingFormDataFields": "Missing required fields in submission: {{fields}}",
+          "submitFailed": "Failed to submit form"
+        }
+      },
+      "table": {
+        "headers": {
+          "actions": "Actions",
+          "vehicle": "Vehicle",
+          "driver": "Driver",
+          "submitDateTime": "Submit Date/Time",
+          "type": "Type",
+          "originalAmount": "Original Amount",
+          "approvedAmount": "Approved Amount",
+          "savings": "Savings",
+          "actionDateTime": "Action Date/Time",
+          "resolveDuration": "Resolve Duration",
+          "remarks": "Remarks",
+          "receipt": "Receipt"
+        },
+        "fields": {
+          "approvedAmount": "Approved Amount",
+          "adminRemarks": "Admin Remarks"
+        },
+        "buttons": {
+          "save": "Save",
+          "cancel": "Cancel",
+          "approve": "Approve",
+          "reject": "Reject",
+          "partial": "Partial"
+        },
+        "noExpenses": "No expenses found",
+        "noExpensesSubtext": "Try adjusting your filters or add a new expense",
+        "viewImage": "🖼️ View",
+        "noFile": "No file",
+        "errors": {
+          "validAmount": "Please enter a valid approved amount",
+          "updateFailed": "Failed to update expense status. Please try again."
+        }
+      }
+    },
+    "users": {
+      "title": "User Management",
+      "tabs": {
+        "vendors": "Vendors",
+        "subUsers": "Sub Users",
+        "supervisors": "Supervisors"
+      },
+      "vendors": {
+        "title": "Vendor Management",
+        "tableTitle": "Vendors",
+        "addVendor": "Add Vendor",
+        "userType": "Vendor",
+        "columns": {
+          "companyName": "Company Name",
+          "contactNumber": "Contact Number",
+          "pocName": "POC Name",
+          "email": "Email",
+          "address": "Address",
+          "gstAadhaar": "GST Number/Aadhaar Number",
+          "verificationType": "Verification Type"
+        },
+        "data": {
+          "gstNumber": "GST Number",
+          "aadhaarNumber": "Aadhaar Number"
+        },
+        "messages": {
+          "addSuccess": "Vendor added successfully!"
+        },
+        "addModal": {
+          "title": "Add New Vendor",
+          "fields": {
+            "companyName": "Company Name *",
+            "contactNumber": "Contact Number *",
+            "pocName": "POC Name *",
+            "email": "Email *",
+            "address": "Address",
+            "verificationType": "Verification Type *",
+            "verificationNumber": "GST Number/Aadhaar Number",
+            "gstCertificate": "Upload GST Certificate"
+          },
+          "placeholders": {
+            "address": "Enter complete address with city, state, and pincode",
+            "gstNumber": "22AAAAA0000A1Z5",
+            "aadhaarNumber": "123456789012 (12 digits)",
+            "verificationNumber": "Enter GST Number or Aadhaar Number"
+          },
+          "options": {
+            "gstNumber": "GST Number",
+            "aadhaarNumber": "Aadhaar Number"
+          },
+          "buttons": {
+            "chooseFile": "Choose File",
+            "remove": "Remove",
+            "cancel": "Cancel",
+            "addVendor": "Add Vendor"
+          },
+          "fileInfo": "Supported formats: PDF, JPEG, JPG, PNG (Max 5MB)",
+          "requiredFieldsNote": "* Required fields",
+          "errors": {
+            "invalidFileType": "Please upload a valid file (PDF, JPEG, JPG, or PNG)",
+            "fileSizeLimit": "File size should be less than 5MB",
+            "requiredFields": "Please fill in all required fields (Company Name, POC Name, Email, Contact Number)",
+            "invalidEmail": "Please enter a valid email address",
+            "invalidPhone": "Please enter a valid contact number",
+            "selectVerificationType": "Please select a verification type",
+            "enterVerificationNumber": "Please enter GST Number or Aadhaar Number",
+            "invalidGST": "Please enter a valid GST Number (15 characters: 22AAAAA0000A1Z5)",
+            "invalidAadhaar": "Please enter a valid Aadhaar Number (12 digits)",
+            "gstCertificateRequired": "Please upload GST Certificate when GST Number is selected"
+          }
+        }
+      },
+      "subUsers": {
+        "title": "Sub User Management",
+        "tableTitle": "Sub Users",
+        "addSubUser": "Add Sub User",
+        "userType": "Sub User",
+        "columns": {
+          "userName": "User Name",
+          "role": "Role",
+          "department": "Department",
+          "manager": "Manager",
+          "contactNumber": "Contact Number",
+          "status": "Status",
+          "edit": "Edit",
+          "delete": "Delete"
+        },
+        "data": {
+          "driver": "Driver",
+          "assistantManager": "Assistant Manager",
+          "dispatcher": "Dispatcher",
+          "transportation": "Transportation",
+          "operations": "Operations",
+          "logistics": "Logistics",
+          "active": "Active",
+          "inactive": "Inactive",
+          "general": "General",
+          "notAssigned": "N/A"
+        },
+        "addModal": {
+          "title": "Add New Sub User"
+        }
+      },
+      "supervisors": {
+        "title": "Supervisor Management",
+        "tableTitle": "Supervisors",
+        "addSupervisor": "Add Supervisor",
+        "userType": "Supervisor",
+        "columns": {
+          "supervisorName": "Supervisor Name",
+          "department": "Department",
+          "teamSize": "Team Size",
+          "contactNumber": "Contact Number",
+          "email": "Email",
+          "status": "Status",
+          "edit": "Edit",
+          "delete": "Delete"
+        },
+        "data": {
+          "transportation": "Transportation",
+          "operations": "Operations",
+          "logistics": "Logistics",
+          "active": "Active",
+          "general": "General"
+        },
+        "addModal": {
+          "title": "Add New Supervisor"
+        }
+      },
+      "addModal": {
+        "fields": {
+          "userName": "User Name",
+          "vendorName": "Vendor Name",
+          "supervisorName": "Supervisor Name",
+          "email": "Email",
+          "phoneNumber": "Phone Number",
+          "role": "Role",
+          "company": "Company",
+          "department": "Department",
+          "manager": "Manager",
+          "teamSize": "Team Size"
+        },
+        "roles": {
+          "primaryContact": "Primary Contact",
+          "manager": "Manager",
+          "coordinator": "Coordinator",
+          "driver": "Driver",
+          "assistantManager": "Assistant Manager",
+          "dispatcher": "Dispatcher",
+          "operator": "Operator",
+          "teamLead": "Team Lead",
+          "departmentHead": "Department Head",
+          "operationsManager": "Operations Manager",
+          "admin": "Admin",
+          "user": "User"
+        },
+        "buttons": {
+          "cancel": "Cancel",
+          "add": "Add"
+        },
+        "errors": {
+          "requiredFields": "Please fill in required fields"
+        }
       }
     }
   }

@@ -6,24 +6,24 @@ import SimpleTable from "../SimpleTable";
 import AddVendorModal from "./AddVendorModal";
 import SuccessModal from "../common/SuccessModal";
 
-export default function VendorTab() {
+export default function VendorTab({ t }) {
   // Columns specific to Vendors
   const vendorColumns = [
-    "Company Name",
-    "Contact Number", 
-    "POC Name",
-    "Email",
-    "Address",
-    "GST Number/Aadhaar Number",
-    "Verification Type",
+    t('administration.users.vendors.columns.companyName'),
+    t('administration.users.vendors.columns.contactNumber'), 
+    t('administration.users.vendors.columns.pocName'),
+    t('administration.users.vendors.columns.email'),
+    t('administration.users.vendors.columns.address'),
+    t('administration.users.vendors.columns.gstAadhaar'),
+    t('administration.users.vendors.columns.verificationType'),
   ];
 
   // Example initial data for Vendors
   const [vendorData, setVendorData] = useState([
-    ["Delta Freight Services Pvt Ltd", "+91-9876543210", "Delta Freight", "contact@deltafreight.com", "123 Industrial Area, Mumbai, Maharashtra 400001", "27ABCDE1234F1Z5", "GST Number"],
-    ["Gamma Transport Solutions", "+91-8765432109", "Gamma Transport", "info@gammatransport.com", "456 Logistics Hub, Delhi, Delhi 110001", "1234-5678-9012", "Aadhaar Number"],
-    ["Beta Hauliers & Logistics", "+91-7654321098", "Beta Hauliers", "support@betahauliers.com", "789 Transport Nagar, Pune, Maharashtra 411001", "29FGHIJ5678K2L9", "GST Number"],
-    ["Alpha Logistics Network", "+91-6543210987", "Alpha Logistics", "admin@alphalogistics.com", "321 Freight Colony, Bangalore, Karnataka 560001", "9876-5432-1098", "Aadhaar Number"],
+    ["Delta Freight Services Pvt Ltd", "+91-9876543210", "Delta Freight", "contact@deltafreight.com", "123 Industrial Area, Mumbai, Maharashtra 400001", "27ABCDE1234F1Z5", t('administration.users.vendors.data.gstNumber')],
+    ["Gamma Transport Solutions", "+91-8765432109", "Gamma Transport", "info@gammatransport.com", "456 Logistics Hub, Delhi, Delhi 110001", "1234-5678-9012", t('administration.users.vendors.data.aadhaarNumber')],
+    ["Beta Hauliers & Logistics", "+91-7654321098", "Beta Hauliers", "support@betahauliers.com", "789 Transport Nagar, Pune, Maharashtra 411001", "29FGHIJ5678K2L9", t('administration.users.vendors.data.gstNumber')],
+    ["Alpha Logistics Network", "+91-6543210987", "Alpha Logistics", "admin@alphalogistics.com", "321 Freight Colony, Bangalore, Karnataka 560001", "9876-5432-1098", t('administration.users.vendors.data.aadhaarNumber')],
   ]);
 
   // State to control the "Add Vendor" modal visibility
@@ -52,7 +52,7 @@ export default function VendorTab() {
     <div>
       <div className="flex justify-between items-center mb-4">
         <Typography variant="h6" color="blue-gray">
-          Vendor Management
+          {t('administration.users.vendors.title')}
         </Typography>
         <Button 
           onClick={() => setShowModal(true)} 
@@ -60,12 +60,12 @@ export default function VendorTab() {
           variant="primary"
           className="min-w-[140px]"
         >
-          Add Vendor
+          {t('administration.users.vendors.addVendor')}
         </Button>
       </div>
       
       <SimpleTable 
-        title="Vendors" 
+        title={t('administration.users.vendors.tableTitle')} 
         columns={vendorColumns} 
         data={vendorData} 
         onAdd={() => setShowModal(true)} 
@@ -75,14 +75,15 @@ export default function VendorTab() {
         open={showModal}
         handleClose={() => setShowModal(false)}
         onVendorAdded={handleVendorAdded}
-        title="Add New Vendor"
+        title={t('administration.users.vendors.addModal.title')}
+        t={t}
       />
       
       {/* Reusable Success Modal */}
       <SuccessModal
         open={showSuccessModal}
         onClose={() => setShowSuccessModal(false)}
-        message="Vendor added successfully!"
+        message={t('administration.users.vendors.messages.addSuccess')}
         autoCloseDelay={1000}
       />
     </div>

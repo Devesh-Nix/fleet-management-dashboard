@@ -24,7 +24,8 @@ const ExpenseTable = ({
   expenses = [],
   loading = false,
   onStatusUpdate,
-  onFilePreview
+  onFilePreview,
+  t
 }) => {
   const [editingExpenseId, setEditingExpenseId] = useState(null);
   const [editData, setEditData] = useState({
@@ -46,7 +47,7 @@ const ExpenseTable = ({
   };
   const handleEditSave = async (expenseId) => {
     if (!editData.approvedAmount || parseFloat(editData.approvedAmount) < 0) {
-      alert('Please enter a valid approved amount');
+      alert(t('administration.expenses.table.errors.validAmount'));
       return;
     }
 
@@ -60,13 +61,13 @@ const ExpenseTable = ({
       setEditingExpenseId(null);
       setEditData({ approvedAmount: '', adminRemarks: '' });
     } else {
-      alert('Failed to update expense status. Please try again.');
+      alert(t('administration.expenses.table.errors.updateFailed'));
     }
   };
   const handleStatusChange = async (expenseId, status) => {
     const result = await onStatusUpdate(expenseId, { status });
     if (!result?.success) {
-      alert('Failed to update expense status. Please try again.');
+      alert(t('administration.expenses.table.errors.updateFailed'));
     }
   };
 
@@ -82,13 +83,13 @@ const ExpenseTable = ({
               value={editData.approvedAmount}
               onChange={(e) => setEditData(prev => ({ ...prev, approvedAmount: e.target.value }))}
               size="sm"
-              label="Approved Amount"
+              label={t('administration.expenses.table.fields.approvedAmount')}
             />
             <Textarea
               value={editData.adminRemarks}
               onChange={(e) => setEditData(prev => ({ ...prev, adminRemarks: e.target.value }))}
               size="sm"
-              label="Admin Remarks"
+              label={t('administration.expenses.table.fields.adminRemarks')}
               rows={2}
             />
             <div className="flex gap-1">
@@ -99,7 +100,7 @@ const ExpenseTable = ({
                 disabled={loading}
                 className="text-xs px-2 py-1"
               >
-                Save
+                {t('administration.expenses.table.buttons.save')}
               </Button>
               <Button
                 size="sm"
@@ -107,7 +108,7 @@ const ExpenseTable = ({
                 onClick={handleEditCancel}
                 className="text-xs px-2 py-1"
               >
-                Cancel
+                {t('administration.expenses.table.buttons.cancel')}
               </Button>
             </div>
           </div>
@@ -123,7 +124,7 @@ const ExpenseTable = ({
             disabled={loading}
             className="text-xs px-2 py-1"
           >
-            ✓ Approve
+            ✓ {t('administration.expenses.table.buttons.approve')}
           </Button>
           <Button
             size="sm"
@@ -132,7 +133,7 @@ const ExpenseTable = ({
             disabled={loading}
             className="text-xs px-2 py-1"
           >
-            ✗ Reject
+            ✗ {t('administration.expenses.table.buttons.reject')}
           </Button>
           <Button
             size="sm"
@@ -140,7 +141,7 @@ const ExpenseTable = ({
             onClick={() => handlePartialClick(expense)}
             className="text-xs px-2 py-1"
           >
-            ⚠ Partial
+            ⚠ {t('administration.expenses.table.buttons.partial')}
           </Button>
         </div>
       );
@@ -165,8 +166,8 @@ const ExpenseTable = ({
   if (expenses.length === 0) {
     return (
       <div className="text-center py-8 text-gray-500">
-        <Typography variant="h6" className="mb-2">No expenses found</Typography>
-        <Typography variant="small">Try adjusting your filters or add a new expense</Typography>
+        <Typography variant="h6" className="mb-2">{t('administration.expenses.table.noExpenses')}</Typography>
+        <Typography variant="small">{t('administration.expenses.table.noExpensesSubtext')}</Typography>
       </div>
     );
   }
@@ -177,18 +178,18 @@ const ExpenseTable = ({
         <table className="min-w-full table-auto text-sm text-gray-700 bg-white">
           <thead className="bg-gray-50 border-b border-gray-200">
             <tr>
-              <th className="px-4 py-3 text-left font-semibold">Actions</th>
-              <th className="px-4 py-3 text-left font-semibold">Vehicle</th>
-              <th className="px-4 py-3 text-left font-semibold">Driver</th>
-              <th className="px-4 py-3 text-left font-semibold">Submit Date/Time</th>
-              <th className="px-4 py-3 text-left font-semibold">Type</th>
-              <th className="px-4 py-3 text-left font-semibold">Original Amount</th>
-              <th className="px-4 py-3 text-left font-semibold">Approved Amount</th>
-              <th className="px-4 py-3 text-left font-semibold">Savings</th>
-              <th className="px-4 py-3 text-left font-semibold">Action Date/Time</th> {/* New Header */}
-              <th className="px-4 py-3 text-left font-semibold">Resolve Duration</th> {/* New Header */}
-              <th className="px-4 py-3 text-left font-semibold">Remarks</th>
-              <th className="px-4 py-3 text-left font-semibold">Receipt</th>
+              <th className="px-4 py-3 text-left font-semibold">{t('administration.expenses.table.headers.actions')}</th>
+              <th className="px-4 py-3 text-left font-semibold">{t('administration.expenses.table.headers.vehicle')}</th>
+              <th className="px-4 py-3 text-left font-semibold">{t('administration.expenses.table.headers.driver')}</th>
+              <th className="px-4 py-3 text-left font-semibold">{t('administration.expenses.table.headers.submitDateTime')}</th>
+              <th className="px-4 py-3 text-left font-semibold">{t('administration.expenses.table.headers.type')}</th>
+              <th className="px-4 py-3 text-left font-semibold">{t('administration.expenses.table.headers.originalAmount')}</th>
+              <th className="px-4 py-3 text-left font-semibold">{t('administration.expenses.table.headers.approvedAmount')}</th>
+              <th className="px-4 py-3 text-left font-semibold">{t('administration.expenses.table.headers.savings')}</th>
+              <th className="px-4 py-3 text-left font-semibold">{t('administration.expenses.table.headers.actionDateTime')}</th>
+              <th className="px-4 py-3 text-left font-semibold">{t('administration.expenses.table.headers.resolveDuration')}</th>
+              <th className="px-4 py-3 text-left font-semibold">{t('administration.expenses.table.headers.remarks')}</th>
+              <th className="px-4 py-3 text-left font-semibold">{t('administration.expenses.table.headers.receipt')}</th>
             </tr>
           </thead>
           <tbody>
@@ -294,11 +295,11 @@ const ExpenseTable = ({
                         onClick={() => onFilePreview(expense)}
                         className="text-xs whitespace-nowrap"
                       >
-                        {expense.receiptFile.mimetype?.startsWith('image/') ? '🖼️ Image' : '🖼️ Image'}
+                        {t('administration.expenses.table.viewImage')}
                       </Button>
                     ) : (
                       <Typography variant="small" className="text-gray-400 whitespace-nowrap">
-                        No file
+                        {t('administration.expenses.table.noFile')}
                       </Typography>
                     )}
                   </td>

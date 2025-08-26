@@ -8,10 +8,11 @@ import {
 /**
  * Calculate how long ago a timestamp was
  * @param {string|Date} timestamp - The timestamp to calculate from
+ * @param {Function} t - Translation function (optional)
  * @returns {string} - Formatted time difference
  */
-export const getTimeSinceUpdate = (timestamp) => {
-  if (!timestamp) return 'Unknown';
+export const getTimeSinceUpdate = (timestamp, t = null) => {
+  if (!timestamp) return t ? t('dashboard.status.unknown') : 'Unknown';
   
   const now = new Date();
   const then = new Date(timestamp);
@@ -20,9 +21,28 @@ export const getTimeSinceUpdate = (timestamp) => {
   const diffHours = Math.floor(diffMins / 60);
   const diffDays = Math.floor(diffHours / 24);
   
-  if (diffMins < 1) return 'Just now';
-  if (diffMins < 60) return `${diffMins} minute${diffMins > 1 ? 's' : ''} ago`;
-  if (diffHours < 24) return `${diffHours} hour${diffHours > 1 ? 's' : ''} ago`;
+  if (diffMins < 1) return t ? t('dashboard.driverStatus.justNow') : 'Just now';
+  if (diffMins < 60) {
+    if (t) {
+      return diffMins === 1 
+        ? `${diffMins} ${t('dashboard.driverStatus.minuteAgo')}`
+        : `${diffMins} ${t('dashboard.driverStatus.minutesAgo')}`;
+    }
+    return `${diffMins} minute${diffMins > 1 ? 's' : ''} ago`;
+  }
+  if (diffHours < 24) {
+    if (t) {
+      return diffHours === 1
+        ? `${diffHours} ${t('dashboard.driverStatus.hourAgo')}`
+        : `${diffHours} ${t('dashboard.driverStatus.hoursAgo')}`;
+    }
+    return `${diffHours} hour${diffHours > 1 ? 's' : ''} ago`;
+  }
+  if (t) {
+    return diffDays === 1
+      ? `${diffDays} ${t('dashboard.driverStatus.dayAgo')}`
+      : `${diffDays} ${t('dashboard.driverStatus.daysAgo')}`;
+  }
   return `${diffDays} day${diffDays > 1 ? 's' : ''} ago`;
 };
 
@@ -41,27 +61,34 @@ export const isDriverOnline = (driver) => {
 /**
  * Get driver status with time information
  * @param {Object} driver - The driver object
+ * @param {Function} t - Translation function (optional)
  * @returns {Object} - Status object with status, text, and color
  */
-export const getDriverStatus = (driver) => {
+export const getDriverStatus = (driver, t = null) => {
   const online = isDriverOnline(driver);
-  const timeSince = getTimeSinceUpdate(driver.lastKnownLocation?.timestamp);
+  const timeSince = getTimeSinceUpdate(driver.lastKnownLocation?.timestamp, t);
   
   if (online) {
     return {
       status: 'online',
-      text: 'Online',
+      text: t ? t('dashboard.status.online') : 'Online',
       color: 'green',
-      details: `Last updated ${timeSince}`
+      details: t 
+        ? `${t('dashboard.driverStatus.lastUpdated')} ${timeSince}`
+        : `Last updated ${timeSince}`
     };
   } else {
     return {
       status: 'offline',
-      text: 'Offline',
+      text: t ? t('dashboard.status.offline') : 'Offline',
       color: 'red',
       details: driver.lastKnownLocation?.timestamp 
-        ? `Offline since ${timeSince}`
-        : 'No recent location data'
+        ? (t 
+            ? `${t('dashboard.driverStatus.offlineSince')} ${timeSince}`
+            : `Offline since ${timeSince}`)
+        : (t 
+            ? t('dashboard.driverStatus.noRecentLocationData')
+            : 'No recent location data')
     };
   }
 };
@@ -348,8 +375,8 @@ export const generateDriverInfoContent = (driver, vehicles = []) => {
  * @param {Array} vehicles - Array of vehicles for finding assignments
  * @returns {Promise<Object>} - Enhanced driver data for card display
  */
-export const getEnhancedDriverCardDataAsync = async (driver, vehicles = []) => {
-  const status = getDriverStatus(driver);
+export const getEnhancedDriverCardDataAsync = async (driver, vehicles = [], t = null) => {
+  const status = getDriverStatus(driver, t);
   const assignedVehicle = findAssignedVehicle(driver, vehicles);
   
   // Try to get address using enhanced reverse geocoding
@@ -376,8 +403,8 @@ export const getEnhancedDriverCardDataAsync = async (driver, vehicles = []) => {
  * @param {Array} vehicles - Array of vehicles for finding assignments
  * @returns {Object} - Enhanced driver data for card display
  */
-export const getEnhancedDriverCardData = (driver, vehicles = []) => {
-  const status = getDriverStatus(driver);
+export const getEnhancedDriverCardData = (driver, vehicles = [], t = null) => {
+  const status = getDriverStatus(driver, t);
   const assignedVehicle = findAssignedVehicle(driver, vehicles);
   const address = getDriverAddress(driver.lastKnownLocation);
   

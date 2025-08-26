@@ -46,18 +46,40 @@
     "app": "应用",
     "loading": "加载中...",
     "no_vehicles": "无车辆",
-        "no_drivers": "无司机",
-    "status": {
-      "running": "运行中",
-      "stopped": "停止",
-      "idle": "空闲",
-      "parked": "停泊"
-    },
+    "no_drivers": "无司机",
     "driver": "司机:",
     "driverNotAssigned": "司机未分配",
     "noLocationData": "无位置数据",
     "lastUpdated": "最后更新:",
     "unknownStatus": "未知状态",
+    "driverStatus": {
+      "lastUpdated": "最后更新",
+      "offlineSince": "离线自",
+      "noRecentLocationData": "无最近位置数据",
+      "noMobileNumber": "无手机号码",
+      "noVehicleAssigned": "未分配车辆",
+      "justNow": "刚才",
+      "minuteAgo": "分钟前",
+      "minutesAgo": "分钟前",
+      "hourAgo": "小时前",
+      "hoursAgo": "小时前",
+      "dayAgo": "天前",
+      "daysAgo": "天前"
+    },
+    "status": {
+      "running": "运行中",
+      "stopped": "停止",
+      "idle": "空闲",
+      "parked": "停泊",
+      "active": "活跃",
+      "inactive": "非活跃",
+      "maintenance": "维护",
+      "available": "可用",
+      "busy": "忙碌",
+      "offline": "离线",
+      "online": "在线",
+      "unknown": "未知"
+    },
     "buttons": {
       "history": "历史",
       "batteryHealth": "电池健康",
@@ -81,6 +103,7 @@
     "confirm": "确认",
     "yes": "是",
     "no": "否",
+    "all": "全部",
     "comingSoon": "即将到来"
   },
   "notifications": {
@@ -98,6 +121,11 @@
       "thisMonth": "本月",
       "thisQuarter": "本季度",
       "thisYear": "今年"
+    },
+    "timePeriods": {
+      "ftd": "今日",
+      "mtd": "本月",
+      "total": "总计"
     },
     "kpi": {
       "totalKilometers": "总公里数",
@@ -332,6 +360,521 @@
         "routeCalculationFailed": "路线计算失败：",
         "selectedRouteNotFound": "未找到所选路线。",
         "routeMissingInfo": "路线缺少起点或终点信息。"
+      }
+    },
+    "routeOptimization": {
+      "title": "路线计算器",
+      "routePoints": "路线点",
+      "sourceGeofence": "起始地理围栏",
+      "destinationGeofence": "目标地理围栏",
+      "selectSource": "选择起点",
+      "selectDestination": "选择终点",
+      "returnToSource": "返回起点",
+      "checkpoint1": "检查点 1（可选）",
+      "checkpoint2": "检查点 2（可选）",
+      "checkpoint3": "检查点 3（可选）",
+      "none": "无",
+      "configureVehicleFuel": "配置车辆和燃料",
+      "reset": "重置",
+      "calculate": "计算",
+      "tripSummary": "行程摘要",
+      "distance": "距离",
+      "duration": "持续时间",
+      "fuelCost": "燃料成本",
+      "source": "起点",
+      "destination": "终点",
+      "checkpoints": "检查点",
+      "vehicleFuelConfig": {
+        "title": "车辆和燃料配置",
+        "subtitle": "自定义设置以进行准确的路线计算",
+        "vehicleInfo": "车辆信息",
+        "vehicleCategory": "车辆类别",
+        "vehicleType": "车辆类型",
+        "mileage": "里程数（公里/升）",
+        "fuelInfo": "燃料信息",
+        "fuelType": "燃料类型",
+        "fuelPrice": "燃料价格",
+        "cancel": "取消",
+        "applyConfig": "应用配置"
+      },
+      "history": {
+        "title": "路线优化历史",
+        "subtitle": "查看和管理您保存的路线计算",
+        "refresh": "刷新",
+        "errorLoading": "加载路线时出错",
+        "loading": "正在加载路线...",
+        "loadingSubtitle": "请稍候，我们正在获取您的路线数据",
+        "noRoutes": "未找到路线",
+        "noRoutesDescription": "使用上面的计算器创建您的第一个路线优化。您保存的路线将显示在这里，便于访问和管理。",
+        "routeName": "路线名称",
+        "vehicleDetails": "车辆详情",
+        "createdAt": "创建时间",
+        "previous": "上一页",
+        "next": "下一页",
+        "noCheckpoints": "无检查点"
+      }
+    }
+  },
+  "administration": {
+    "vehicles": {
+      "title": "车辆",
+      "searchPlaceholder": "按车辆号码搜索",
+      "bulkAssign": "批量分配",
+      "export": "导出",
+      "loading": "加载中...",
+      "noDriversAssigned": "没有分配司机",
+      "assignDriver": "分配司机",
+      "table": {
+        "vehicleNumber": "车辆号码",
+        "createdDate": "创建日期",
+        "expiryDate": "到期日期",
+        "deviceId": "设备ID",
+        "simNumber": "SIM卡号",
+        "assignedDrivers": "分配的司机",
+        "actions": "操作"
+      },
+      "dialog": {
+        "assignDriver": "分配司机",
+        "vehicleLabel": "车辆",
+        "loadingDrivers": "加载司机中...",
+        "selectDriver": "选择司机",
+        "selectDriverDescription": "从下面的列表中选择一个司机分配给这辆车。只显示可用的司机。",
+        "chooseDriver": "选择司机",
+        "noAvailableDrivers": "没有可用司机",
+        "noAvailableDriversDescription": "所有司机都已分配给这辆车或系统中不存在司机。",
+        "availableDriversCount": "{{count}} 个可用司机",
+        "cancel": "取消"
+      },
+      "errors": {
+        "fetchFailed": "获取车辆数据失败",
+        "fetchDriversFailed": "获取司机数据失败",
+        "driverMobileNotFound": "未找到司机手机号",
+        "driverAlreadyAssigned": "此司机已分配给另一辆车。请选择其他司机。",
+        "assignFailed": "分配司机失败",
+        "assignFailedWithMessage": "分配司机失败: {{message}}",
+        "unassignFailed": "取消分配司机失败",
+        "unassignFailedWithMessage": "取消分配司机失败: {{message}}"
+      },
+      "success": {
+        "driverAssigned": "司机分配成功！",
+        "driverUnassigned": "司机取消分配成功！"
+      }
+    },
+    "drivers": {
+      "title": "司机列表",
+      "active": "活跃",
+      "inactive": "非活跃",
+      "noData": "无数据",
+      "loading": "加载司机中...",
+      "noDriversAvailable": "没有可用的司机",
+      "bulkUpload": "批量上传",
+      "bulkAssign": "批量分配",
+      "addDriver": "添加司机",
+      "table": {
+        "name": "姓名",
+        "mobile": "手机",
+        "aadhaar": "身份证",
+        "dlNumber": "驾照号码",
+        "dlExpiry": "驾照到期",
+        "simTracking": "SIM卡追踪",
+        "status": "状态",
+        "tracking": "追踪",
+        "location": "位置"
+      },
+      "dlExpiry": {
+        "day": "天",
+        "days": "天",
+        "expiredAgo": "{{days}}{{unit}}前过期",
+        "expiresToday": "今天过期",
+        "daysLeft": "剩余{{days}}{{unit}}",
+        "invalidDate": "无效日期"
+      },
+      "status": {
+        "consented": "已同意",
+        "notConsented": "未同意",
+        "enabled": "已启用",
+        "disabled": "已禁用",
+        "tracked": "已追踪",
+        "notTracked": "未追踪",
+        "unknown": "未知"
+      },
+      "flyout": {
+        "title": "司机详情",
+        "close": "关闭",
+        "name": "姓名",
+        "mobile": "手机",
+        "aadhaar": "身份证",
+        "dlNumber": "驾照号码",
+        "dlExpiry": "驾照到期",
+        "consent": "同意",
+        "tracking": "追踪",
+        "location": "位置",
+        "entityId": "实体ID",
+        "enableTracking": "启用追踪",
+        "sendConsentSMS": "发送同意短信"
+      },
+      "errors": {
+        "fetchFailed": "获取司机失败",
+        "invalidMobileTooShort": "无效的手机号码：太短",
+        "invalidMobileFormat": "无效的手机号码格式",
+        "consentTimeout": "超时内未收到司机同意。",
+        "simTrackingFailed": "无法为此司机启用SIM卡追踪。这可能是由于无效的手机号码、重复导入、身份验证问题或服务器问题。请稍后重试或联系支持。",
+        "noEntityId": "未找到此司机启用追踪的实体ID。请确保已导入并获得同意。",
+        "trackingFailed": "启用追踪失败: {{message}}"
+      }
+    },
+    "attendance": {
+      "title": "司机考勤",
+      "loading": "加载中...",
+      "noData": "没有司机考勤数据",
+      "error": "错误",
+      "retry": "重试",
+      "status": {
+        "checkedIn": "已签到",
+        "checkedOut": "已签退",
+        "absent": "缺勤",
+        "unknown": "未知"
+      },
+      "stats": {
+        "totalDrivers": "总司机数",
+        "checkedIn": "已签到",
+        "checkedOut": "已签退", 
+        "absent": "缺勤",
+        "currentlyWorking": "正在工作",
+        "completedToday": "今日完成",
+        "notMarkedToday": "今日未标记"
+      },
+      "table": {
+        "driverName": "司机姓名",
+        "mobile": "手机",
+        "status": "状态",
+        "checkInTime": "签到时间",
+        "checkOutTime": "签退时间",
+        "workingHours": "工作时间"
+      },
+      "filter": {
+        "showing": "显示",
+        "drivers": "司机",
+        "clear": "清除筛选",
+        "checkedin": "已签到",
+        "checkedout": "已签退",
+        "absent": "缺勤"
+      },
+      "search": {
+        "label": "搜索司机",
+        "placeholder": "🔍 按姓名或手机号搜索司机..."
+      },
+      "errors": {
+        "fetchFailed": "获取考勤数据失败: {{message}}"
+      }
+    },
+    "expenses": {
+      "loading": {
+        "initialData": "正在加载费用数据..."
+      },
+      "tabs": {
+        "addExpense": "添加费用",
+        "allExpenses": "所有费用"
+      },
+      "filters": {
+        "title": "筛选器",
+        "clearFilters": "清除筛选器",
+        "exportCSV": "导出CSV",
+        "status": "状态",
+        "allStatus": "所有状态",
+        "vehicle": "车辆",
+        "allVehicles": "所有车辆",
+        "expenseType": "费用类型",
+        "allTypes": "所有类型",
+        "startDate": "开始日期/时间",
+        "endDate": "结束日期/时间"
+      },
+      "status": {
+        "pending": "待审批",
+        "approved": "已批准",
+        "rejected": "已拒绝",
+        "partiallyApproved": "部分批准"
+      },
+      "stats": {
+        "totalExpenses": "总费用",
+        "pending": "待审批",
+        "approved": "已批准",
+        "rejected": "已拒绝",
+        "partial": "部分批准",
+        "saved": "节省: {{amount}}"
+      },
+      "pagination": {
+        "pageInfo": "第 {{current}} 页，共 {{total}} 页",
+        "previous": "上一页",
+        "next": "下一页"
+      },
+      "exportCSV": {
+        "noData": "没有数据可导出"
+      },
+      "filePreview": {
+        "title": "文件预览",
+        "close": "关闭",
+        "receiptPreview": "收据预览",
+        "invalidFile": "无效或缺失文件"
+      },
+      "successDialog": {
+        "title": "成功！",
+        "message": "费用已添加，等待审批",
+        "ok": "确定"
+      },
+      "form": {
+        "fields": {
+          "selectVehicle": "选择车辆",
+          "searchVehicle": "搜索并选择车辆",
+          "driverName": "司机姓名",
+          "assignedDriver": "分配的司机",
+          "driverStatus": "司机状态",
+          "selectVehicleFirst": "先选择车辆",
+          "expenseType": "费用类型",
+          "expenseDateTime": "费用日期/时间",
+          "selectDateTime": "选择日期和时间",
+          "expenseAmount": "费用金额",
+          "uploadReceipt": "上传收据",
+          "remarks": "备注"
+        },
+        "placeholders": {
+          "searchVehicles": "输入搜索车辆...",
+          "selectExpenseType": "选择费用类型",
+          "selectDateTime": "点击选择日期和时间",
+          "enterAmount": "输入金额",
+          "remarks": "输入额外备注..."
+        },
+        "messages": {
+          "noVehiclesFound": "未找到匹配 \"{{searchTerm}}\" 的车辆",
+          "assignedTo": "📍 分配给 {{vehicleNumber}}",
+          "contact": "📞 联系方式: {{contact}}",
+          "noDriverAssigned": "此车辆未分配司机",
+          "noDriverWarning": "⚠️ 此车辆未分配司机。请先在车辆管理中为此车辆分配司机。",
+          "selectVehicleFirst": "💡 请先选择车辆以查看分配的司机",
+          "selected": "已选择",
+          "uploadFile": "点击上传或拖拽文件到此处",
+          "fileRestrictions": "最大5MB。支持JPG、PNG、PDF",
+          "charactersCount": "{{current}}/{{max}} 字符"
+        },
+        "buttons": {
+          "setCurrentTime": "设为当前时间",
+          "cancel": "取消",
+          "set": "设置",
+          "clear": "清除",
+          "remove": "移除",
+          "reset": "重置",
+          "addExpense": "添加费用",
+          "updateExpense": "更新费用"
+        },
+        "errors": {
+          "noAssignedDriver": "无法创建费用：此车辆未分配司机。请先在车辆管理中为此车辆分配司机。",
+          "driverRequired": "司机姓名是必填项，必须从车辆自动分配",
+          "driverInfoNotFound": "未找到司机信息。请选择有分配司机的有效车辆。",
+          "driverInfoRequired": "司机信息是必填项。请选择有分配司机的车辆。",
+          "missingFields": "缺少必填字段: {{fields}}",
+          "missingFormDataFields": "提交时缺少必填字段: {{fields}}",
+          "submitFailed": "提交表单失败"
+        }
+      },
+      "table": {
+        "headers": {
+          "actions": "操作",
+          "vehicle": "车辆",
+          "driver": "司机",
+          "submitDateTime": "提交日期/时间",
+          "type": "类型",
+          "originalAmount": "原始金额",
+          "approvedAmount": "批准金额",
+          "savings": "节省",
+          "actionDateTime": "操作日期/时间",
+          "resolveDuration": "处理时长",
+          "remarks": "备注",
+          "receipt": "收据"
+        },
+        "fields": {
+          "approvedAmount": "批准金额",
+          "adminRemarks": "管理员备注"
+        },
+        "buttons": {
+          "save": "保存",
+          "cancel": "取消",
+          "approve": "批准",
+          "reject": "拒绝",
+          "partial": "部分批准"
+        },
+        "noExpenses": "未找到费用",
+        "noExpensesSubtext": "尝试调整筛选器或添加新费用",
+        "viewImage": "🖼️ 查看",
+        "noFile": "无文件",
+        "errors": {
+          "validAmount": "请输入有效的批准金额",
+          "updateFailed": "更新费用状态失败。请重试。"
+        }
+      }
+    },
+    "users": {
+      "title": "用户管理",
+      "tabs": {
+        "vendors": "供应商",
+        "subUsers": "子用户",
+        "supervisors": "监督员"
+      },
+      "vendors": {
+        "title": "供应商管理",
+        "tableTitle": "供应商",
+        "addVendor": "添加供应商",
+        "userType": "供应商",
+        "columns": {
+          "companyName": "公司名称",
+          "contactNumber": "联系电话",
+          "pocName": "联系人姓名",
+          "email": "邮箱",
+          "address": "地址",
+          "gstAadhaar": "GST号码/身份证号码",
+          "verificationType": "验证类型"
+        },
+        "data": {
+          "gstNumber": "GST号码",
+          "aadhaarNumber": "身份证号码"
+        },
+        "messages": {
+          "addSuccess": "供应商添加成功！"
+        },
+        "addModal": {
+          "title": "添加新供应商",
+          "fields": {
+            "companyName": "公司名称 *",
+            "contactNumber": "联系电话 *",
+            "pocName": "联系人姓名 *",
+            "email": "邮箱 *",
+            "address": "地址",
+            "verificationType": "验证类型 *",
+            "verificationNumber": "GST号码/身份证号码",
+            "gstCertificate": "上传GST证书"
+          },
+          "placeholders": {
+            "address": "请输入包含城市、省份和邮政编码的完整地址",
+            "gstNumber": "22AAAAA0000A1Z5",
+            "aadhaarNumber": "123456789012（12位数字）",
+            "verificationNumber": "请输入GST号码或身份证号码"
+          },
+          "options": {
+            "gstNumber": "GST号码",
+            "aadhaarNumber": "身份证号码"
+          },
+          "buttons": {
+            "chooseFile": "选择文件",
+            "remove": "删除",
+            "cancel": "取消",
+            "addVendor": "添加供应商"
+          },
+          "fileInfo": "支持的格式：PDF、JPEG、JPG、PNG（最大5MB）",
+          "requiredFieldsNote": "* 必填字段",
+          "errors": {
+            "invalidFileType": "请上传有效文件（PDF、JPEG、JPG或PNG）",
+            "fileSizeLimit": "文件大小应小于5MB",
+            "requiredFields": "请填写所有必填字段（公司名称、联系人姓名、邮箱、联系电话）",
+            "invalidEmail": "请输入有效的邮箱地址",
+            "invalidPhone": "请输入有效的联系电话",
+            "selectVerificationType": "请选择验证类型",
+            "enterVerificationNumber": "请输入GST号码或身份证号码",
+            "invalidGST": "请输入有效的GST号码（15位字符：22AAAAA0000A1Z5）",
+            "invalidAadhaar": "请输入有效的身份证号码（12位数字）",
+            "gstCertificateRequired": "选择GST号码时请上传GST证书"
+          }
+        }
+      },
+      "subUsers": {
+        "title": "子用户管理",
+        "tableTitle": "子用户",
+        "addSubUser": "添加子用户",
+        "userType": "子用户",
+        "columns": {
+          "userName": "用户名",
+          "role": "角色",
+          "department": "部门",
+          "manager": "管理者",
+          "contactNumber": "联系电话",
+          "status": "状态",
+          "edit": "编辑",
+          "delete": "删除"
+        },
+        "data": {
+          "driver": "驾驶员",
+          "assistantManager": "助理经理",
+          "dispatcher": "调度员",
+          "transportation": "运输",
+          "operations": "运营",
+          "logistics": "物流",
+          "active": "活跃",
+          "inactive": "非活跃",
+          "general": "一般",
+          "notAssigned": "N/A"
+        },
+        "addModal": {
+          "title": "添加新子用户"
+        }
+      },
+      "supervisors": {
+        "title": "监督员管理",
+        "tableTitle": "监督员",
+        "addSupervisor": "添加监督员",
+        "userType": "监督员",
+        "columns": {
+          "supervisorName": "监督员姓名",
+          "department": "部门",
+          "teamSize": "团队规模",
+          "contactNumber": "联系电话",
+          "email": "邮箱",
+          "status": "状态",
+          "edit": "编辑",
+          "delete": "删除"
+        },
+        "data": {
+          "transportation": "运输",
+          "operations": "运营",
+          "logistics": "物流",
+          "active": "活跃",
+          "general": "一般"
+        },
+        "addModal": {
+          "title": "添加新监督员"
+        }
+      },
+      "addModal": {
+        "fields": {
+          "userName": "用户名",
+          "vendorName": "供应商名称",
+          "supervisorName": "监督员姓名",
+          "email": "邮箱",
+          "phoneNumber": "电话号码",
+          "role": "角色",
+          "company": "公司",
+          "department": "部门",
+          "manager": "管理者",
+          "teamSize": "团队规模"
+        },
+        "roles": {
+          "primaryContact": "主要联系人",
+          "manager": "经理",
+          "coordinator": "协调员",
+          "driver": "驾驶员",
+          "assistantManager": "助理经理",
+          "dispatcher": "调度员",
+          "operator": "操作员",
+          "teamLead": "团队负责人",
+          "departmentHead": "部门主管",
+          "operationsManager": "运营经理",
+          "admin": "管理员",
+          "user": "用户"
+        },
+        "buttons": {
+          "cancel": "取消",
+          "add": "添加"
+        },
+        "errors": {
+          "requiredFields": "请填写必填字段"
+        }
       }
     }
   }

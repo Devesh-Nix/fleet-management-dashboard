@@ -161,7 +161,7 @@ const FleetUtilization = () => {
         <div className="grid grid-cols-3 gap-3 mb-4">
           <div className="text-center">
             <Typography variant="small" className="text-gray-600 font-medium mb-1">
-              FTD
+              {t("fleet.timePeriods.ftd")}
             </Typography>
             <Typography variant="h6" className={`font-bold ${colorClasses.text}`}>
               {data.ftd}
@@ -170,7 +170,7 @@ const FleetUtilization = () => {
 
           <div className="text-center border-l border-r border-gray-300">
             <Typography variant="small" className="text-gray-600 font-medium mb-1">
-              MTD
+              {t("fleet.timePeriods.mtd")}
             </Typography>
             <Typography variant="h6" className={`font-bold ${colorClasses.text}`}>
               {data.mtd}
@@ -179,7 +179,7 @@ const FleetUtilization = () => {
 
           <div className="text-center">
             <Typography variant="small" className="text-gray-700 font-semibold mb-1">
-              TOTAL
+              {t("fleet.timePeriods.total")}
             </Typography>
             <Typography variant="h5" className={`font-bold ${colorClasses.text}`}>
               {data.total}

@@ -38,7 +38,7 @@ export const LanguageProvider = ({ children }) => {
 
   // Countries configuration (moved from Topbar)
   const countries = [
-    { code: "in", name: "INDIA", nativeName: "भारत", flag: "https://flagcdn.com/w40/in.png" },
+    { code: "in", name: "INDIA", nativeName: "INDIA", flag: "https://flagcdn.com/w40/in.png" },
     { code: "th", name: "THAILAND", nativeName: "ประเทศไทย", flag: "https://flagcdn.com/w40/th.png" },
     { code: "cn", name: "CHINA", nativeName: "中国", flag: "https://flagcdn.com/w40/cn.png" },
     { code: "jp", name: "JAPAN", nativeName: "日本", flag: "https://flagcdn.com/w40/jp.png" },

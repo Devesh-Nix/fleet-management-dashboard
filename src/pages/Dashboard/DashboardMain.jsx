@@ -244,16 +244,16 @@ export default function DashboardMain() {
       }
 
       // Initially set basic enhanced data
-      const basicEnhanced = drivers.map(driver => getEnhancedDriverCardData(driver, vehicles));
+      const basicEnhanced = drivers.map(driver => getEnhancedDriverCardData(driver, vehicles, t));
       setEnhancedDrivers(basicEnhanced);
 
       // Then update with proper addresses asynchronously
       const enhancedPromises = drivers.map(async (driver) => {
         try {
-          return await getEnhancedDriverCardDataAsync(driver, vehicles);
+          return await getEnhancedDriverCardDataAsync(driver, vehicles, t);
         } catch (error) {
           console.warn('Failed to enhance driver data:', driver.driverName, error);
-          return getEnhancedDriverCardData(driver, vehicles);
+          return getEnhancedDriverCardData(driver, vehicles, t);
         }
       });
 
@@ -266,7 +266,7 @@ export default function DashboardMain() {
     };
 
     enhanceDriverData();
-  }, [drivers, vehicles]);
+  }, [drivers, vehicles, t]);
 
   // Reset filter when switching tabs
   useEffect(() => {
@@ -925,7 +925,7 @@ export default function DashboardMain() {
                           <div className="flex items-center gap-2 mb-2">
                             <span className="text-blue-500">📱</span>
                             <Typography variant="small" className="text-gray-700">
-                              {enhancedDriver.mobile || 'No mobile number'}
+                              {enhancedDriver.mobile || t("dashboard.driverStatus.noMobileNumber")}
                             </Typography>
                           </div>
                           
@@ -933,7 +933,7 @@ export default function DashboardMain() {
                           <div className="flex items-center gap-2 mb-2">
                             <span className={enhancedDriver.assignedVehicle ? "text-green-500" : "text-gray-400"}>🚗</span>
                             <Typography variant="small" className={enhancedDriver.assignedVehicle ? "text-gray-700" : "text-gray-400 italic"}>
-                              {enhancedDriver.assignedVehicle || 'No vehicle assigned'}
+                              {enhancedDriver.assignedVehicle || t("dashboard.driverStatus.noVehicleAssigned")}
                             </Typography>
                           </div>
                           

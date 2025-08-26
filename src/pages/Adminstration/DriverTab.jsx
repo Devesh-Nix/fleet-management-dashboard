@@ -5,6 +5,7 @@ import ReactDOM from "react-dom";
 import AddDriverModal from "../../components/AddDriverModal";
 import BulkUploadDriverModal from "../../components/BulkUploadDriverModal";
 import BulkAssignVehicleDriverModal from "../../components/BulkAssignVehicleDriverModal";
+import { useTranslation } from "react-i18next";
 
 // --- SmartTrail API configuration (Now using fetch) ---
 const SMARTTRAIL_BASE_URL = 'https://smarttrail.telenity.com/trail-rest';
@@ -162,27 +163,31 @@ export const getConsentBearerToken = async () => {
 // --- End Consent API configuration ---
 
 
-const ToggleSwitch = ({ checked, onChange, disabled = false, className = "" }) => (
-  <div className={`flex items-center ${className}`}>
-    <button
-      type="button"
-      onClick={onChange}
-      disabled={disabled}
-      className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 ${checked ? 'bg-green-500' : 'bg-gray-300'
-        } ${disabled ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'}`}
-    >
-      <span
-        className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${checked ? 'translate-x-6' : 'translate-x-1'
-          }`}
-      />
-    </button>
-    <span className="ml-2 text-xs text-gray-600">
-      {checked ? "Active" : "Inactive"}
-    </span>
-  </div>
-);
+const ToggleSwitch = ({ checked, onChange, disabled = false, className = "" }) => {
+  const { t } = useTranslation();
+  return (
+    <div className={`flex items-center ${className}`}>
+      <button
+        type="button"
+        onClick={onChange}
+        disabled={disabled}
+        className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 ${checked ? 'bg-green-500' : 'bg-gray-300'
+          } ${disabled ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'}`}
+      >
+        <span
+          className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${checked ? 'translate-x-6' : 'translate-x-1'
+            }`}
+        />
+      </button>
+      <span className="ml-2 text-xs text-gray-600">
+        {checked ? t("administration.drivers.active") : t("administration.drivers.inactive")}
+      </span>
+    </div>
+  );
+};
 
 export default function DriverTab() {
+  const { t } = useTranslation();
   const [drivers, setDrivers] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -306,17 +311,17 @@ export default function DriverTab() {
   const getDLExpiryStatus = (dlExpiryDate) => {
     if (!dlExpiryDate) {
       return { 
-        display: 'No Data',
+        display: t("administration.drivers.noData"),
         className: 'text-gray-500',
         daysLeft: null,
-        daysLeftDisplay: 'No Data'
+        daysLeftDisplay: t("administration.drivers.noData")
       };
     }
 
     // Format the expiry date for display
     let displayDate = 'N/A';
     let daysLeft = null;
-    let daysLeftDisplay = 'No Data';
+    let daysLeftDisplay = t("administration.drivers.noData");
     let className = 'text-gray-500';
     
     try {
@@ -334,24 +339,33 @@ export default function DriverTab() {
       
       if (diffDays < 0) {
         // Expired
-        daysLeftDisplay = `Expired ${Math.abs(diffDays)} ${Math.abs(diffDays) === 1 ? 'day' : 'days'} ago`;
+        daysLeftDisplay = t("administration.drivers.dlExpiry.expiredAgo", { 
+          days: Math.abs(diffDays), 
+          unit: Math.abs(diffDays) === 1 ? t("administration.drivers.dlExpiry.day") : t("administration.drivers.dlExpiry.days") 
+        });
         className = 'text-red-600 font-semibold';
       } else if (diffDays === 0) {
         // Expiring today
-        daysLeftDisplay = 'Expires today';
+        daysLeftDisplay = t("administration.drivers.dlExpiry.expiresToday");
         className = 'text-red-600 font-semibold';
       } else if (diffDays <= 90) {
         // 90 days or less - show in red
-        daysLeftDisplay = `${diffDays} ${diffDays === 1 ? 'day' : 'days'} left`;
+        daysLeftDisplay = t("administration.drivers.dlExpiry.daysLeft", { 
+          days: diffDays, 
+          unit: diffDays === 1 ? t("administration.drivers.dlExpiry.day") : t("administration.drivers.dlExpiry.days") 
+        });
         className = 'text-red-600 font-semibold';
       } else {
         // More than 90 days - show in green
-        daysLeftDisplay = `${diffDays} ${diffDays === 1 ? 'day' : 'days'} left`;
+        daysLeftDisplay = t("administration.drivers.dlExpiry.daysLeft", { 
+          days: diffDays, 
+          unit: diffDays === 1 ? t("administration.drivers.dlExpiry.day") : t("administration.drivers.dlExpiry.days") 
+        });
         className = 'text-green-600 font-semibold';
       }
     } catch (error) {
       console.error('Error calculating DL expiry days:', error);
-      daysLeftDisplay = 'Invalid date';
+      daysLeftDisplay = t("administration.drivers.dlExpiry.invalidDate");
       className = 'text-gray-500';
     }
     
@@ -374,7 +388,7 @@ export default function DriverTab() {
           Authorization: userAuthToken ? `Bearer ${userAuthToken}` : "",
         },
       });
-      if (!response.ok) throw new Error("Failed to fetch drivers");
+      if (!response.ok) throw new Error(t("administration.drivers.errors.fetchFailed"));
       const data = await response.json();
       const driversData = Array.isArray(data) ? data : data.data || [];
       // Fetch all statuses synchronously for each driver
@@ -578,7 +592,7 @@ Data will remain confidential.
         let rawMobile = String(driver.mobile).replace(/\D/g, "");
 
         if (rawMobile.length < 10) {
-          throw new Error("Invalid mobile number: too short");
+          throw new Error(t("administration.drivers.errors.invalidMobileTooShort"));
         }
 
         if (rawMobile.length === 10) {
@@ -590,7 +604,7 @@ Data will remain confidential.
         } else if (rawMobile.length > 12) {
           rawMobile = "91" + rawMobile.slice(-10);
         } else {
-          throw new Error("Invalid mobile number format");
+          throw new Error(t("administration.drivers.errors.invalidMobileFormat"));
         }
 
         const importPayload = {
@@ -669,7 +683,7 @@ Data will remain confidential.
         }
 
         if (!consentGiven) {
-          throw new Error("Consent not received from driver within timeout.");
+          throw new Error(t("administration.drivers.errors.consentTimeout"));
         }
 
         console.log(`Driver ${driverId} eligibility updated to: ${newEligible}`);
@@ -678,9 +692,7 @@ Data will remain confidential.
       console.error("Error updating driver eligibility:", err);
 
       alert(
-        "Failed to enable SIM tracking for this driver. " +
-        "This may be due to an invalid mobile number, duplicate import, authentication issue, or a server issue. " +
-        "Please try again later or contact support.\n\n" +
+        t("administration.drivers.errors.simTrackingFailed") + "\n\n" +
         (err.message || "")
       );
 
@@ -706,7 +718,7 @@ Data will remain confidential.
     const driver = drivers.find(d => d._id === driverId);
     const entityId = driver.simTrackEntityId;
     if (!entityId) {
-      alert("No entity ID found for this driver to enable tracking. Please ensure they are imported and consented.");
+      alert(t("administration.drivers.errors.noEntityId"));
       return;
     }
     try {
@@ -742,7 +754,7 @@ Data will remain confidential.
       }
     } catch (err) {
       console.error("Failed to enable tracking:", err);
-      alert("Failed to enable tracking: " + err.message);
+      alert(t("administration.drivers.errors.trackingFailed", { message: err.message }));
     }
   };
 
@@ -752,22 +764,22 @@ Data will remain confidential.
 
   const renderTable = () => {
     if (drivers.length === 0) {
-      return <p className="text-gray-500 p-4">No drivers available</p>;
+      return <p className="text-gray-500 p-4">{t("administration.drivers.noDriversAvailable")}</p>;
     }
     return (
       <div className="overflow-x-auto max-h-96 overflow-y-auto">
         <table className="w-full min-w-max table-auto text-left">
           <thead className="sticky top-0 bg-blue-gray-50 z-10">
             <tr>
-              <th className="p-3">Name</th>
-              <th className="p-3">Mobile</th>
-              <th className="p-3">Aadhaar</th>
-              <th className="p-3">DL Number</th>
-              <th className="p-3">DL Expiry</th>
-              <th className="p-3">Sim Tracking</th>
-              <th className="p-3">Status</th>
-              <th className="p-3">Tracking</th>
-              <th className="p-3">Location</th>
+              <th className="p-3">{t("administration.drivers.table.name")}</th>
+              <th className="p-3">{t("administration.drivers.table.mobile")}</th>
+              <th className="p-3">{t("administration.drivers.table.aadhaar")}</th>
+              <th className="p-3">{t("administration.drivers.table.dlNumber")}</th>
+              <th className="p-3">{t("administration.drivers.table.dlExpiry")}</th>
+              <th className="p-3">{t("administration.drivers.table.simTracking")}</th>
+              <th className="p-3">{t("administration.drivers.table.status")}</th>
+              <th className="p-3">{t("administration.drivers.table.tracking")}</th>
+              <th className="p-3">{t("administration.drivers.table.location")}</th>
             </tr>
           </thead>
           <tbody>
@@ -806,7 +818,9 @@ Data will remain confidential.
                         ? "bg-yellow-100 text-yellow-800"
                         : "bg-gray-100 text-gray-800"
                     }`}>
-                    {driver.consentStatus || "Unknown"}
+                    {driver.consentStatus === "Consented" ? t("administration.drivers.status.consented") :
+                     driver.consentStatus === "Not Consented" ? t("administration.drivers.status.notConsented") :
+                     t("administration.drivers.status.unknown")}
                   </span>
                 </td>
                 <td className="p-3">
@@ -816,7 +830,9 @@ Data will remain confidential.
                         ? "bg-yellow-100 text-yellow-800"
                         : "bg-gray-100 text-gray-800"
                     }`}>
-                    {driver.trackingStatus || "Unknown"}
+                    {driver.trackingStatus === "Enabled" ? t("administration.drivers.status.enabled") :
+                     driver.trackingStatus === "Disabled" ? t("administration.drivers.status.disabled") :
+                     t("administration.drivers.status.unknown")}
                   </span>
                 </td>
                 <td className="p-3">
@@ -826,7 +842,9 @@ Data will remain confidential.
                         ? "bg-yellow-100 text-yellow-800"
                         : "bg-gray-100 text-gray-800"
                     }`}>
-                    {driver.locationTracked || "Unknown"}
+                    {driver.locationTracked === "Tracked" ? t("administration.drivers.status.tracked") :
+                     driver.locationTracked === "Not Tracked" ? t("administration.drivers.status.notTracked") :
+                     t("administration.drivers.status.unknown")}
                   </span>
                 </td>
               </tr>
@@ -841,7 +859,7 @@ Data will remain confidential.
     <div className="p-4">
       <div className="flex justify-between items-center mb-4">
         <Typography variant="h5" className="font-bold">
-          Drivers List
+          {t("administration.drivers.title")}
         </Typography>
         <div className="flex gap-2">
           <Button
@@ -849,26 +867,26 @@ Data will remain confidential.
             onClick={() => setShowBulkModal(true)}
             className="min-w-[120px]"
           >
-            Bulk Upload
+            {t("administration.drivers.bulkUpload")}
           </Button>
           <Button
             size="md"
             onClick={() => setShowBulkAssignModal(true)}
             className="min-w-[120px]"
           >
-            Bulk Assign
+            {t("administration.drivers.bulkAssign")}
           </Button>
           <Button
             size="md"
             onClick={() => setShowModal(true)}
             className="min-w-[120px]"
           >
-            Add Driver
+            {t("administration.drivers.addDriver")}
           </Button>
         </div>
       </div>
 
-      {loading && <p className="text-gray-600">Loading drivers...</p>}
+      {loading && <p className="text-gray-600">{t("administration.drivers.loading")}</p>}
       {error && <p className="text-red-500">{error}</p>}
       {!loading && !error && renderTable()}
 
@@ -906,7 +924,7 @@ Data will remain confidential.
         <div className="fixed top-0 right-0 h-full w-96 bg-white shadow-lg border-l z-50 overflow-y-auto">
           <div className="p-4 border-b flex justify-between items-center">
             <Typography variant="h6" className="font-semibold">
-              Driver Details
+              {t("administration.drivers.flyout.title")}
             </Typography>
             <Button 
               size="md" 
@@ -914,16 +932,16 @@ Data will remain confidential.
               onClick={closeFlyout}
               className="min-w-[120px]"
             >
-              Close
+              {t("administration.drivers.flyout.close")}
             </Button>
           </div>
           <div className="p-4 space-y-2">
-            <p><strong>Name:</strong> {selectedDriver.driverName || "N/A"}</p>
-            <p><strong>Mobile:</strong> {selectedDriver.mobile || "N/A"}</p>
-            <p><strong>Aadhaar:</strong> {selectedDriver.aadhar || "N/A"}</p>
-            <p><strong>DL Number:</strong> {selectedDriver.dlNumber || "N/A"}</p>
+            <p><strong>{t("administration.drivers.flyout.name")}:</strong> {selectedDriver.driverName || "N/A"}</p>
+            <p><strong>{t("administration.drivers.flyout.mobile")}:</strong> {selectedDriver.mobile || "N/A"}</p>
+            <p><strong>{t("administration.drivers.flyout.aadhaar")}:</strong> {selectedDriver.aadhar || "N/A"}</p>
+            <p><strong>{t("administration.drivers.flyout.dlNumber")}:</strong> {selectedDriver.dlNumber || "N/A"}</p>
             <div>
-              <strong>DL Expiry:</strong>
+              <strong>{t("administration.drivers.flyout.dlExpiry")}:</strong>
               <div className="ml-4 mt-1">
                 <div className={getDLExpiryStatus(selectedDriver.dlExpiryDate).className}>
                   {getDLExpiryStatus(selectedDriver.dlExpiryDate).daysLeftDisplay}
@@ -933,10 +951,22 @@ Data will remain confidential.
                 </div>
               </div>
             </div>
-            <p><strong>Consent:</strong> {selectedDriver.consentStatus}</p>
-            <p><strong>Tracking:</strong> {selectedDriver.trackingStatus}</p>
-            <p><strong>Location:</strong> {selectedDriver.locationTracked}</p>
-            <p><strong>Entity ID:</strong> {selectedDriver.simTrackEntityId || "N/A"}</p>
+            <p><strong>{t("administration.drivers.flyout.consent")}:</strong> {
+              selectedDriver.consentStatus === "Consented" ? t("administration.drivers.status.consented") :
+              selectedDriver.consentStatus === "Not Consented" ? t("administration.drivers.status.notConsented") :
+              t("administration.drivers.status.unknown")
+            }</p>
+            <p><strong>{t("administration.drivers.flyout.tracking")}:</strong> {
+              selectedDriver.trackingStatus === "Enabled" ? t("administration.drivers.status.enabled") :
+              selectedDriver.trackingStatus === "Disabled" ? t("administration.drivers.status.disabled") :
+              t("administration.drivers.status.unknown")
+            }</p>
+            <p><strong>{t("administration.drivers.flyout.location")}:</strong> {
+              selectedDriver.locationTracked === "Tracked" ? t("administration.drivers.status.tracked") :
+              selectedDriver.locationTracked === "Not Tracked" ? t("administration.drivers.status.notTracked") :
+              t("administration.drivers.status.unknown")
+            }</p>
+            <p><strong>{t("administration.drivers.flyout.entityId")}:</strong> {selectedDriver.simTrackEntityId || "N/A"}</p>
 
             <Button
               size="md"
@@ -944,7 +974,7 @@ Data will remain confidential.
               className="mt-4 min-w-[140px]"
               disabled={selectedDriver.trackingStatus === "Enabled"}
             >
-              Enable Tracking
+              {t("administration.drivers.flyout.enableTracking")}
             </Button>
 
             <Button
@@ -952,7 +982,7 @@ Data will remain confidential.
               onClick={() => sendSMSToDriver(selectedDriver.mobile, selectedDriver.driverName)}
               className="mt-2 min-w-[160px]"
             >
-              Send Consent SMS
+              {t("administration.drivers.flyout.sendConsentSMS")}
             </Button>
           </div>
         </div>

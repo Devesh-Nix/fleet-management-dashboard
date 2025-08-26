@@ -10,9 +10,12 @@ import {
 import { MagnifyingGlassIcon, XMarkIcon } from "@heroicons/react/24/outline";
 import { attendanceAPI } from "../../services/api";
 import { formatDateTime, attendanceUtils } from "../../utils/attendanceUtils";
+import { useTranslation } from "react-i18next";
 
 // Status Badge Component (reused from ExpenseTab pattern)
 const StatusBadge = ({ status }) => {
+  const { t } = useTranslation();
+  
   const getStatusColor = (status) => {
     switch (status) {
       case "checked-in": return "bg-green-100 text-green-800";
@@ -22,9 +25,18 @@ const StatusBadge = ({ status }) => {
     }
   };
 
+  const getStatusText = (status) => {
+    switch (status) {
+      case "checked-in": return t("administration.attendance.status.checkedIn");
+      case "checked-out": return t("administration.attendance.status.checkedOut");
+      case "absent": return t("administration.attendance.status.absent");
+      default: return t("administration.attendance.status.unknown");
+    }
+  };
+
   return (
     <span className={`px-2 py-1 rounded-full text-xs font-medium ${getStatusColor(status)}`}>
-      {status.replace('-', ' ').toUpperCase()}
+      {getStatusText(status).toUpperCase()}
     </span>
   );
 };
@@ -61,6 +73,8 @@ const StatsCard = ({ title, value, subtitle, color, icon, onClick }) => {
 
 // Attendance Table Component
 const AttendanceTable = ({ data, loading }) => {
+  const { t } = useTranslation();
+  
   if (loading) {
     return (
       <div className="flex justify-center items-center h-64">
@@ -76,32 +90,32 @@ const AttendanceTable = ({ data, loading }) => {
           <tr className="border-b border-blue-gray-100 bg-blue-gray-50/50">
             <th className="p-3 text-left">
               <Typography variant="small" color="blue-gray" className="font-semibold">
-                Driver Name
+                {t("administration.attendance.table.driverName")}
               </Typography>
             </th>
             <th className="p-3 text-left">
               <Typography variant="small" color="blue-gray" className="font-semibold">
-                Mobile
+                {t("administration.attendance.table.mobile")}
               </Typography>
             </th>
             <th className="p-3 text-left">
               <Typography variant="small" color="blue-gray" className="font-semibold">
-                Status
+                {t("administration.attendance.table.status")}
               </Typography>
             </th>
             <th className="p-3 text-left">
               <Typography variant="small" color="blue-gray" className="font-semibold">
-                Check-in Time
+                {t("administration.attendance.table.checkInTime")}
               </Typography>
             </th>
             <th className="p-3 text-left">
               <Typography variant="small" color="blue-gray" className="font-semibold">
-                Check-out Time
+                {t("administration.attendance.table.checkOutTime")}
               </Typography>
             </th>
             <th className="p-3 text-left">
               <Typography variant="small" color="blue-gray" className="font-semibold">
-                Working Hours
+                {t("administration.attendance.table.workingHours")}
               </Typography>
             </th>
           </tr>
@@ -153,7 +167,7 @@ const AttendanceTable = ({ data, loading }) => {
             <tr>
               <td colSpan="6" className="p-8 text-center">
                 <Typography variant="small" color="gray">
-                  {loading ? "Loading..." : "No driver attendance data available"}
+                  {loading ? t("administration.attendance.loading") : t("administration.attendance.noData")}
                 </Typography>
               </td>
             </tr>
@@ -165,6 +179,7 @@ const AttendanceTable = ({ data, loading }) => {
 };
 
 export default function DriverAttendanceTab() {
+  const { t } = useTranslation();
   const [attendanceData, setAttendanceData] = useState([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
@@ -181,7 +196,7 @@ export default function DriverAttendanceTab() {
       setAttendanceData(data.data || []);
       setFilteredData(data.data || []);
     } catch (err) {
-      setError(`Failed to fetch attendance data: ${err.message}`);
+      setError(t("administration.attendance.errors.fetchFailed", { message: err.message }));
       console.error("Error fetching attendance data:", err);
       // Set empty data on error to prevent app crash
       setAttendanceData([]);
@@ -272,32 +287,32 @@ export default function DriverAttendanceTab() {
   const renderStats = () => (
     <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
       <StatsCard
-        title="Total Drivers"
+        title={t("administration.attendance.stats.totalDrivers")}
         value={stats.total}
         icon=""
         color={activeFilter === "all" ? "blue" : "gray"}
         onClick={() => handleTileClick("all")}
       />
       <StatsCard
-        title="Checked In"
+        title={t("administration.attendance.stats.checkedIn")}
         value={stats.checkedIn}
-        subtitle="Currently working"
+        subtitle={t("administration.attendance.stats.currentlyWorking")}
         icon=""
         color={activeFilter === "checked-in" ? "green" : "gray"}
         onClick={() => handleTileClick("checked-in")}
       />
       <StatsCard
-        title="Checked Out"
+        title={t("administration.attendance.stats.checkedOut")}
         value={stats.checkedOut}
-        subtitle="Completed today"
+        subtitle={t("administration.attendance.stats.completedToday")}
         icon=""
         color={activeFilter === "checked-out" ? "blue" : "gray"}
         onClick={() => handleTileClick("checked-out")}
       />
       <StatsCard
-        title="Absent"
+        title={t("administration.attendance.stats.absent")}
         value={stats.absent}
-        subtitle="Not marked today"
+        subtitle={t("administration.attendance.stats.notMarkedToday")}
         icon=""
         color={activeFilter === "absent" ? "red" : "gray"}
         onClick={() => handleTileClick("absent")}
@@ -310,7 +325,7 @@ export default function DriverAttendanceTab() {
       <Card>
         <CardBody>
           <Typography color="red" className="text-center">
-            Error: {error}
+            {t("administration.attendance.error")}: {error}
           </Typography>
           <div className="flex justify-center mt-4">
             <Button 
@@ -322,7 +337,7 @@ export default function DriverAttendanceTab() {
                 minWidth: '120px'
               }}
             >
-              Retry
+              {t("administration.attendance.retry")}
             </Button>
           </div>
         </CardBody>
@@ -340,7 +355,7 @@ export default function DriverAttendanceTab() {
         <div className="p-3 bg-blue-50 border border-blue-200 rounded-lg">
           <div className="flex items-center justify-between">
             <Typography variant="small" color="blue" className="font-medium">
-              Showing: {activeFilter.charAt(0).toUpperCase() + activeFilter.slice(1).replace('-', ' ')} drivers ({filteredData.length})
+              {t("administration.attendance.filter.showing")}: {t(`administration.attendance.filter.${activeFilter.replace('-', '')}`)} {t("administration.attendance.filter.drivers")} ({filteredData.length})
             </Typography>
             <Button
               size="md"
@@ -352,7 +367,7 @@ export default function DriverAttendanceTab() {
                 minWidth: '120px'
               }}
             >
-              Clear Filter
+              {t("administration.attendance.filter.clear")}
             </Button>
           </div>
         </div>
@@ -365,18 +380,18 @@ export default function DriverAttendanceTab() {
           <CardBody>
             <div className="flex justify-between items-center mb-4">
               <Typography variant="h6">
-                Driver Attendance
+                {t("administration.attendance.title")}
               </Typography>
               <div className="w-80">
                 <Typography variant="small" color="gray" className="mb-1 font-medium">
-                  Search Drivers
+                  {t("administration.attendance.search.label")}
                 </Typography>
                 <div className="relative">
                   <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
                     <MagnifyingGlassIcon className="h-5 w-5 text-gray-400" />
                   </div>
                   <Input
-                    placeholder="🔍 Search drivers by name or mobile number..."
+                    placeholder={t("administration.attendance.search.placeholder")}
                     value={searchTerm}
                     onChange={handleSearchChange}
                     className="!border-t-blue-gray-200 focus:!border-t-blue-500 !pl-10 !pr-10"

@@ -5,24 +5,24 @@ import Button from "../common/Button";
 import SimpleTable from "../SimpleTable";
 import AddUserModal from "./AddUserModal";
 
-export default function SubUserTab() {
+export default function SubUserTab({ t }) {
   // Columns specific to Sub Users
   const subUserColumns = [
-    "User Name",
-    "Role",
-    "Department",
-    "Manager",
-    "Contact Number",
-    "Status",
-    "Edit",
-    "Delete",
+    t('administration.users.subUsers.columns.userName'),
+    t('administration.users.subUsers.columns.role'),
+    t('administration.users.subUsers.columns.department'),
+    t('administration.users.subUsers.columns.manager'),
+    t('administration.users.subUsers.columns.contactNumber'),
+    t('administration.users.subUsers.columns.status'),
+    t('administration.users.subUsers.columns.edit'),
+    t('administration.users.subUsers.columns.delete'),
   ];
 
   // Example initial data for Sub Users
   const [subUserData, setSubUserData] = useState([
-    ["John Smith", "Driver", "Transportation", "Mike Johnson", "+91-9876543210", "Active", "Edit", "Delete"],
-    ["Sarah Wilson", "Assistant Manager", "Operations", "Lisa Brown", "+91-8765432109", "Active", "Edit", "Delete"],
-    ["David Lee", "Dispatcher", "Logistics", "Tom Davis", "+91-7654321098", "Inactive", "Edit", "Delete"],
+    ["John Smith", t('administration.users.subUsers.data.driver'), t('administration.users.subUsers.data.transportation'), "Mike Johnson", "+91-9876543210", t('administration.users.subUsers.data.active'), t('administration.users.subUsers.columns.edit'), t('administration.users.subUsers.columns.delete')],
+    ["Sarah Wilson", t('administration.users.subUsers.data.assistantManager'), t('administration.users.subUsers.data.operations'), "Lisa Brown", "+91-8765432109", t('administration.users.subUsers.data.active'), t('administration.users.subUsers.columns.edit'), t('administration.users.subUsers.columns.delete')],
+    ["David Lee", t('administration.users.subUsers.data.dispatcher'), t('administration.users.subUsers.data.logistics'), "Tom Davis", "+91-7654321098", t('administration.users.subUsers.data.inactive'), t('administration.users.subUsers.columns.edit'), t('administration.users.subUsers.columns.delete')],
   ]);
 
   // State to control the "Add Sub User" modal visibility
@@ -33,12 +33,12 @@ export default function SubUserTab() {
     const newRow = [
       newSubUser.userName,
       newSubUser.assignedRole || newSubUser.role,
-      newSubUser.department || "General",
-      newSubUser.manager || "N/A",
+      newSubUser.department || t('administration.users.subUsers.data.general'),
+      newSubUser.manager || t('administration.users.subUsers.data.notAssigned'),
       newSubUser.contactNumber || newSubUser.phoneNumber,
-      "Active",
-      "Edit",
-      "Delete",
+      t('administration.users.subUsers.data.active'),
+      t('administration.users.subUsers.columns.edit'),
+      t('administration.users.subUsers.columns.delete'),
     ];
     setSubUserData([...subUserData, newRow]);
   };
@@ -47,7 +47,7 @@ export default function SubUserTab() {
     <div>
       <div className="flex justify-between items-center mb-4">
         <Typography variant="h6" color="blue-gray">
-          Sub User Management
+          {t('administration.users.subUsers.title')}
         </Typography>
         <Button 
           onClick={() => setShowModal(true)} 
@@ -55,12 +55,12 @@ export default function SubUserTab() {
           variant="primary"
           className="min-w-[140px]"
         >
-          Add Sub User
+          {t('administration.users.subUsers.addSubUser')}
         </Button>
       </div>
       
       <SimpleTable 
-        title="Sub Users" 
+        title={t('administration.users.subUsers.tableTitle')} 
         columns={subUserColumns} 
         data={subUserData} 
         onAdd={() => setShowModal(true)} 
@@ -70,8 +70,9 @@ export default function SubUserTab() {
         open={showModal}
         handleClose={() => setShowModal(false)}
         onUserAdded={handleSubUserAdded}
-        userType="Sub User"
-        title="Add New Sub User"
+        userType={t('administration.users.subUsers.userType')}
+        title={t('administration.users.subUsers.addModal.title')}
+        t={t}
       />
     </div>
   );

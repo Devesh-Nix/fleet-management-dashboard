@@ -21,7 +21,8 @@ const ExpenseForm = ({
   onSubmit, 
   onCancel, 
   loading = false,
-  initialData = null 
+  initialData = null,
+  t
 }) => {
   const [formData, setFormData] = useState({
     vehicleNumber: initialData?.vehicleNumber || '',
@@ -260,7 +261,7 @@ const ExpenseForm = ({
     
     // First check if vehicle has assigned driver
     if (formData.vehicleNumber && !vehicleDriverAssignments[formData.vehicleNumber]) {
-      setSubmitError('Cannot create expense: This vehicle has no assigned driver. Please assign a driver to this vehicle first in Vehicle Management.');
+      setSubmitError(t('administration.expenses.form.errors.noAssignedDriver'));
       return;
     }
     
@@ -274,7 +275,7 @@ const ExpenseForm = ({
 
     // Additional validation: ensure driver name is populated from assignment
     if (!formData.driverName || formData.driverName.trim() === '') {
-      setErrors({ driverName: 'Driver name is required and must be automatically assigned from vehicle' });
+      setErrors({ driverName: t('administration.expenses.form.errors.driverRequired') });
       return;
     }
 
@@ -311,11 +312,11 @@ const ExpenseForm = ({
         console.log('Driver data (fallback) being sent:', driverData);
       } else {
         // If no assignment found, we can't proceed
-        setSubmitError('Driver information not found. Please select a valid vehicle with an assigned driver.');
+        setSubmitError(t('administration.expenses.form.errors.driverInfoNotFound'));
         return;
       }
     } else {
-      setSubmitError('Driver information is required. Please select a vehicle with an assigned driver.');
+      setSubmitError(t('administration.expenses.form.errors.driverInfoRequired'));
       return;
     }
 
@@ -372,7 +373,7 @@ const ExpenseForm = ({
 
     if (missingRequiredFields.length > 0) {
       console.error(`Missing required fields: ${missingRequiredFields.join(', ')}`);
-      setSubmitError(`Missing required fields: ${missingRequiredFields.join(', ')}`);
+      setSubmitError(t('administration.expenses.form.errors.missingFields', { fields: missingRequiredFields.join(', ') }));
       return;
     }
 
@@ -411,7 +412,7 @@ const ExpenseForm = ({
     
     if (missingFields.length > 0) {
       console.error('Missing fields detected:', missingFields);
-      setSubmitError(`Missing required fields: ${missingFields.join(', ')}`);
+      setSubmitError(t('administration.expenses.form.errors.missingFields', { fields: missingFields.join(', ') }));
       return;
     }
 
@@ -437,7 +438,7 @@ const ExpenseForm = ({
     
     if (missingFormDataFields.length > 0) {
       console.error('Missing required fields in FormData:', missingFormDataFields);
-      setSubmitError(`Missing required fields in submission: ${missingFormDataFields.join(', ')}`);
+      setSubmitError(t('administration.expenses.form.errors.missingFormDataFields', { fields: missingFormDataFields.join(', ') }));
       return;
     }
     
@@ -456,7 +457,7 @@ const ExpenseForm = ({
       }
     } catch (error) {
       console.error('💥 Form submission error:', error);
-      setSubmitError(error.message || 'Failed to submit form');
+      setSubmitError(error.message || t('administration.expenses.form.errors.submitFailed'));
     }
   };
 
@@ -490,15 +491,15 @@ const ExpenseForm = ({
       {/* Vehicle and Driver Selection */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">        <div>
           <Typography variant="small" className="mb-2 font-semibold text-gray-700">
-            Select Vehicle *
+            {t('administration.expenses.form.fields.selectVehicle')} *
           </Typography>
           <div className="relative" ref={vehicleDropdownRef}>
             <Input
               value={vehicleSearchTerm || formData.vehicleNumber}
               onChange={handleVehicleSearchChange}
               onFocus={handleVehicleSearchFocus}
-              label="Search and select vehicle"
-              placeholder="Type to search vehicles..."
+              label={t('administration.expenses.form.fields.searchVehicle')}
+              placeholder={t('administration.expenses.form.placeholders.searchVehicles')}
               error={!!errors.vehicleNumber}
               icon={
                 <svg className="w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -532,7 +533,7 @@ const ExpenseForm = ({
                   ) : (
                     <ListItem className="px-3 py-2 text-gray-500">
                       <Typography variant="small">
-                        No vehicles found matching "{vehicleSearchTerm}"
+                        {t('administration.expenses.form.messages.noVehiclesFound', { searchTerm: vehicleSearchTerm })}
                       </Typography>
                     </ListItem>
                   )}
@@ -547,34 +548,34 @@ const ExpenseForm = ({
           )}
         </div><div>
           <Typography variant="small" className="mb-2 font-semibold text-gray-700">
-            Driver Name *
+            {t('administration.expenses.form.fields.driverName')} *
           </Typography>
           {formData.vehicleNumber && vehicleDriverAssignments[formData.vehicleNumber] ? (
             // Show assigned driver (read-only)
             <div className="relative">
               <Input
                 value={formData.driverName}
-                label="Assigned Driver"
+                label={t('administration.expenses.form.fields.assignedDriver')}
                 disabled
                 className="bg-blue-50"
               />
               <Typography variant="small" className="mt-1 text-blue-600">
-                📍 Assigned to {formData.vehicleNumber}
+                {t('administration.expenses.form.messages.assignedTo', { vehicleNumber: formData.vehicleNumber })}
                 <br />
-                📞 Contact: {vehicleDriverAssignments[formData.vehicleNumber].driverContact}
+                {t('administration.expenses.form.messages.contact', { contact: vehicleDriverAssignments[formData.vehicleNumber].driverContact })}
               </Typography>
             </div>
           ) : formData.vehicleNumber ? (
             // No driver assigned to selected vehicle - block expense creation
             <div className="relative">
               <Input
-                value="No driver assigned to this vehicle"
-                label="Driver Status"
+                value={t('administration.expenses.form.messages.noDriverAssigned')}
+                label={t('administration.expenses.form.fields.driverStatus')}
                 disabled
                 className="bg-red-50"
               />
               <Typography variant="small" className="mt-1 text-red-600">
-                ⚠️ This vehicle has no assigned driver. Please assign a driver to this vehicle first in Vehicle Management.
+                {t('administration.expenses.form.messages.noDriverWarning')}
               </Typography>
             </div>
           ) : (
@@ -582,12 +583,12 @@ const ExpenseForm = ({
             <div className="relative">
               <Input
                 value=""
-                label="Select vehicle first"
+                label={t('administration.expenses.form.fields.selectVehicleFirst')}
                 disabled
                 className="bg-gray-50"
               />
               <Typography variant="small" className="mt-1 text-gray-500">
-                💡 Please select a vehicle first to see the assigned driver
+                {t('administration.expenses.form.messages.selectVehicleFirst')}
               </Typography>
             </div>
           )}
@@ -602,12 +603,12 @@ const ExpenseForm = ({
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         <div>
           <Typography variant="small" className="mb-2 font-semibold text-gray-700">
-            Expense Type *
+            {t('administration.expenses.form.fields.expenseType')} *
           </Typography>
           <Select
             value={formData.expenseType}
             onChange={(value) => handleInputChange('expenseType', value)}
-            label="Select Expense Type"
+            label={t('administration.expenses.form.placeholders.selectExpenseType')}
             error={!!errors.expenseType}
           >
             {EXPENSE_TYPES.map((type) => (
@@ -623,7 +624,7 @@ const ExpenseForm = ({
           )}
         </div>        <div>
           <Typography variant="small" className="mb-2 font-semibold text-gray-700">
-            Expense Date/Time *
+            {t('administration.expenses.form.fields.expenseDateTime')} *
           </Typography>
           <div className="relative" ref={dateTimePickerRef}>
             {/* Display Field */}
@@ -640,8 +641,8 @@ const ExpenseForm = ({
                 }).replace(/,/g, '') : ''
               }
               onClick={handleDateTimeClick}
-              label="Select Date & Time"
-              placeholder="Click to select date and time"
+              label={t('administration.expenses.form.fields.selectDateTime')}
+              placeholder={t('administration.expenses.form.placeholders.selectDateTime')}
               error={!!errors.expenseDate}
               readOnly
               className="cursor-pointer"
@@ -657,7 +658,7 @@ const ExpenseForm = ({
               <Card className="absolute z-20 mt-1 w-full p-4 shadow-lg border">
                 <div className="space-y-3">
                   <Typography variant="small" className="font-semibold text-gray-700">
-                    Select Date & Time
+                    {t('administration.expenses.form.fields.selectDateTime')}
                   </Typography>
                   
                   <Input
@@ -679,7 +680,7 @@ const ExpenseForm = ({
                       }}
                       className="min-w-[140px]"
                     >
-                      Set to Current Time
+                      {t('administration.expenses.form.buttons.setCurrentTime')}
                     </Button>
                     <div className="flex gap-2">
                       <Button
@@ -688,7 +689,7 @@ const ExpenseForm = ({
                         onClick={handleDateTimeCancel}
                         className="min-w-[100px]"
                       >
-                        Cancel
+                        {t('administration.expenses.form.buttons.cancel')}
                       </Button>
                       <Button
                         size="md"
@@ -697,7 +698,7 @@ const ExpenseForm = ({
                         disabled={!tempDateTime}
                         className="min-w-[100px]"
                       >
-                        Set
+                        {t('administration.expenses.form.buttons.set')}
                       </Button>
                     </div>
                   </div>
@@ -717,7 +718,7 @@ const ExpenseForm = ({
                       }}
                       className="min-w-[140px]"
                     >
-                      Set Current Time
+                      {t('administration.expenses.form.buttons.setCurrentTime')}
                     </Button>
                     {formData.expenseDate && (
                       <Button
@@ -726,7 +727,7 @@ const ExpenseForm = ({
                         onClick={() => handleInputChange('expenseDate', '')}
                         className="min-w-[100px]"
                       >
-                        Clear
+                        {t('administration.expenses.form.buttons.clear')}
                       </Button>
                     )}
                   </div>          {errors.expenseDate && (
@@ -737,7 +738,7 @@ const ExpenseForm = ({
           
           {formData.expenseDate && (
             <Typography variant="small" className="mt-1 text-gray-500">
-              Selected: {new Date(formData.expenseDate).toLocaleString('en-US', {
+              {t('administration.expenses.form.messages.selected')}: {new Date(formData.expenseDate).toLocaleString('en-US', {
                 timeZone: 'Asia/Kolkata',
                 weekday: 'long',
                 year: 'numeric',
@@ -756,7 +757,7 @@ const ExpenseForm = ({
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         <div>
           <Typography variant="small" className="mb-2 font-semibold text-gray-700">
-            Expense Amount *
+            {t('administration.expenses.form.fields.expenseAmount')} *
           </Typography>
           <Input
             type="number"
@@ -764,7 +765,7 @@ const ExpenseForm = ({
             min="0"
             value={formData.originalAmount}
             onChange={(e) => handleInputChange('originalAmount', e.target.value)}
-            placeholder="Enter amount"
+            placeholder={t('administration.expenses.form.placeholders.enterAmount')}
             error={!!errors.originalAmount}
           />
           {errors.originalAmount && (
@@ -776,7 +777,7 @@ const ExpenseForm = ({
 
         <div>
           <Typography variant="small" className="mb-2 font-semibold text-gray-700">
-            Upload Receipt
+            {t('administration.expenses.form.fields.uploadReceipt')}
           </Typography>
           {!formData.uploadedFile ? (
             <label className="block border-2 border-dashed border-gray-300 rounded-lg p-4 text-center cursor-pointer hover:border-blue-400 transition-colors">
@@ -787,9 +788,9 @@ const ExpenseForm = ({
                 className="hidden"
               />
               <div className="text-gray-500 text-sm">
-                Click to upload or drag file here
+                {t('administration.expenses.form.messages.uploadFile')}
                 <br />
-                <span className="text-xs">Max 5MB. JPG, PNG, PDF allowed</span>
+                <span className="text-xs">{t('administration.expenses.form.messages.fileRestrictions')}</span>
               </div>
             </label>
           ) : (
@@ -809,7 +810,7 @@ const ExpenseForm = ({
                   onClick={removeFile}
                   className="ml-2 flex-shrink-0 min-w-[100px]"
                 >
-                  Remove
+                  {t('administration.expenses.form.buttons.remove')}
                 </Button>
               </div>
             </div>
@@ -825,17 +826,17 @@ const ExpenseForm = ({
       {/* Remarks */}
       <div>
         <Typography variant="small" className="mb-2 font-semibold text-gray-700">
-          Remarks
+          {t('administration.expenses.form.fields.remarks')}
         </Typography>
         <Textarea
           value={formData.remarks}
           onChange={(e) => handleInputChange('remarks', e.target.value)}
-          placeholder="Enter any additional remarks..."
+          placeholder={t('administration.expenses.form.placeholders.remarks')}
           rows={4}
           maxLength={500}
         />
         <Typography variant="small" className="text-gray-500 mt-1">
-          {formData.remarks.length}/500 characters
+          {t('administration.expenses.form.messages.charactersCount', { current: formData.remarks.length, max: 500 })}
         </Typography>
       </div>
 
@@ -848,7 +849,7 @@ const ExpenseForm = ({
           disabled={loading}
           className="min-w-[120px]"
         >
-          Cancel
+          {t('administration.expenses.form.buttons.cancel')}
         </Button>
         <Button
           size="md"
@@ -857,7 +858,7 @@ const ExpenseForm = ({
           disabled={loading}
           className="min-w-[120px]"
         >
-          Reset
+          {t('administration.expenses.form.buttons.reset')}
         </Button>
         <Button
           type="submit"
@@ -867,7 +868,7 @@ const ExpenseForm = ({
           className="min-w-[160px]"
         >
           {loading && <LoadingSpinner size="sm" />}
-          {initialData ? 'Update Expense' : 'Add Expense'}
+          {initialData ? t('administration.expenses.form.buttons.updateExpense') : t('administration.expenses.form.buttons.addExpense')}
         </Button>
       </div>
     </form>

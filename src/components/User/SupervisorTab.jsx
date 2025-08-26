@@ -5,24 +5,24 @@ import Button from "../common/Button";
 import SimpleTable from "../SimpleTable";
 import AddUserModal from "./AddUserModal";
 
-export default function SupervisorTab() {
+export default function SupervisorTab({ t }) {
   // Columns specific to Supervisors
   const supervisorColumns = [
-    "Supervisor Name",
-    "Department",
-    "Team Size",
-    "Contact Number",
-    "Email",
-    "Status",
-    "Edit", 
-    "Delete",
+    t('administration.users.supervisors.columns.supervisorName'),
+    t('administration.users.supervisors.columns.department'),
+    t('administration.users.supervisors.columns.teamSize'),
+    t('administration.users.supervisors.columns.contactNumber'),
+    t('administration.users.supervisors.columns.email'),
+    t('administration.users.supervisors.columns.status'),
+    t('administration.users.supervisors.columns.edit'), 
+    t('administration.users.supervisors.columns.delete'),
   ];
 
   // Example initial data for Supervisors
   const [supervisorData, setSupervisorData] = useState([
-    ["Mike Johnson", "Transportation", "15", "+91-9876543210", "mike.johnson@veyza.com", "Active", "Edit", "Delete"],
-    ["Lisa Brown", "Operations", "12", "+91-8765432109", "lisa.brown@veyza.com", "Active", "Edit", "Delete"],
-    ["Tom Davis", "Logistics", "8", "+91-7654321098", "tom.davis@veyza.com", "Active", "Edit", "Delete"],
+    ["Mike Johnson", t('administration.users.supervisors.data.transportation'), "15", "+91-9876543210", "mike.johnson@veyza.com", t('administration.users.supervisors.data.active'), t('administration.users.supervisors.columns.edit'), t('administration.users.supervisors.columns.delete')],
+    ["Lisa Brown", t('administration.users.supervisors.data.operations'), "12", "+91-8765432109", "lisa.brown@veyza.com", t('administration.users.supervisors.data.active'), t('administration.users.supervisors.columns.edit'), t('administration.users.supervisors.columns.delete')],
+    ["Tom Davis", t('administration.users.supervisors.data.logistics'), "8", "+91-7654321098", "tom.davis@veyza.com", t('administration.users.supervisors.data.active'), t('administration.users.supervisors.columns.edit'), t('administration.users.supervisors.columns.delete')],
   ]);
 
   // State to control the "Add Supervisor" modal visibility
@@ -32,13 +32,13 @@ export default function SupervisorTab() {
   const handleSupervisorAdded = (newSupervisor) => {
     const newRow = [
       newSupervisor.userName || newSupervisor.supervisorName,
-      newSupervisor.department || "General",
+      newSupervisor.department || t('administration.users.supervisors.data.general'),
       newSupervisor.teamSize || "0",
       newSupervisor.contactNumber || newSupervisor.phoneNumber,
       newSupervisor.email,
-      "Active",
-      "Edit",
-      "Delete",
+      t('administration.users.supervisors.data.active'),
+      t('administration.users.supervisors.columns.edit'),
+      t('administration.users.supervisors.columns.delete'),
     ];
     setSupervisorData([...supervisorData, newRow]);
   };
@@ -47,7 +47,7 @@ export default function SupervisorTab() {
     <div>
       <div className="flex justify-between items-center mb-4">
         <Typography variant="h6" color="blue-gray">
-          Supervisor Management
+          {t('administration.users.supervisors.title')}
         </Typography>
         <Button 
           onClick={() => setShowModal(true)} 
@@ -55,12 +55,12 @@ export default function SupervisorTab() {
           variant="primary"
           className="min-w-[150px]"
         >
-          Add Supervisor
+          {t('administration.users.supervisors.addSupervisor')}
         </Button>
       </div>
       
       <SimpleTable 
-        title="Supervisors" 
+        title={t('administration.users.supervisors.tableTitle')} 
         columns={supervisorColumns} 
         data={supervisorData} 
         onAdd={() => setShowModal(true)} 
@@ -70,8 +70,9 @@ export default function SupervisorTab() {
         open={showModal}
         handleClose={() => setShowModal(false)}
         onUserAdded={handleSupervisorAdded}
-        userType="Supervisor"
-        title="Add New Supervisor"
+        userType={t('administration.users.supervisors.userType')}
+        title={t('administration.users.supervisors.addModal.title')}
+        t={t}
       />
     </div>
   );

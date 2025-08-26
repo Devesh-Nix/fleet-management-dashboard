@@ -7,14 +7,16 @@ import Button from "../../components/common/Button";
 import VendorTab from "../../components/User/VendorTab";
 import SubUserTab from "../../components/User/SubUserTab";
 import SupervisorTab from "../../components/User/SupervisorTab";
+import { useTranslation } from "react-i18next";
 
 export default function UsersTab() {
+  const { t } = useTranslation();
   const [activeTab, setActiveTab] = useState("vendors");
 
   return (
     <div className="p-4">
       <Typography variant="h5" className="mb-6">
-        User Management
+        {t('administration.users.title')}
       </Typography>
       
       {/* Custom Tab Navigation */}
@@ -30,7 +32,7 @@ export default function UsersTab() {
                 : "hover:bg-gray-100"
             }`}
           >
-            Vendors
+            {t('administration.users.tabs.vendors')}
           </Button>
           <Button
             variant={activeTab === "sub-users" ? "primary" : "ghost"}
@@ -42,7 +44,7 @@ export default function UsersTab() {
                 : "hover:bg-gray-100"
             }`}
           >
-            Sub Users
+            {t('administration.users.tabs.subUsers')}
           </Button>
           <Button
             variant={activeTab === "supervisors" ? "primary" : "ghost"}
@@ -54,15 +56,15 @@ export default function UsersTab() {
                 : "hover:bg-gray-100"
             }`}
           >
-            Supervisors
+            {t('administration.users.tabs.supervisors')}
           </Button>
         </div>
       </div>
 
       {/* Tab Content */}
-      {activeTab === "vendors" && <VendorTab />}
-      {activeTab === "sub-users" && <SubUserTab />}
-      {activeTab === "supervisors" && <SupervisorTab />}
+      {activeTab === "vendors" && <VendorTab t={t} />}
+      {activeTab === "sub-users" && <SubUserTab t={t} />}
+      {activeTab === "supervisors" && <SupervisorTab t={t} />}
     </div>
   );
 }

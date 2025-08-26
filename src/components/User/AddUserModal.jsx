@@ -17,7 +17,8 @@ export default function AddUserModal({
   handleClose, 
   onUserAdded, 
   userType = "User",
-  title = "Add New User" 
+  title = "Add New User",
+  t
 }) {
   const [formData, setFormData] = useState({
     userName: "",
@@ -41,7 +42,7 @@ export default function AddUserModal({
 
   const handleSubmit = () => {
     if (!formData.userName || !formData.email) {
-      alert("Please fill in required fields");
+      alert(t('administration.users.addModal.errors.requiredFields'));
       return;
     }
     
@@ -61,14 +62,14 @@ export default function AddUserModal({
 
   const getRoleOptions = () => {
     switch (userType) {
-      case "Vendor":
-        return ["Primary Contact", "Manager", "Coordinator"];
-      case "Sub User":
-        return ["Driver", "Assistant Manager", "Dispatcher", "Operator"];
-      case "Supervisor":
-        return ["Team Lead", "Department Head", "Operations Manager"];
+      case t('administration.users.vendors.userType'):
+        return [t('administration.users.addModal.roles.primaryContact'), t('administration.users.addModal.roles.manager'), t('administration.users.addModal.roles.coordinator')];
+      case t('administration.users.subUsers.userType'):
+        return [t('administration.users.addModal.roles.driver'), t('administration.users.addModal.roles.assistantManager'), t('administration.users.addModal.roles.dispatcher'), t('administration.users.addModal.roles.operator')];
+      case t('administration.users.supervisors.userType'):
+        return [t('administration.users.addModal.roles.teamLead'), t('administration.users.addModal.roles.departmentHead'), t('administration.users.addModal.roles.operationsManager')];
       default:
-        return ["Admin", "Manager", "User"];
+        return [t('administration.users.addModal.roles.admin'), t('administration.users.addModal.roles.manager'), t('administration.users.addModal.roles.user')];
     }
   };
 
@@ -80,14 +81,14 @@ export default function AddUserModal({
       <DialogBody className="space-y-4">
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <Input
-            label={userType === "Vendor" ? "Vendor Name" : userType === "Supervisor" ? "Supervisor Name" : "User Name"}
+            label={userType === t('administration.users.vendors.userType') ? t('administration.users.addModal.fields.vendorName') : userType === t('administration.users.supervisors.userType') ? t('administration.users.addModal.fields.supervisorName') : t('administration.users.addModal.fields.userName')}
             name="userName"
             value={formData.userName}
             onChange={handleInputChange}
             required
           />
           <Input
-            label="Email"
+            label={t('administration.users.addModal.fields.email')}
             name="email"
             type="email"
             value={formData.email}
@@ -95,13 +96,13 @@ export default function AddUserModal({
             required
           />
           <Input
-            label="Phone Number"
+            label={t('administration.users.addModal.fields.phoneNumber')}
             name="phoneNumber"
             value={formData.phoneNumber}
             onChange={handleInputChange}
           />
           <Select
-            label="Role"
+            label={t('administration.users.addModal.fields.role')}
             value={formData.assignedRole}
             onChange={handleRoleChange}
           >
@@ -112,36 +113,36 @@ export default function AddUserModal({
             ))}
           </Select>
           
-          {userType === "Vendor" && (
+          {userType === t('administration.users.vendors.userType') && (
             <Input
-              label="Company"
+              label={t('administration.users.addModal.fields.company')}
               name="company"
               value={formData.company}
               onChange={handleInputChange}
             />
           )}
           
-          {(userType === "Sub User" || userType === "Supervisor") && (
+          {(userType === t('administration.users.subUsers.userType') || userType === t('administration.users.supervisors.userType')) && (
             <Input
-              label="Department"
+              label={t('administration.users.addModal.fields.department')}
               name="department"
               value={formData.department}
               onChange={handleInputChange}
             />
           )}
           
-          {userType === "Sub User" && (
+          {userType === t('administration.users.subUsers.userType') && (
             <Input
-              label="Manager"
+              label={t('administration.users.addModal.fields.manager')}
               name="manager"
               value={formData.manager}
               onChange={handleInputChange}
             />
           )}
           
-          {userType === "Supervisor" && (
+          {userType === t('administration.users.supervisors.userType') && (
             <Input
-              label="Team Size"
+              label={t('administration.users.addModal.fields.teamSize')}
               name="teamSize"
               type="number"
               value={formData.teamSize}
@@ -157,7 +158,7 @@ export default function AddUserModal({
           onClick={handleClose}
           className="min-w-[120px]"
         >
-          Cancel
+          {t('administration.users.addModal.buttons.cancel')}
         </Button>
         <Button 
           size="md"
@@ -165,7 +166,7 @@ export default function AddUserModal({
           onClick={handleSubmit}
           className="min-w-[140px]"
         >
-          Add {userType}
+          {t('administration.users.addModal.buttons.add')} {userType}
         </Button>
       </DialogFooter>
     </Dialog>

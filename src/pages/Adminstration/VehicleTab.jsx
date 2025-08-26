@@ -16,8 +16,10 @@ import {
 import { Button } from "../../components/common";
 import { PlusIcon, XMarkIcon, UserPlusIcon, TruckIcon } from "@heroicons/react/24/outline";
 import BulkAssignVehicleDriverModal from "../../components/BulkAssignVehicleDriverModal";
+import { useTranslation } from "react-i18next";
 
 export default function VehicleTab() {
+  const { t } = useTranslation();
   const [vehicles, setVehicles] = useState([]);
   const [drivers, setDrivers] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -44,7 +46,7 @@ export default function VehicleTab() {
       });
 
       if (!response.ok) {
-        throw new Error("Failed to fetch vehicle data");
+        throw new Error(t("administration.vehicles.errors.fetchFailed"));
       }
 
       const data = await response.json();
@@ -107,7 +109,7 @@ export default function VehicleTab() {
         });
 
         if (!response.ok) {
-          throw new Error("Failed to fetch drivers data");
+          throw new Error(t("administration.vehicles.errors.fetchDriversFailed"));
         }        const data = await response.json();
         setDrivers(data?.data || []);
       } catch (err) {
@@ -136,13 +138,13 @@ export default function VehicleTab() {
       // Find the selected driver to get their mobile number
       const driver = drivers.find(d => d._id === selectedDriverId);
       if (!driver || !driver.mobile) {
-        throw new Error("Driver mobile number not found");
+        throw new Error(t("administration.vehicles.errors.driverMobileNotFound"));
       }
 
       // Double-check that this driver is not already assigned to any vehicle
       const allAssignedDriverIds = getAllAssignedDriverIds();
       if (allAssignedDriverIds.includes(driver._id)) {
-        alert("This driver is already assigned to another vehicle. Please choose a different driver.");
+        alert(t("administration.vehicles.errors.driverAlreadyAssigned"));
         return;
       }
 
@@ -161,7 +163,7 @@ export default function VehicleTab() {
 
       if (!response.ok) {
         const errorData = await response.json();
-        throw new Error(errorData.message || "Failed to assign driver");
+        throw new Error(errorData.message || t("administration.vehicles.errors.assignFailed"));
       }
 
       const result = await response.json();
@@ -173,14 +175,14 @@ export default function VehicleTab() {
       setSelectedDriverId("");
       
       // Show success message
-      alert("Driver assigned successfully!");
+      alert(t("administration.vehicles.success.driverAssigned"));
       
       // Refetch the vehicles data to get updated assignments
       await refetchVehicles();
       
     } catch (error) {
       console.error("Error assigning driver:", error);
-      alert("Failed to assign driver: " + error.message);
+      alert(t("administration.vehicles.errors.assignFailedWithMessage", { message: error.message }));
     }
   };
   const handleRemoveDriver = async (vehicleId, driverId) => {
@@ -202,17 +204,17 @@ export default function VehicleTab() {
 
       if (!response.ok) {
         const errorData = await response.json();
-        throw new Error(errorData.message || "Failed to unassign driver");
+        throw new Error(errorData.message || t("administration.vehicles.errors.unassignFailed"));
       }
 
-      alert("Driver unassigned successfully!");
+      alert(t("administration.vehicles.success.driverUnassigned"));
       
       // Refetch the vehicles data to get updated assignments
       await refetchVehicles();
       
     } catch (error) {
       console.error("Error unassigning driver:", error);
-      alert("Failed to unassign driver: " + error.message);
+      alert(t("administration.vehicles.errors.unassignFailedWithMessage", { message: error.message }));
     }
   };
 
@@ -246,11 +248,11 @@ export default function VehicleTab() {
       <Card>
         <CardBody>
           <div className="flex justify-between items-center mb-4">
-            <Typography variant="h6">Vehicles</Typography>
+            <Typography variant="h6">{t("administration.vehicles.title")}</Typography>
             <div className="flex items-center gap-4">
               <Input
                 type="text"
-                placeholder="Search by vehicle number"
+                placeholder={t("administration.vehicles.searchPlaceholder")}
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
               />
@@ -259,18 +261,18 @@ export default function VehicleTab() {
                 onClick={() => setBulkAssignModalOpen(true)}
                 className="min-w-[140px] h-10 whitespace-nowrap"
               >
-                <span>Bulk Assign</span>
+                <span>{t("administration.vehicles.bulkAssign")}</span>
               </Button>
               <Button 
                 size="md"
                 className="min-w-[140px] h-10 whitespace-nowrap"
               >
-                <span>EXPORT</span>
+                <span>{t("administration.vehicles.export")}</span>
               </Button>
             </div>
           </div>
           {loading ? (
-            <Typography>Loading...</Typography>
+            <Typography>{t("administration.vehicles.loading")}</Typography>
           ) : error ? (
             <Typography color="red">{error}</Typography>
           ) : (
@@ -278,13 +280,13 @@ export default function VehicleTab() {
               <table className="w-full min-w-max table-auto text-left">
                 <thead>
                   <tr className="bg-blue-gray-50">
-                    <th className="p-3">Vehicle Number</th>
-                    <th className="p-3">Created Date</th>
-                    <th className="p-3">Expiry date</th>
-                    <th className="p-3">Device ID</th>
-                    <th className="p-3">SIM Number</th>
-                    <th className="p-3">Assigned Drivers</th>
-                    <th className="p-3">Actions</th>
+                    <th className="p-3">{t("administration.vehicles.table.vehicleNumber")}</th>
+                    <th className="p-3">{t("administration.vehicles.table.createdDate")}</th>
+                    <th className="p-3">{t("administration.vehicles.table.expiryDate")}</th>
+                    <th className="p-3">{t("administration.vehicles.table.deviceId")}</th>
+                    <th className="p-3">{t("administration.vehicles.table.simNumber")}</th>
+                    <th className="p-3">{t("administration.vehicles.table.assignedDrivers")}</th>
+                    <th className="p-3">{t("administration.vehicles.table.actions")}</th>
                   </tr>
                 </thead>                <tbody>
                   {filteredVehicles.map((veh, index) => {
@@ -302,7 +304,7 @@ export default function VehicleTab() {
                           <div className="flex flex-wrap gap-1 max-w-xs">
                             {vehicleDrivers.length === 0 ? (
                               <Typography variant="small" className="text-gray-500">
-                                No drivers assigned
+                                {t("administration.vehicles.noDriversAssigned")}
                               </Typography>
                             ) : (
                               vehicleDrivers.map((driver) => (
@@ -337,7 +339,7 @@ export default function VehicleTab() {
                             className="min-w-[140px]"
                             icon={UserPlusIcon}
                           >
-                            Assign Driver
+                            {t("administration.vehicles.assignDriver")}
                           </Button>
                         </td>
                       </tr>
@@ -359,10 +361,10 @@ export default function VehicleTab() {
             </div>
             <div>
               <Typography variant="h5" className="text-gray-900">
-                Assign Driver
+                {t("administration.vehicles.dialog.assignDriver")}
               </Typography>
               <Typography variant="small" className="text-gray-600 font-normal">
-                Vehicle: {selectedVehicle?.vehicleNumber}
+                {t("administration.vehicles.dialog.vehicleLabel")}: {selectedVehicle?.vehicleNumber}
               </Typography>
             </div>
           </div>
@@ -374,7 +376,7 @@ export default function VehicleTab() {
               <div className="flex flex-col items-center gap-3">
                 <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-500"></div>
                 <Typography variant="small" className="text-gray-600">
-                  Loading drivers...
+                  {t("administration.vehicles.dialog.loadingDrivers")}
                 </Typography>
               </div>
             </div>
@@ -382,15 +384,15 @@ export default function VehicleTab() {
             <div className="space-y-6">
               <div className="space-y-3">
                 <Typography variant="h6" className="text-gray-800 font-semibold">
-                  Select Driver
+                  {t("administration.vehicles.dialog.selectDriver")}
                 </Typography>
                 <Typography variant="small" className="text-gray-600 leading-relaxed">
-                  Choose a driver from the list below to assign to this vehicle. Only available drivers are shown.
+                  {t("administration.vehicles.dialog.selectDriverDescription")}
                 </Typography>
 
                 <div className="pt-2">
                   <Select
-                    label="Choose Driver"
+                    label={t("administration.vehicles.dialog.chooseDriver")}
                     value={selectedDriverId}
                     onChange={(value) => setSelectedDriverId(value)}
                     className="!border-gray-300"
@@ -414,11 +416,11 @@ export default function VehicleTab() {
                         <span className="text-white text-xs font-bold">!</span>
                       </div>
                       <Typography variant="small" className="text-orange-700 font-medium">
-                        No Available Drivers
+                        {t("administration.vehicles.dialog.noAvailableDrivers")}
                       </Typography>
                     </div>
                     <Typography variant="small" className="text-orange-600 mt-1 ml-7">
-                      All drivers are already assigned to this vehicle or no drivers exist in the system.
+                      {t("administration.vehicles.dialog.noAvailableDriversDescription")}
                     </Typography>
                   </div>
                 )}
@@ -429,7 +431,7 @@ export default function VehicleTab() {
 
         <DialogFooter className="flex justify-between items-center px-6 py-4 bg-gray-50">
           <Typography variant="small" className="text-gray-500">
-            {getAvailableDrivers().length} available driver(s)
+            {t("administration.vehicles.dialog.availableDriversCount", { count: getAvailableDrivers().length })}
           </Typography>
 
           <div className="flex gap-3">
@@ -439,7 +441,7 @@ export default function VehicleTab() {
               onClick={() => setAssignDialogOpen(false)}
               className="min-w-[120px]"
             >
-              Cancel
+              {t("administration.vehicles.dialog.cancel")}
             </Button>
             <Button
               size="md"
@@ -448,7 +450,7 @@ export default function VehicleTab() {
               className="min-w-[140px]"
               icon={UserPlusIcon}
             >
-              Assign Driver
+              {t("administration.vehicles.dialog.assignDriver")}
             </Button>
           </div>
         </DialogFooter>

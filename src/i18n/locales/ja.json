@@ -32,12 +32,12 @@
     "vehicles": "車両",
     "drivers": "ドライバー",
     "all_vehicles": "全車両",
-    "ev_non_ev": "EV / 一般車",
+    "ev_non_ev": "電気自動車 / 一般車",
     "running": "運転中",
     "stopped": "停止中",
     "idle": "アイドル",
     "disconnected": "切断",
-    "carbon_saved": "CO2削減",
+    "carbon_saved": "炭素削減",
     "trees_saved": "樹木保護",
     "total_drivers": "総ドライバー数",
     "online": "オンライン",
@@ -46,18 +46,40 @@
     "app": "アプリ",
     "loading": "読み込み中...",
     "no_vehicles": "車両なし",
-        "no_drivers": "ドライバーなし",
-    "status": {
-      "running": "稼働中",
-      "stopped": "停止",
-      "idle": "待機中",
-      "parked": "駐車中"
-    },
+    "no_drivers": "ドライバーなし",
     "driver": "ドライバー:",
     "driverNotAssigned": "ドライバー未割り当て",
     "noLocationData": "位置データなし",
     "lastUpdated": "最終更新:",
     "unknownStatus": "不明なステータス",
+    "driverStatus": {
+      "lastUpdated": "最終更新",
+      "offlineSince": "オフライン開始",
+      "noRecentLocationData": "最近の位置データなし",
+      "noMobileNumber": "携帯番号なし",
+      "noVehicleAssigned": "割り当て車両なし",
+      "justNow": "たった今",
+      "minuteAgo": "分前",
+      "minutesAgo": "分前",
+      "hourAgo": "時間前",
+      "hoursAgo": "時間前",
+      "dayAgo": "日前",
+      "daysAgo": "日前"
+    },
+    "status": {
+      "running": "稼働中",
+      "stopped": "停止",
+      "idle": "待機中",
+      "parked": "駐車中",
+      "active": "アクティブ",
+      "inactive": "非アクティブ",
+      "maintenance": "メンテナンス",
+      "available": "利用可能",
+      "busy": "使用中",
+      "offline": "オフライン",
+      "online": "オンライン",
+      "unknown": "不明"
+    },
     "buttons": {
       "history": "履歴",
       "batteryHealth": "バッテリー状態",
@@ -81,6 +103,7 @@
     "confirm": "確認",
     "yes": "はい",
     "no": "いいえ",
+    "all": "すべて",
     "comingSoon": "近日公開"
   },
   "notifications": {
@@ -98,6 +121,11 @@
       "thisMonth": "今月",
       "thisQuarter": "今四半期",
       "thisYear": "今年"
+    },
+    "timePeriods": {
+      "ftd": "本日",
+      "mtd": "月累計",
+      "total": "総計"
     },
     "kpi": {
       "totalKilometers": "総走行距離",
@@ -332,6 +360,521 @@
         "routeCalculationFailed": "ルート計算に失敗しました：",
         "selectedRouteNotFound": "選択されたルートが見つかりません。",
         "routeMissingInfo": "ルートに出発地または目的地の情報がありません。"
+      }
+    },
+    "routeOptimization": {
+      "title": "ルート計算機",
+      "routePoints": "ルートポイント",
+      "sourceGeofence": "出発地ジオフェンス",
+      "destinationGeofence": "目的地ジオフェンス",
+      "selectSource": "出発地を選択",
+      "selectDestination": "目的地を選択",
+      "returnToSource": "出発地に戻る",
+      "checkpoint1": "チェックポイント1（任意）",
+      "checkpoint2": "チェックポイント2（任意）",
+      "checkpoint3": "チェックポイント3（任意）",
+      "none": "なし",
+      "configureVehicleFuel": "車両・燃料設定",
+      "reset": "リセット",
+      "calculate": "計算",
+      "tripSummary": "トリップ概要",
+      "distance": "距離",
+      "duration": "所要時間",
+      "fuelCost": "燃料費",
+      "source": "出発地",
+      "destination": "目的地",
+      "checkpoints": "チェックポイント",
+      "vehicleFuelConfig": {
+        "title": "車両・燃料設定",
+        "subtitle": "正確なルート計算のための設定をカスタマイズ",
+        "vehicleInfo": "車両情報",
+        "vehicleCategory": "車両カテゴリー",
+        "vehicleType": "車両タイプ",
+        "mileage": "燃費（km/L）",
+        "fuelInfo": "燃料情報",
+        "fuelType": "燃料タイプ",
+        "fuelPrice": "燃料価格",
+        "cancel": "キャンセル",
+        "applyConfig": "設定を適用"
+      },
+      "history": {
+        "title": "ルート最適化履歴",
+        "subtitle": "保存されたルート計算の表示と管理",
+        "refresh": "更新",
+        "errorLoading": "ルート読み込みエラー",
+        "loading": "ルートを読み込み中...",
+        "loadingSubtitle": "ルートデータを取得中です。お待ちください",
+        "noRoutes": "ルートが見つかりません",
+        "noRoutesDescription": "上記の計算機を使用して最初のルート最適化を作成してください。保存されたルートは簡単にアクセスおよび管理できるようにここに表示されます。",
+        "routeName": "ルート名",
+        "vehicleDetails": "車両詳細",
+        "createdAt": "作成日時",
+        "previous": "前へ",
+        "next": "次へ",
+        "noCheckpoints": "チェックポイントなし"
+      }
+    }
+  },
+  "administration": {
+    "vehicles": {
+      "title": "車両",
+      "searchPlaceholder": "車両番号で検索",
+      "bulkAssign": "一括割り当て",
+      "export": "エクスポート",
+      "loading": "読み込み中...",
+      "noDriversAssigned": "ドライバーが割り当てられていません",
+      "assignDriver": "ドライバー割り当て",
+      "table": {
+        "vehicleNumber": "車両番号",
+        "createdDate": "作成日",
+        "expiryDate": "有効期限",
+        "deviceId": "デバイスID",
+        "simNumber": "SIM番号",
+        "assignedDrivers": "割り当てドライバー",
+        "actions": "アクション"
+      },
+      "dialog": {
+        "assignDriver": "ドライバー割り当て",
+        "vehicleLabel": "車両",
+        "loadingDrivers": "ドライバーを読み込み中...",
+        "selectDriver": "ドライバー選択",
+        "selectDriverDescription": "この車両に割り当てるドライバーを下のリストから選択してください。利用可能なドライバーのみが表示されます。",
+        "chooseDriver": "ドライバーを選択",
+        "noAvailableDrivers": "利用可能なドライバーなし",
+        "noAvailableDriversDescription": "すべてのドライバーがこの車両に既に割り当てられているか、システムにドライバーが存在しません。",
+        "availableDriversCount": "{{count}}人の利用可能なドライバー",
+        "cancel": "キャンセル"
+      },
+      "errors": {
+        "fetchFailed": "車両データの取得に失敗しました",
+        "fetchDriversFailed": "ドライバーデータの取得に失敗しました",
+        "driverMobileNotFound": "ドライバーの携帯電話番号が見つかりません",
+        "driverAlreadyAssigned": "このドライバーは既に他の車両に割り当てられています。別のドライバーを選択してください。",
+        "assignFailed": "ドライバーの割り当てに失敗しました",
+        "assignFailedWithMessage": "ドライバーの割り当てに失敗しました: {{message}}",
+        "unassignFailed": "ドライバーの割り当て解除に失敗しました",
+        "unassignFailedWithMessage": "ドライバーの割り当て解除に失敗しました: {{message}}"
+      },
+      "success": {
+        "driverAssigned": "ドライバーが正常に割り当てられました！",
+        "driverUnassigned": "ドライバーの割り当てが正常に解除されました！"
+      }
+    },
+    "drivers": {
+      "title": "ドライバー一覧",
+      "active": "アクティブ",
+      "inactive": "非アクティブ",
+      "noData": "データなし",
+      "loading": "ドライバーを読み込み中...",
+      "noDriversAvailable": "利用可能なドライバーがありません",
+      "bulkUpload": "一括アップロード",
+      "bulkAssign": "一括割り当て",
+      "addDriver": "ドライバー追加",
+      "table": {
+        "name": "名前",
+        "mobile": "携帯電話",
+        "aadhaar": "アーダール",
+        "dlNumber": "免許証番号",
+        "dlExpiry": "免許証有効期限",
+        "simTracking": "SIM追跡",
+        "status": "ステータス",
+        "tracking": "追跡",
+        "location": "位置情報"
+      },
+      "dlExpiry": {
+        "day": "日",
+        "days": "日",
+        "expiredAgo": "{{days}}{{unit}}前に期限切れ",
+        "expiresToday": "今日期限切れ",
+        "daysLeft": "残り{{days}}{{unit}}",
+        "invalidDate": "無効な日付"
+      },
+      "status": {
+        "consented": "同意済み",
+        "notConsented": "未同意",
+        "enabled": "有効",
+        "disabled": "無効",
+        "tracked": "追跡中",
+        "notTracked": "未追跡",
+        "unknown": "不明"
+      },
+      "flyout": {
+        "title": "ドライバー詳細",
+        "close": "閉じる",
+        "name": "名前",
+        "mobile": "携帯電話",
+        "aadhaar": "アーダール",
+        "dlNumber": "免許証番号",
+        "dlExpiry": "免許証有効期限",
+        "consent": "同意",
+        "tracking": "追跡",
+        "location": "位置情報",
+        "entityId": "エンティティID",
+        "enableTracking": "追跡を有効にする",
+        "sendConsentSMS": "同意SMS送信"
+      },
+      "errors": {
+        "fetchFailed": "ドライバーの取得に失敗しました",
+        "invalidMobileTooShort": "無効な携帯電話番号：短すぎます",
+        "invalidMobileFormat": "無効な携帯電話番号形式",
+        "consentTimeout": "タイムアウト内にドライバーからの同意を受信できませんでした。",
+        "simTrackingFailed": "このドライバーのSIM追跡の有効化に失敗しました。無効な携帯電話番号、重複インポート、認証問題、またはサーバー問題が原因の可能性があります。後でもう一度お試しいただくか、サポートにお問い合わせください。",
+        "noEntityId": "このドライバーの追跡を有効にするエンティティIDが見つかりません。インポートされ、同意されていることを確認してください。",
+        "trackingFailed": "追跡の有効化に失敗しました: {{message}}"
+      }
+    },
+    "attendance": {
+      "title": "ドライバー出勤管理",
+      "loading": "読み込み中...",
+      "noData": "ドライバー出勤データがありません",
+      "error": "エラー",
+      "retry": "再試行",
+      "status": {
+        "checkedIn": "出勤中",
+        "checkedOut": "退勤済み",
+        "absent": "欠勤",
+        "unknown": "不明"
+      },
+      "stats": {
+        "totalDrivers": "総ドライバー数",
+        "checkedIn": "出勤中",
+        "checkedOut": "退勤済み", 
+        "absent": "欠勤",
+        "currentlyWorking": "現在勤務中",
+        "completedToday": "本日完了",
+        "notMarkedToday": "本日未記録"
+      },
+      "table": {
+        "driverName": "ドライバー名",
+        "mobile": "携帯電話",
+        "status": "ステータス",
+        "checkInTime": "出勤時刻",
+        "checkOutTime": "退勤時刻",
+        "workingHours": "勤務時間"
+      },
+      "filter": {
+        "showing": "表示中",
+        "drivers": "ドライバー",
+        "clear": "フィルターをクリア",
+        "checkedin": "出勤中",
+        "checkedout": "退勤済み",
+        "absent": "欠勤"
+      },
+      "search": {
+        "label": "ドライバー検索",
+        "placeholder": "🔍 名前または携帯電話番号でドライバーを検索..."
+      },
+      "errors": {
+        "fetchFailed": "出勤データの取得に失敗しました: {{message}}"
+      }
+    },
+    "expenses": {
+      "loading": {
+        "initialData": "経費データを読み込み中..."
+      },
+      "tabs": {
+        "addExpense": "経費追加",
+        "allExpenses": "全ての経費"
+      },
+      "filters": {
+        "title": "フィルター",
+        "clearFilters": "フィルタークリア",
+        "exportCSV": "CSV出力",
+        "status": "ステータス",
+        "allStatus": "全てのステータス",
+        "vehicle": "車両",
+        "allVehicles": "全ての車両",
+        "expenseType": "経費種別",
+        "allTypes": "全ての種別",
+        "startDate": "開始日時",
+        "endDate": "終了日時"
+      },
+      "status": {
+        "pending": "承認待ち",
+        "approved": "承認済み",
+        "rejected": "却下",
+        "partiallyApproved": "部分承認"
+      },
+      "stats": {
+        "totalExpenses": "総経費",
+        "pending": "承認待ち",
+        "approved": "承認済み",
+        "rejected": "却下",
+        "partial": "部分承認",
+        "saved": "節約: {{amount}}"
+      },
+      "pagination": {
+        "pageInfo": "{{current}} / {{total}} ページ",
+        "previous": "前へ",
+        "next": "次へ"
+      },
+      "exportCSV": {
+        "noData": "出力するデータがありません"
+      },
+      "filePreview": {
+        "title": "ファイルプレビュー",
+        "close": "閉じる",
+        "receiptPreview": "レシートプレビュー",
+        "invalidFile": "無効または欠落ファイル"
+      },
+      "successDialog": {
+        "title": "成功！",
+        "message": "経費が追加されました。承認をお待ちください",
+        "ok": "OK"
+      },
+      "form": {
+        "fields": {
+          "selectVehicle": "車両選択",
+          "searchVehicle": "車両を検索して選択",
+          "driverName": "ドライバー名",
+          "assignedDriver": "割当ドライバー",
+          "driverStatus": "ドライバーステータス",
+          "selectVehicleFirst": "最初に車両を選択",
+          "expenseType": "経費種別",
+          "expenseDateTime": "経費日時",
+          "selectDateTime": "日時を選択",
+          "expenseAmount": "経費金額",
+          "uploadReceipt": "レシートアップロード",
+          "remarks": "備考"
+        },
+        "placeholders": {
+          "searchVehicles": "車両を検索してください...",
+          "selectExpenseType": "経費種別を選択",
+          "selectDateTime": "クリックして日時を選択",
+          "enterAmount": "金額を入力",
+          "remarks": "追加の備考を入力..."
+        },
+        "messages": {
+          "noVehiclesFound": "「{{searchTerm}}」に一致する車両が見つかりません",
+          "assignedTo": "📍 {{vehicleNumber}}に割当済み",
+          "contact": "📞 連絡先: {{contact}}",
+          "noDriverAssigned": "この車両にドライバーが割り当てられていません",
+          "noDriverWarning": "⚠️ この車両にはドライバーが割り当てられていません。まず車両管理でドライバーを割り当ててください。",
+          "selectVehicleFirst": "💡 割り当てられたドライバーを確認するには、まず車両を選択してください",
+          "selected": "選択済み",
+          "uploadFile": "クリックしてアップロードまたはファイルをドラッグ",
+          "fileRestrictions": "最大5MB。JPG、PNG、PDF対応",
+          "charactersCount": "{{current}}/{{max}} 文字"
+        },
+        "buttons": {
+          "setCurrentTime": "現在時刻に設定",
+          "cancel": "キャンセル",
+          "set": "設定",
+          "clear": "クリア",
+          "remove": "削除",
+          "reset": "リセット",
+          "addExpense": "経費追加",
+          "updateExpense": "経費更新"
+        },
+        "errors": {
+          "noAssignedDriver": "経費を作成できません：この車両にはドライバーが割り当てられていません。まず車両管理でドライバーを割り当ててください。",
+          "driverRequired": "ドライバー名は必須で、車両から自動的に割り当てられる必要があります",
+          "driverInfoNotFound": "ドライバー情報が見つかりません。割り当てられたドライバーがいる有効な車両を選択してください。",
+          "driverInfoRequired": "ドライバー情報は必須です。割り当てられたドライバーがいる車両を選択してください。",
+          "missingFields": "必須フィールドが不足: {{fields}}",
+          "missingFormDataFields": "送信時の必須フィールドが不足: {{fields}}",
+          "submitFailed": "フォームの送信に失敗しました"
+        }
+      },
+      "table": {
+        "headers": {
+          "actions": "アクション",
+          "vehicle": "車両",
+          "driver": "ドライバー",
+          "submitDateTime": "提出日時",
+          "type": "種別",
+          "originalAmount": "元の金額",
+          "approvedAmount": "承認金額",
+          "savings": "節約",
+          "actionDateTime": "アクション日時",
+          "resolveDuration": "処理期間",
+          "remarks": "備考",
+          "receipt": "レシート"
+        },
+        "fields": {
+          "approvedAmount": "承認金額",
+          "adminRemarks": "管理者備考"
+        },
+        "buttons": {
+          "save": "保存",
+          "cancel": "キャンセル",
+          "approve": "承認",
+          "reject": "却下",
+          "partial": "部分承認"
+        },
+        "noExpenses": "経費が見つかりません",
+        "noExpensesSubtext": "フィルターを調整するか、新しい経費を追加してください",
+        "viewImage": "🖼️ 表示",
+        "noFile": "ファイルなし",
+        "errors": {
+          "validAmount": "有効な承認金額を入力してください",
+          "updateFailed": "経費ステータスの更新に失敗しました。再試行してください。"
+        }
+      }
+    },
+    "users": {
+      "title": "ユーザー管理",
+      "tabs": {
+        "vendors": "ベンダー",
+        "subUsers": "サブユーザー",
+        "supervisors": "スーパーバイザー"
+      },
+      "vendors": {
+        "title": "ベンダー管理",
+        "tableTitle": "ベンダー",
+        "addVendor": "ベンダー追加",
+        "userType": "ベンダー",
+        "columns": {
+          "companyName": "会社名",
+          "contactNumber": "連絡先番号",
+          "pocName": "担当者名",
+          "email": "メールアドレス",
+          "address": "住所",
+          "gstAadhaar": "GST番号/アドハー番号",
+          "verificationType": "認証タイプ"
+        },
+        "data": {
+          "gstNumber": "GST番号",
+          "aadhaarNumber": "アドハー番号"
+        },
+        "messages": {
+          "addSuccess": "ベンダーが正常に追加されました！"
+        },
+        "addModal": {
+          "title": "新しいベンダーを追加",
+          "fields": {
+            "companyName": "会社名 *",
+            "contactNumber": "連絡先番号 *",
+            "pocName": "担当者名 *",
+            "email": "メールアドレス *",
+            "address": "住所",
+            "verificationType": "認証タイプ *",
+            "verificationNumber": "GST番号/アドハー番号",
+            "gstCertificate": "GST証明書をアップロード"
+          },
+          "placeholders": {
+            "address": "市、州、郵便番号を含む完全な住所を入力してください",
+            "gstNumber": "22AAAAA0000A1Z5",
+            "aadhaarNumber": "123456789012（12桁）",
+            "verificationNumber": "GST番号またはアドハー番号を入力してください"
+          },
+          "options": {
+            "gstNumber": "GST番号",
+            "aadhaarNumber": "アドハー番号"
+          },
+          "buttons": {
+            "chooseFile": "ファイルを選択",
+            "remove": "削除",
+            "cancel": "キャンセル",
+            "addVendor": "ベンダー追加"
+          },
+          "fileInfo": "サポートされる形式：PDF、JPEG、JPG、PNG（最大5MB）",
+          "requiredFieldsNote": "* 必須フィールド",
+          "errors": {
+            "invalidFileType": "有効なファイル（PDF、JPEG、JPG、またはPNG）をアップロードしてください",
+            "fileSizeLimit": "ファイルサイズは5MB未満である必要があります",
+            "requiredFields": "必須フィールド（会社名、担当者名、メールアドレス、連絡先番号）をすべて入力してください",
+            "invalidEmail": "有効なメールアドレスを入力してください",
+            "invalidPhone": "有効な連絡先番号を入力してください",
+            "selectVerificationType": "認証タイプを選択してください",
+            "enterVerificationNumber": "GST番号またはアドハー番号を入力してください",
+            "invalidGST": "有効なGST番号（15文字：22AAAAA0000A1Z5）を入力してください",
+            "invalidAadhaar": "有効なアドハー番号（12桁）を入力してください",
+            "gstCertificateRequired": "GST番号が選択されている場合は、GST証明書をアップロードしてください"
+          }
+        }
+      },
+      "subUsers": {
+        "title": "サブユーザー管理",
+        "tableTitle": "サブユーザー",
+        "addSubUser": "サブユーザー追加",
+        "userType": "サブユーザー",
+        "columns": {
+          "userName": "ユーザー名",
+          "role": "役割",
+          "department": "部署",
+          "manager": "マネージャー",
+          "contactNumber": "連絡先番号",
+          "status": "ステータス",
+          "edit": "編集",
+          "delete": "削除"
+        },
+        "data": {
+          "driver": "ドライバー",
+          "assistantManager": "アシスタントマネージャー",
+          "dispatcher": "ディスパッチャー",
+          "transportation": "輸送",
+          "operations": "運営",
+          "logistics": "物流",
+          "active": "アクティブ",
+          "inactive": "非アクティブ",
+          "general": "一般",
+          "notAssigned": "N/A"
+        },
+        "addModal": {
+          "title": "新しいサブユーザーを追加"
+        }
+      },
+      "supervisors": {
+        "title": "スーパーバイザー管理",
+        "tableTitle": "スーパーバイザー",
+        "addSupervisor": "スーパーバイザー追加",
+        "userType": "スーパーバイザー",
+        "columns": {
+          "supervisorName": "スーパーバイザー名",
+          "department": "部署",
+          "teamSize": "チームサイズ",
+          "contactNumber": "連絡先番号",
+          "email": "メールアドレス",
+          "status": "ステータス",
+          "edit": "編集",
+          "delete": "削除"
+        },
+        "data": {
+          "transportation": "輸送",
+          "operations": "運営",
+          "logistics": "物流",
+          "active": "アクティブ",
+          "general": "一般"
+        },
+        "addModal": {
+          "title": "新しいスーパーバイザーを追加"
+        }
+      },
+      "addModal": {
+        "fields": {
+          "userName": "ユーザー名",
+          "vendorName": "ベンダー名",
+          "supervisorName": "スーパーバイザー名",
+          "email": "メールアドレス",
+          "phoneNumber": "電話番号",
+          "role": "役割",
+          "company": "会社",
+          "department": "部署",
+          "manager": "マネージャー",
+          "teamSize": "チームサイズ"
+        },
+        "roles": {
+          "primaryContact": "主要連絡先",
+          "manager": "マネージャー",
+          "coordinator": "コーディネーター",
+          "driver": "ドライバー",
+          "assistantManager": "アシスタントマネージャー",
+          "dispatcher": "ディスパッチャー",
+          "operator": "オペレーター",
+          "teamLead": "チームリーダー",
+          "departmentHead": "部署長",
+          "operationsManager": "運営マネージャー",
+          "admin": "管理者",
+          "user": "ユーザー"
+        },
+        "buttons": {
+          "cancel": "キャンセル",
+          "add": "追加"
+        },
+        "errors": {
+          "requiredFields": "必須フィールドを入力してください"
+        }
       }
     }
   }

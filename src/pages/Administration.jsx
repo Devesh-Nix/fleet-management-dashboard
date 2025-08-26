@@ -6,6 +6,7 @@ import {
   Typography,
   Input,
 } from "@material-tailwind/react";
+import { useTranslation } from "react-i18next";
 import Button from "../components/common/Button";
 import RandomPieChart from "../components/RandomPieChart";
 import DocumentSummaryTable from "../components/DocumentSummaryTable";
@@ -18,6 +19,8 @@ import DriverAttendanceTab from "./Adminstration/DriverAttendanceTab";
 import UsersTab from "./Adminstration/UsersTab";
 
 export default function Administration() {
+  const { t } = useTranslation();
+  
   // Use localStorage to persist tab
   const getInitialTab = () => localStorage.getItem("adminActiveTab") || "vehicle";
   const [activeTab, setActiveTab] = useState(getInitialTab());
@@ -90,7 +93,7 @@ export default function Administration() {
                       : "hover:bg-gray-100"
                   }`}
                 >
-                  Vehicle
+                  {t('administration.vehicles.title')}
                 </Button>
                 <Button
                   variant={activeTab === "driver-sim-tracking" ? "primary" : "ghost"}
@@ -102,7 +105,7 @@ export default function Administration() {
                       : "hover:bg-gray-100"
                   }`}
                 >
-                  Drivers
+                  {t('administration.drivers.title')}
                 </Button>
                 <Button
                   variant={activeTab === "driver-attendance" ? "primary" : "ghost"}
@@ -114,7 +117,7 @@ export default function Administration() {
                       : "hover:bg-gray-100"
                   }`}
                 >
-                  Driver Attendance
+                  {t('administration.attendance.title')}
                 </Button>
                 <Button
                   variant={activeTab === "expense" ? "primary" : "ghost"}
@@ -126,7 +129,7 @@ export default function Administration() {
                       : "hover:bg-gray-100"
                   }`}
                 >
-                  Expense
+                  {t('administration.expenses.tabs.allExpenses')}
                 </Button>
                 <Button
                   variant={activeTab === "users" ? "primary" : "ghost"}
@@ -138,7 +141,7 @@ export default function Administration() {
                       : "hover:bg-gray-100"
                   }`}
                 >
-                  Users
+                  {t('administration.users.title')}
                 </Button>
               </div>
             </div>

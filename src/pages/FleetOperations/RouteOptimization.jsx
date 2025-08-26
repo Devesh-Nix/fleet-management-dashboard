@@ -8,7 +8,7 @@ import {
     Input,
     Spinner,
     Dialog,
-    DialogHeader,
+    DialogHeader, 
     DialogBody,
     DialogFooter,
     CardHeader,
@@ -17,6 +17,7 @@ import {
 import { Button } from "../../components/common";
 import { GoogleMap, Polygon, DirectionsRenderer, Marker } from "@react-google-maps/api";
 import { InformationCircleIcon, ChevronLeftIcon, ChevronRightIcon } from "@heroicons/react/24/outline";
+import { useTranslation } from 'react-i18next';
 
 // ----- CONSTANTS -----
 const CONTAINER_STYLE = {
@@ -221,7 +222,7 @@ const useMapMarkers = () => {
 };
 
 // ----- FUEL INFO MODAL COMPONENT -----
-const FuelInfoModal = ({ open, onClose, vehicleConfig, onConfigChange }) => {
+const FuelInfoModal = ({ open, onClose, vehicleConfig, onConfigChange, t }) => {
     const [localConfig, setLocalConfig] = useState({
         category: vehicleConfig.category || 'Truck',
         subtype: vehicleConfig.subtype || '',
@@ -292,10 +293,10 @@ const FuelInfoModal = ({ open, onClose, vehicleConfig, onConfigChange }) => {
                 </div>
                 <div>
                     <Typography variant="h5" color="blue-gray" className="font-semibold">
-                        Vehicle & Fuel Configuration
+                        {t("fleetOps.routeOptimization.vehicleFuelConfig.title")}
                     </Typography>
                     <Typography variant="small" color="gray" className="font-normal">
-                        Customize settings for accurate route calculations
+                        {t("fleetOps.routeOptimization.vehicleFuelConfig.subtitle")}
                     </Typography>
                 </div>
             </DialogHeader>
@@ -311,14 +312,14 @@ const FuelInfoModal = ({ open, onClose, vehicleConfig, onConfigChange }) => {
                             </svg>
                         </div>
                         <Typography variant="h6" color="emerald" className="font-semibold">
-                            Vehicle Information
+                            {t("fleetOps.routeOptimization.vehicleFuelConfig.vehicleInfo")}
                         </Typography>
                     </div>
                     
                     <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 mb-4">
                         <div className="space-y-2">
                             <Typography variant="small" color="blue-gray" className="font-medium text-gray-700">
-                                Vehicle Category
+                                {t("fleetOps.routeOptimization.vehicleFuelConfig.vehicleCategory")}
                             </Typography>
                             <Select
                                 value={localConfig.category}
@@ -337,7 +338,7 @@ const FuelInfoModal = ({ open, onClose, vehicleConfig, onConfigChange }) => {
                         </div>
                         <div className="space-y-2">
                             <Typography variant="small" color="blue-gray" className="font-medium text-gray-700">
-                                Vehicle Type
+                                {t("fleetOps.routeOptimization.vehicleFuelConfig.vehicleType")}
                             </Typography>
                             <Select
                                 value={localConfig.subtype}
@@ -359,7 +360,7 @@ const FuelInfoModal = ({ open, onClose, vehicleConfig, onConfigChange }) => {
 
                     <div className="space-y-2">
                         <Typography variant="small" color="blue-gray" className="font-medium text-gray-700">
-                            Mileage (km/L)
+                            {t("fleetOps.routeOptimization.vehicleFuelConfig.mileage")}
                         </Typography>
                         <div className="relative">
                             <Input
@@ -392,14 +393,14 @@ const FuelInfoModal = ({ open, onClose, vehicleConfig, onConfigChange }) => {
                             </svg>
                         </div>
                         <Typography variant="h6" color="blue" className="font-semibold">
-                            Fuel Information
+                            {t("fleetOps.routeOptimization.vehicleFuelConfig.fuelInfo")}
                         </Typography>
                     </div>
                     
                     <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
                         <div className="space-y-2">
                             <Typography variant="small" color="blue-gray" className="font-medium text-gray-700">
-                                Fuel Type
+                                {t("fleetOps.routeOptimization.vehicleFuelConfig.fuelType")}
                             </Typography>
                             <Select
                                 value={localConfig.fuelType}
@@ -421,7 +422,7 @@ const FuelInfoModal = ({ open, onClose, vehicleConfig, onConfigChange }) => {
                         </div>
                         <div className="space-y-2">
                             <Typography variant="small" color="blue-gray" className="font-medium text-gray-700">
-                                Fuel Price
+                                {t("fleetOps.routeOptimization.vehicleFuelConfig.fuelPrice")}
                             </Typography>
                             <div className="relative">
                                 <Input
@@ -460,7 +461,7 @@ const FuelInfoModal = ({ open, onClose, vehicleConfig, onConfigChange }) => {
                       minWidth: '120px'
                     }}
                 >
-                    Cancel
+                    {t("fleetOps.routeOptimization.vehicleFuelConfig.cancel")}
                 </Button>
                 <Button 
                     size="md"
@@ -471,7 +472,7 @@ const FuelInfoModal = ({ open, onClose, vehicleConfig, onConfigChange }) => {
                       minWidth: '180px'
                     }}
                 >
-                    Apply Configuration
+                    {t("fleetOps.routeOptimization.vehicleFuelConfig.applyConfig")}
                 </Button>
             </DialogFooter>
         </Dialog>
@@ -480,6 +481,7 @@ const FuelInfoModal = ({ open, onClose, vehicleConfig, onConfigChange }) => {
 
 // ----- MAIN COMPONENT -----
 export default function RouteOptimization() {
+    const { t } = useTranslation();
     const token = localStorage.getItem("authToken");
     const { geofences, isLoading: isGeofenceLoading, error: geofenceError } = useGeofences(token);
     const markerIcons = useMapMarkers();
@@ -836,7 +838,7 @@ export default function RouteOptimization() {
         <div className="p-4 font-inter min-h-screen bg-gray-50">
             <div className="max-w-7xl mx-auto">
                 <Typography variant="h4" className="mb-6 text-gray-800 font-semibold">
-                    Route Calculator
+                    {t("fleetOps.routeOptimization.title")}
                 </Typography>
                 
                 <div className="flex flex-col lg:flex-row gap-6 mb-8">
@@ -846,22 +848,22 @@ export default function RouteOptimization() {
                         {/* Route Points Section */}
                         <div>
                             <Typography variant="h6" color="blue-gray" className="mb-4">
-                                Route Points
+                                {t("fleetOps.routeOptimization.routePoints")}
                             </Typography>
                             <div className="flex flex-col gap-4">
                                 <Select
                                     variant="outlined"
-                                    label="Source Geofence"
+                                    label={t("fleetOps.routeOptimization.sourceGeofence")}
                                     value={locations.source || ""}
                                     onChange={(value) => handleLocationChange('source', value)}
                                     disabled={isGeofenceLoading}
                                     selected={(element) => {
-                                        if (!locations.source) return "Select Source";
+                                        if (!locations.source) return t("fleetOps.routeOptimization.selectSource");
                                         const geofence = geofences.find(gf => gf._id === locations.source);
-                                        return geofence ? geofence.name : "Select Source";
+                                        return geofence ? geofence.name : t("fleetOps.routeOptimization.selectSource");
                                     }}
                                 >
-                                    <Option value="">Select Source</Option>
+                                    <Option value="">{t("fleetOps.routeOptimization.selectSource")}</Option>
                                     {geofences.map(gf => (
                                         <Option key={gf._id} value={gf._id}>{gf.name}</Option>
                                     ))}
@@ -869,18 +871,18 @@ export default function RouteOptimization() {
                                 
                                 <Select
                                     variant="outlined"
-                                    label="Destination Geofence"
+                                    label={t("fleetOps.routeOptimization.destinationGeofence")}
                                     value={locations.destination || ""}
                                     onChange={(value) => handleLocationChange('destination', value)}
                                     disabled={isGeofenceLoading}
                                     selected={(element) => {
-                                        if (locations.destination === "RETURN_TO_SOURCE") return "Return to Source";
-                                        if (!locations.destination) return "Select Destination";
+                                        if (locations.destination === "RETURN_TO_SOURCE") return t("fleetOps.routeOptimization.returnToSource");
+                                        if (!locations.destination) return t("fleetOps.routeOptimization.selectDestination");
                                         const geofence = geofences.find(gf => gf._id === locations.destination);
-                                        return geofence ? geofence.name : "Select Destination";
+                                        return geofence ? geofence.name : t("fleetOps.routeOptimization.selectDestination");
                                     }}
                                 >
-                                    <Option value="RETURN_TO_SOURCE">Return to Source</Option>
+                                    <Option value="RETURN_TO_SOURCE">{t("fleetOps.routeOptimization.returnToSource")}</Option>
                                     {dropdownOptions.destination.map(gf => (
                                         <Option key={gf._id} value={gf._id}>{gf.name}</Option>
                                     ))}
@@ -888,17 +890,17 @@ export default function RouteOptimization() {
                                 
                                 <Select
                                     variant="outlined"
-                                    label="Checkpoint 1 (Optional)"
+                                    label={t("fleetOps.routeOptimization.checkpoint1")}
                                     value={locations.checkpoint1 || ""}
                                     onChange={(value) => handleLocationChange('checkpoint1', value)}
                                     disabled={isGeofenceLoading}
                                     selected={(element) => {
-                                        if (!locations.checkpoint1) return "None";
+                                        if (!locations.checkpoint1) return t("fleetOps.routeOptimization.none");
                                         const geofence = geofences.find(gf => gf._id === locations.checkpoint1);
-                                        return geofence ? geofence.name : "None";
+                                        return geofence ? geofence.name : t("fleetOps.routeOptimization.none");
                                     }}
                                 >
-                                    <Option value="">None</Option>
+                                    <Option value="">{t("fleetOps.routeOptimization.none")}</Option>
                                     {dropdownOptions.checkpoint1.map(gf => (
                                         <Option key={gf._id} value={gf._id}>{gf.name}</Option>
                                     ))}
@@ -906,17 +908,17 @@ export default function RouteOptimization() {
                                 
                                 <Select
                                     variant="outlined"
-                                    label="Checkpoint 2 (Optional)"
+                                    label={t("fleetOps.routeOptimization.checkpoint2")}
                                     value={locations.checkpoint2 || ""}
                                     onChange={(value) => handleLocationChange('checkpoint2', value)}
                                     disabled={isGeofenceLoading}
                                     selected={(element) => {
-                                        if (!locations.checkpoint2) return "None";
+                                        if (!locations.checkpoint2) return t("fleetOps.routeOptimization.none");
                                         const geofence = geofences.find(gf => gf._id === locations.checkpoint2);
-                                        return geofence ? geofence.name : "None";
+                                        return geofence ? geofence.name : t("fleetOps.routeOptimization.none");
                                     }}
                                 >
-                                    <Option value="">None</Option>
+                                    <Option value="">{t("fleetOps.routeOptimization.none")}</Option>
                                     {dropdownOptions.checkpoint2.map(gf => (
                                         <Option key={gf._id} value={gf._id}>{gf.name}</Option>
                                     ))}
@@ -924,17 +926,17 @@ export default function RouteOptimization() {
                                 
                                 <Select
                                     variant="outlined"
-                                    label="Checkpoint 3 (Optional)"
+                                    label={t("fleetOps.routeOptimization.checkpoint3")}
                                     value={locations.checkpoint3 || ""}
                                     onChange={(value) => handleLocationChange('checkpoint3', value)}
                                     disabled={isGeofenceLoading}
                                     selected={(element) => {
-                                        if (!locations.checkpoint3) return "None";
+                                        if (!locations.checkpoint3) return t("fleetOps.routeOptimization.none");
                                         const geofence = geofences.find(gf => gf._id === locations.checkpoint3);
-                                        return geofence ? geofence.name : "None";
+                                        return geofence ? geofence.name : t("fleetOps.routeOptimization.none");
                                     }}
                                 >
-                                    <Option value="">None</Option>
+                                    <Option value="">{t("fleetOps.routeOptimization.none")}</Option>
                                     {dropdownOptions.checkpoint3.map(gf => (
                                         <Option key={gf._id} value={gf._id}>{gf.name}</Option>
                                     ))}
@@ -948,7 +950,7 @@ export default function RouteOptimization() {
                                         className="w-full flex items-center justify-center gap-2"
                                         icon={InformationCircleIcon}
                                     >
-                                        <span className="font-medium">Configure Vehicle & Fuel</span>
+                                        <span className="font-medium">{t("fleetOps.routeOptimization.configureVehicleFuel")}</span>
                                     </Button>
                                 </div>
                             </div>
@@ -961,7 +963,7 @@ export default function RouteOptimization() {
                                 variant="outline" 
                                 className="flex-1"
                             >
-                                Reset
+                                {t("fleetOps.routeOptimization.reset")}
                             </Button>
                             <Button
                                 onClick={handleCalculateRoute}
@@ -969,7 +971,7 @@ export default function RouteOptimization() {
                                 disabled={isCalculating || isGeofenceLoading}
                                 loading={isCalculating}
                             >
-                                Calculate
+                                {t("fleetOps.routeOptimization.calculate")}
                             </Button>
                         </div>
 
@@ -983,11 +985,11 @@ export default function RouteOptimization() {
                         {/* Results Display */}
                         {results.distance && (
                             <div className="mt-2 p-3 bg-gray-100 rounded-lg text-center space-y-1">
-                                <Typography variant="h6" color="blue-gray">Trip Summary</Typography>
-                                <Typography>Distance: <span className="font-bold">{results.distance}</span></Typography>
-                                <Typography>Duration: <span className="font-bold">{results.duration}</span></Typography>
+                                <Typography variant="h6" color="blue-gray">{t("fleetOps.routeOptimization.tripSummary")}</Typography>
+                                <Typography>{t("fleetOps.routeOptimization.distance")}: <span className="font-bold">{results.distance}</span></Typography>
+                                <Typography>{t("fleetOps.routeOptimization.duration")}: <span className="font-bold">{results.duration}</span></Typography>
                                 {results.cost && (
-                                    <Typography>Fuel Cost: <span className="font-bold">{results.cost}</span></Typography>
+                                    <Typography>{t("fleetOps.routeOptimization.fuelCost")}: <span className="font-bold">{results.cost}</span></Typography>
                                 )}
                             </div>
                         )}
@@ -1114,10 +1116,10 @@ export default function RouteOptimization() {
                         <div className="flex items-center justify-between">
                             <div>
                                 <Typography variant="h5" color="blue-gray" className="font-semibold mb-1">
-                                    Route Optimization History
+                                    {t("fleetOps.routeOptimization.history.title")}
                                 </Typography>
                                 <Typography variant="small" color="gray" className="font-normal">
-                                    View and manage your saved route calculations
+                                    {t("fleetOps.routeOptimization.history.subtitle")}
                                 </Typography>
                             </div>
                             <Button
@@ -1135,7 +1137,7 @@ export default function RouteOptimization() {
                                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
                                     </svg>
                                 )}
-                                Refresh
+                                {t("fleetOps.routeOptimization.history.refresh")}
                             </Button>
                         </div>
                     </CardHeader>
@@ -1146,7 +1148,7 @@ export default function RouteOptimization() {
                                     <svg className="h-5 w-5" fill="currentColor" viewBox="0 0 20 20">
                                         <path fillRule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clipRule="evenodd"/>
                                     </svg>
-                                    <Typography variant="h6" color="red">Error Loading Routes</Typography>
+                                    <Typography variant="h6" color="red">{t("fleetOps.routeOptimization.history.errorLoading")}</Typography>
                                 </div>
                                 <Typography variant="small" color="red" className="opacity-80">
                                     {routesError}
@@ -1157,8 +1159,8 @@ export default function RouteOptimization() {
                         {isLoadingRoutes ? (
                             <div className="flex flex-col items-center justify-center p-12 bg-gray-50">
                                 <Spinner className="h-8 w-8 mb-4" color="blue" />
-                                <Typography className="text-gray-600 font-medium">Loading routes...</Typography>
-                                <Typography variant="small" className="text-gray-500 mt-1">Please wait while we fetch your route data</Typography>
+                                <Typography className="text-gray-600 font-medium">{t("fleetOps.routeOptimization.history.loading")}</Typography>
+                                <Typography variant="small" className="text-gray-500 mt-1">{t("fleetOps.routeOptimization.history.loadingSubtitle")}</Typography>
                             </div>
                         ) : routes.length === 0 ? (
                             <div className="text-center p-12 bg-gray-50">
@@ -1167,9 +1169,9 @@ export default function RouteOptimization() {
                                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-1.447-.894L15 4m0 13V4m-6 3l6-3"/>
                                     </svg>
                                 </div>
-                                <Typography variant="h6" color="gray" className="mb-2">No Routes Found</Typography>
+                                <Typography variant="h6" color="gray" className="mb-2">{t("fleetOps.routeOptimization.history.noRoutes")}</Typography>
                                 <Typography variant="small" className="text-gray-500 max-w-md mx-auto">
-                                    Create your first route optimization using the calculator above. Your saved routes will appear here for easy access and management.
+                                    {t("fleetOps.routeOptimization.history.noRoutesDescription")}
                                 </Typography>
                             </div>
                         ) : (
@@ -1180,31 +1182,31 @@ export default function RouteOptimization() {
                                         <thead className="bg-gradient-to-r from-gray-50 to-gray-100 border-b-2 border-gray-200">
                                             <tr>
                                                 <th className="px-6 py-4 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider">
-                                                    Route Name
+                                                    {t("fleetOps.routeOptimization.history.routeName")}
                                                 </th>
                                                 <th className="px-6 py-4 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider">
-                                                    Vehicle Details
+                                                    {t("fleetOps.routeOptimization.history.vehicleDetails")}
                                                 </th>
                                                 <th className="px-6 py-4 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider">
-                                                    Source
+                                                    {t("fleetOps.routeOptimization.source")}
                                                 </th>
                                                 <th className="px-6 py-4 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider">
-                                                    Destination
+                                                    {t("fleetOps.routeOptimization.destination")}
                                                 </th>
                                                 <th className="px-6 py-4 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider">
-                                                    Checkpoints
+                                                    {t("fleetOps.routeOptimization.checkpoints")}
                                                 </th>
                                                 <th className="px-6 py-4 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider">
-                                                    Distance
+                                                    {t("fleetOps.routeOptimization.distance")}
                                                 </th>
                                                 <th className="px-6 py-4 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider">
-                                                    Duration
+                                                    {t("fleetOps.routeOptimization.duration")}
                                                 </th>
                                                 <th className="px-6 py-4 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider">
-                                                    Fuel Cost
+                                                    {t("fleetOps.routeOptimization.fuelCost")}
                                                 </th>
                                                 <th className="px-6 py-4 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider">
-                                                    Created At
+                                                    {t("fleetOps.routeOptimization.history.createdAt")}
                                                 </th>
                                             </tr>
                                         </thead>
@@ -1297,7 +1299,7 @@ export default function RouteOptimization() {
                                                 icon={ChevronLeftIcon}
                                                 iconPosition="left"
                                             >
-                                                Previous
+                                                {t("fleetOps.routeOptimization.history.previous")}
                                             </Button>
                                             
                                             <div className="flex items-center gap-1">
@@ -1335,7 +1337,7 @@ export default function RouteOptimization() {
                                                 icon={ChevronRightIcon}
                                                 iconPosition="right"
                                             >
-                                                Next
+                                                {t("fleetOps.routeOptimization.history.next")}
                                             </Button>
                                         </div>
                                     </div>
@@ -1352,6 +1354,7 @@ export default function RouteOptimization() {
                 onClose={() => setFuelInfoModalOpen(false)}
                 vehicleConfig={vehicleConfig}
                 onConfigChange={handleConfigChange}
+                t={t}
             />
             </div>
         </div>

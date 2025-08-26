@@ -514,7 +514,7 @@ const Alerts = () => {
                     delayReason: trip.delayReason || 'Unknown',
                     driverName: trip.driver?.name || 'Unknown',
                     ruleCreatedAt: rule.createdAt,
-                    source: 'user_defined_rule'
+                    alertSource: 'user_defined_rule'
                   };
                   
                   generatedAlerts.push({

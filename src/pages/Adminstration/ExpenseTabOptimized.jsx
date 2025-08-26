@@ -16,6 +16,7 @@ import StatsCard from "../../components/common/StatsCard";
 import ExpenseForm from "../../components/expense/ExpenseForm";
 import ExpenseTable from "../../components/expense/ExpenseTable";
 import useExpenses from "../../hooks/useExpenses";
+import { useTranslation } from "react-i18next";
 import {
   EXPENSE_TYPES,
   EXPENSE_STATUS,
@@ -27,6 +28,8 @@ import {
 import { downloadCSV } from "../../utils/downloadUtils";
 
 export default function ExpenseTabs() {
+  const { t } = useTranslation();
+  
   // State management
   const [activeTab, setActiveTab] = useState("add-expense");
   const [vehicles, setVehicles] = useState([]);
@@ -214,7 +217,7 @@ export default function ExpenseTabs() {
 
   const handleExportCSV = () => {
     if (expenses.length === 0) {
-      alert("No data to export");
+      alert(t('administration.expenses.exportCSV.noData'));
       return;
     }
 
@@ -244,7 +247,7 @@ export default function ExpenseTabs() {
   const renderFilters = () => (
     <div className="mb-6 p-4 bg-gray-50 rounded-lg">
       <div className="flex justify-between items-center mb-4">
-        <Typography variant="h6">Filters</Typography>
+        <Typography variant="h6">{t('administration.expenses.filters.title')}</Typography>
         <div className="flex gap-2">
           <Button 
             size="md" 
@@ -252,7 +255,7 @@ export default function ExpenseTabs() {
             variant="outline"
             className="min-w-[120px]"
           >
-            Clear Filters
+            {t('administration.expenses.filters.clearFilters')}
           </Button>
           <Button 
             size="md" 
@@ -260,7 +263,7 @@ export default function ExpenseTabs() {
             variant="outline"
             className="min-w-[120px]"
           >
-            Export CSV
+            {t('administration.expenses.filters.exportCSV')}
           </Button>
         </div>
       </div>
@@ -269,21 +272,21 @@ export default function ExpenseTabs() {
         <Select
           value={filters.status || ""}
           onChange={(value) => handleFilterChange("status", value)}
-          label="Status"
+          label={t('administration.expenses.filters.status')}
         >
-          <Option value="">All Status</Option>
-          <Option value={EXPENSE_STATUS.PENDING}>Pending</Option>
-          <Option value={EXPENSE_STATUS.APPROVED}>Approved</Option>
-          <Option value={EXPENSE_STATUS.REJECTED}>Rejected</Option>
-          <Option value={EXPENSE_STATUS.PARTIALLY_APPROVED}>Partially Approved</Option>
+          <Option value="">{t('administration.expenses.filters.allStatus')}</Option>
+          <Option value={EXPENSE_STATUS.PENDING}>{t('administration.expenses.status.pending')}</Option>
+          <Option value={EXPENSE_STATUS.APPROVED}>{t('administration.expenses.status.approved')}</Option>
+          <Option value={EXPENSE_STATUS.REJECTED}>{t('administration.expenses.status.rejected')}</Option>
+          <Option value={EXPENSE_STATUS.PARTIALLY_APPROVED}>{t('administration.expenses.status.partiallyApproved')}</Option>
         </Select>
 
         <Select
           value={filters.vehicleNumber || ""}
           onChange={(value) => handleFilterChange("vehicleNumber", value)}
-          label="Vehicle"
+          label={t('administration.expenses.filters.vehicle')}
         >
-          <Option value="">All Vehicles</Option>
+          <Option value="">{t('administration.expenses.filters.allVehicles')}</Option>
           {vehicles.map((vehicle, index) => (
             <Option key={index} value={vehicle.vehicleNumber}>
               {vehicle.vehicleNumber}
@@ -294,9 +297,9 @@ export default function ExpenseTabs() {
         <Select
           value={filters.expenseType || ""}
           onChange={(value) => handleFilterChange("expenseType", value)}
-          label="Expense Type"
+          label={t('administration.expenses.filters.expenseType')}
         >
-          <Option value="">All Types</Option>
+          <Option value="">{t('administration.expenses.filters.allTypes')}</Option>
           {EXPENSE_TYPES.map((type) => (
             <Option key={type.value} value={type.value}>
               {type.label}
@@ -307,14 +310,14 @@ export default function ExpenseTabs() {
           type="datetime-local"
           value={filters.startDate || ""}
           onChange={(e) => handleFilterChange("startDate", e.target.value)}
-          label="Start Date/Time"
+          label={t('administration.expenses.filters.startDate')}
         />
 
         <Input
           type="datetime-local"
           value={filters.endDate || ""}
           onChange={(e) => handleFilterChange("endDate", e.target.value)}
-          label="End Date/Time"
+          label={t('administration.expenses.filters.endDate')}
         />
       </div>
     </div>
@@ -323,14 +326,14 @@ export default function ExpenseTabs() {
   const renderStats = () => (
     <div className="grid grid-cols-2 md:grid-cols-5 gap-4 mb-6">
       <StatsCard
-        title="Total Expenses"
+        title={t('administration.expenses.stats.totalExpenses')}
         value={stats.total}
         subtitle={formatCurrency(stats.totalOriginalAmount || 0)}
         color="gray"
         icon=""
         onClick={() => handleFilterChange("status", "")}
       />      <StatsCard
-        title="Pending"
+        title={t('administration.expenses.stats.pending')}
         value={stats.pending}
         subtitle={formatCurrency(stats.totalPendingAmount || 0)}
         color="yellow"
@@ -338,7 +341,7 @@ export default function ExpenseTabs() {
         onClick={() => handleFilterChange("status", EXPENSE_STATUS.PENDING)}
       />
       <StatsCard
-        title="Approved"
+        title={t('administration.expenses.stats.approved')}
         value={stats.approved}
         subtitle={formatCurrency(stats.totalApprovedAmount || 0)}
         color="green"
@@ -346,7 +349,7 @@ export default function ExpenseTabs() {
         onClick={() => handleFilterChange("status", EXPENSE_STATUS.APPROVED)}
       />
       <StatsCard
-        title="Rejected"
+        title={t('administration.expenses.stats.rejected')}
         value={stats.rejected}
         subtitle={formatCurrency(stats.totalRejectedAmount || 0)}
         color="red"
@@ -354,9 +357,9 @@ export default function ExpenseTabs() {
         onClick={() => handleFilterChange("status", EXPENSE_STATUS.REJECTED)}
       />
       <StatsCard
-        title="Partial"
+        title={t('administration.expenses.stats.partial')}
         value={stats.partially_approved}
-        subtitle={`Saved: ${formatCurrency(stats.totalSavings || 0)}`}
+        subtitle={t('administration.expenses.stats.saved', { amount: formatCurrency(stats.totalSavings || 0) })}
         color="amber"
         icon=""
         onClick={() => handleFilterChange("status", EXPENSE_STATUS.PARTIALLY_APPROVED)}
@@ -367,7 +370,10 @@ export default function ExpenseTabs() {
   const renderPagination = () => (
     <div className="flex justify-between items-center mt-6">
       <Typography variant="small" className="text-gray-600">
-        Page {pagination.currentPage} of {pagination.totalPages}
+        {t('administration.expenses.pagination.pageInfo', { 
+          current: pagination.currentPage, 
+          total: pagination.totalPages 
+        })}
       </Typography>
 
       <div className="flex gap-2">
@@ -378,7 +384,7 @@ export default function ExpenseTabs() {
           onClick={() => changePage(pagination.currentPage - 1)}
           className="min-w-[120px]"
         >
-          Previous
+          {t('administration.expenses.pagination.previous')}
         </Button>
         <Button
           size="md"
@@ -387,15 +393,15 @@ export default function ExpenseTabs() {
           onClick={() => changePage(pagination.currentPage + 1)}
           className="min-w-[120px]"
         >
-          Next
+          {t('administration.expenses.pagination.next')}
         </Button>
       </div>
     </div>
   );
 
   const tabsData = [
-    { label: "Add Expense", value: "add-expense" },
-    { label: "All Expenses", value: "all-expenses" },
+    { label: t('administration.expenses.tabs.addExpense'), value: "add-expense" },
+    { label: t('administration.expenses.tabs.allExpenses'), value: "all-expenses" },
   ];
 
   // Show loading spinner while fetching initial data
@@ -406,7 +412,7 @@ export default function ExpenseTabs() {
           <CardBody>
             <div className="flex justify-center items-center py-8">
               <LoadingSpinner size="lg" />
-              <Typography className="ml-4">Loading expenses data...</Typography>
+              <Typography className="ml-4">{t('administration.expenses.loading.initialData')}</Typography>
             </div>
           </CardBody>
         </Card>
@@ -435,7 +441,7 @@ export default function ExpenseTabs() {
                     : "hover:bg-gray-100"
                 }`}
               >
-                Add Expense
+                {t('administration.expenses.tabs.addExpense')}
               </Button>
               <Button
                 variant={activeTab === "all-expenses" ? "primary" : "ghost"}
@@ -447,7 +453,7 @@ export default function ExpenseTabs() {
                     : "hover:bg-gray-100"
                 }`}
               >
-                All Expenses
+                {t('administration.expenses.tabs.allExpenses')}
               </Button>
             </div>
           </div>
@@ -460,6 +466,7 @@ export default function ExpenseTabs() {
               onSubmit={handleExpenseSubmit}
               onCancel={() => setActiveTab("all-expenses")}
               loading={loading}
+              t={t}
             />
           )}
 
@@ -474,6 +481,7 @@ export default function ExpenseTabs() {
                   loading={loading}
                   onStatusUpdate={handleStatusUpdate}
                   onFilePreview={handleFilePreview}
+                  t={t}
                 />
 
                 {renderPagination()}
@@ -490,14 +498,14 @@ export default function ExpenseTabs() {
         className="max-h-[90vh] overflow-hidden"
       >
         <div className="flex justify-between items-center px-4 py-2 border-b">
-          <Typography variant="h6">File Preview</Typography>
+          <Typography variant="h6">{t('administration.expenses.filePreview.title')}</Typography>
           <Button
             size="md"
             variant="ghost"
             onClick={() => setPreviewOpen(false)}
             className="min-w-[120px]"
           >
-            Close
+            {t('administration.expenses.filePreview.close')}
           </Button>
         </div>
         <div className="p-4 max-h-[80vh] overflow-auto">
@@ -506,7 +514,7 @@ export default function ExpenseTabs() {
               {previewFileType && previewFileType.startsWith('image/') ? (
                 <img
                   src={previewFile}
-                  alt="Receipt Preview"
+                  alt={t('administration.expenses.filePreview.receiptPreview')}
                   className="max-w-full max-h-full object-contain rounded shadow-lg cursor-zoom-in"
                   style={{ 
                     width: 'auto', 
@@ -528,13 +536,13 @@ export default function ExpenseTabs() {
               ) : (
                 <iframe
                   src={previewFile}
-                  title="File Preview"
+                  title={t('administration.expenses.filePreview.title')}
                   className="w-full h-full border rounded"
                 />
               )}
             </div>
           ) : (
-            <Typography className="text-center">Invalid or missing file</Typography>
+            <Typography className="text-center">{t('administration.expenses.filePreview.invalidFile')}</Typography>
           )}
         </div>
       </Dialog>
@@ -553,10 +561,10 @@ export default function ExpenseTabs() {
             </svg>
           </div>
           <Typography variant="h5" color="green" className="mb-2">
-            Success!
+            {t('administration.expenses.successDialog.title')}
           </Typography>
           <Typography className="text-gray-600 mb-4">
-            Expense Added, Waiting For Approval
+            {t('administration.expenses.successDialog.message')}
           </Typography>
           <Button
             size="md"
@@ -564,7 +572,7 @@ export default function ExpenseTabs() {
             onClick={() => setShowSuccessPopup(false)}
             className="min-w-[120px]"
           >
-            OK
+            {t('administration.expenses.successDialog.ok')}
           </Button>
         </div>
       </Dialog>
