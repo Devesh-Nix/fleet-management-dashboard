@@ -1,8 +1,10 @@
 import React, { useState, useEffect } from "react";
 import { Card, CardBody, Typography, Button } from "@material-tailwind/react";
+import { useTranslation } from 'react-i18next';
 import { API_BASE_URL } from "../utils/delayReasonUtils.js";
 
 const DelayReportAnalytics = ({ vehicleNumber = null, fromDate = null, toDate = null }) => {
+  const { t } = useTranslation();
   const [analytics, setAnalytics] = useState(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -52,7 +54,7 @@ const DelayReportAnalytics = ({ vehicleNumber = null, fromDate = null, toDate = 
     return (
       <Card>
         <CardBody className="text-center py-8">
-          <Typography>Loading analytics...</Typography>
+          <Typography>{t("delayManagement.delayReportAnalytics.loading")}</Typography>
         </CardBody>
       </Card>
     );
@@ -62,9 +64,9 @@ const DelayReportAnalytics = ({ vehicleNumber = null, fromDate = null, toDate = 
     return (
       <Card>
         <CardBody className="text-center py-8">
-          <Typography color="red">Error: {error}</Typography>
+          <Typography color="red">{t("delayManagement.delayReportAnalytics.error", { error })}</Typography>
           <Button onClick={fetchAnalytics} className="mt-2">
-            Retry
+            {t("delayManagement.delayReportAnalytics.retry")}
           </Button>
         </CardBody>
       </Card>
@@ -82,27 +84,27 @@ const DelayReportAnalytics = ({ vehicleNumber = null, fromDate = null, toDate = 
       {/* Summary Cards */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4">
         <SummaryCard 
-          title="Total Reports" 
+          title={t("delayManagement.delayReportAnalytics.summary.totalReports")} 
           value={summary.totalReports}
           color="blue"
         />
         <SummaryCard 
-          title="Resolved" 
+          title={t("delayManagement.delayReportAnalytics.summary.resolved")} 
           value={summary.resolvedReports}
           color="green"
         />
         <SummaryCard 
-          title="Pending" 
+          title={t("delayManagement.delayReportAnalytics.summary.pending")} 
           value={summary.pendingReports}
           color="amber"
         />
         <SummaryCard 
-          title="Resolution Rate" 
+          title={t("delayManagement.delayReportAnalytics.summary.resolutionRate")} 
           value={summary.resolutionRate}
           color="purple"
         />
         <SummaryCard 
-          title="Avg Resolution Time" 
+          title={t("delayManagement.delayReportAnalytics.summary.avgResolutionTime")} 
           value={summary.avgResolutionTime || "N/A"}
           color="indigo"
         />
@@ -114,7 +116,7 @@ const DelayReportAnalytics = ({ vehicleNumber = null, fromDate = null, toDate = 
         <Card>
           <CardBody>
             <Typography variant="h6" className="mb-4">
-              Breakdown by Delay Reason
+              {t("delayManagement.delayReportAnalytics.breakdowns.byReason")}
             </Typography>
             <div className="space-y-2">
               {breakdowns.byReason.length > 0 ? (
@@ -128,7 +130,7 @@ const DelayReportAnalytics = ({ vehicleNumber = null, fromDate = null, toDate = 
                 ))
               ) : (
                 <Typography variant="small" color="gray">
-                  No data available
+                  {t("delayManagement.delayReportAnalytics.breakdowns.noData")}
                 </Typography>
               )}
             </div>
@@ -139,7 +141,7 @@ const DelayReportAnalytics = ({ vehicleNumber = null, fromDate = null, toDate = 
         <Card>
           <CardBody>
             <Typography variant="h6" className="mb-4">
-              Breakdown by Vehicle
+              {t("delayManagement.delayReportAnalytics.breakdowns.byVehicle")}
             </Typography>
             <div className="space-y-2 max-h-64 overflow-y-auto">
               {breakdowns.byVehicle.length > 0 ? (
@@ -153,7 +155,7 @@ const DelayReportAnalytics = ({ vehicleNumber = null, fromDate = null, toDate = 
                 ))
               ) : (
                 <Typography variant="small" color="gray">
-                  No data available
+                  {t("delayManagement.delayReportAnalytics.breakdowns.noData")}
                 </Typography>
               )}
             </div>

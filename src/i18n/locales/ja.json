@@ -1026,10 +1026,10 @@
       "noData": "行程データがありません。"
     },
     "pagination": {
-      "showing": "<span class=\"font-bold text-[#064737]\">{{total}}</span>件中<span class=\"font-bold text-[#064737]\">{{current}}</span>件の行程記録を表示中",
+      "showing": "{{total}}件中{{current}}件の行程記録を表示中",
       "previous": "前へ",
       "next": "次へ",
-      "pageInfo": "<span class=\"font-bold text-[#064737]\">{{total}}</span>ページ中<span class=\"font-bold text-[#064737]\">{{current}}</span>ページ"
+      "pageInfo": "{{total}}ページ中{{current}}ページ"
     },
     "summaryReport": {
       "title": "概要レポート",
@@ -1044,6 +1044,368 @@
       "title": "カスタムレポート",
       "description": "このセクションでは、特定の要件に基づいてカスタムレポートを作成および表示できます。",
       "comingSoon": "コンテンツは近日公開..."
+    },
+    "geofenceReport": {
+      "errors": {
+        "fetchFailed": "ジオフェンスイベントの取得に失敗しました",
+        "triggerFailed": "ジオフェンスイベントのトリガーに失敗しました"
+      },
+      "filters": {
+        "viewRecords": "記録を見る",
+        "allVehicleDriver": "すべての車両/ドライバー",
+        "vehicleBased": "車両ベース",
+        "driverBased": "ドライバーベース",
+        "fromDate": "開始日",
+        "fromTime": "開始時間",
+        "toDate": "終了日",
+        "toTime": "終了時間",
+        "clearFilters": "フィルターをクリア"
+      },
+      "table": {
+        "entityType": "エンティティタイプ",
+        "entityId": "エンティティID",
+        "geofenceName": "ジオフェンス名",
+        "entryDateTime": "入場日時",
+        "exitDateTime": "退出日時",
+        "duration": "滞在時間",
+        "status": "ステータス",
+        "time": "時間",
+        "vehicleNumber": "車両番号",
+        "driverName": "ドライバー名",
+        "eventType": "イベントタイプ",
+        "latitude": "緯度",
+        "longitude": "経度"
+      },
+
+
+      "status": {
+        "active": "アクティブ",
+        "completed": "完了"
+      },
+      "entityType": {
+        "vehicle": "車両",
+        "driver": "ドライバー"
+      },
+      "loading": "ジオフェンスイベントを読み込み中...",
+      "noEvents": "選択した条件に該当するジオフェンスイベントが見つかりません。",
+      "pagination": {
+        "geofenceEvents": "件のジオフェンスイベント"
+      }
+    }
+  },
+  "delayManagement": {
+    "delayReasonManager": {
+      "title": "遅延理由管理",
+      "reportNewDelay": "新しい遅延を報告",
+      "selectDelayReason": "遅延理由を選択",
+      "reportDelay": "遅延を報告",
+      "delayHistory": "遅延履歴",
+      "activeDelays": "アクティブな遅延",
+      "resolvedDelays": "解決済みの遅延",
+      "markSolved": "解決済みにマーク",
+      "resolved": "解決済み",
+      "pending": "保留中",
+      "noDelaysReported": "遅延理由はまだ報告されていません",
+      "reported": "報告済み",
+      "duration": "期間",
+      "ongoing": "進行中",
+      "messages": {
+        "selectDelayReason": "遅延理由を選択してください",
+        "delayReported": "車両 {{vehicle}} の遅延理由 \"{{reason}}\" が正常に報告されました",
+        "reportFailed": "遅延の報告に失敗しました: {{error}}",
+        "cannotMarkPending": "解決済みの遅延を保留中に戻すことはできません",
+        "delayResolved": "遅延理由が正常に解決されました！",
+        "delayMarkedPending": "遅延理由が正常に保留中にマークされました！",
+        "updateFailed": "遅延ステータスの更新に失敗しました: {{error}}"
+      },
+      "delayReasons": {
+        "mechanicalIssue": "機械的問題",
+        "electricalIssue": "電気的問題",
+        "tyrePuncture": "タイヤパンク",
+        "driverAtHome": "ドライバーが自宅にいる",
+        "driverOnRest": "ドライバーが休憩中",
+        "accident": "事故",
+        "waitingForFuel": "燃料待ち",
+        "waitingForLoad": "積載待ち",
+        "waitingForUnload": "荷降ろし待ち",
+        "waitingForLoadingDocuments": "積載書類待ち",
+        "waitingForPOD": "POD待ち",
+        "rto": "運輸局",
+        "policeStation": "警察署",
+        "driverLeft": "ドライバーが離脱",
+        "waitingForFuelTheft": "燃料盗難処理待ち",
+        "driverWaitingForPayment": "ドライバーが支払い待ち",
+        "other": "その他"
+      }
+    },
+    "delayReportTable": {
+      "title": "遅延レポート",
+      "loading": "遅延レポートを読み込み中...",
+      "error": "エラー: {{error}}",
+      "retry": "再試行",
+      "noReportsFound": "遅延レポートが見つかりません",
+      "exportCSV": "CSVエクスポート",
+      "clearFilters": "フィルターをクリア",
+      "showing": "{{total}} 件中 {{start}} から {{end}} を表示",
+      "filters": {
+        "vehicleNumber": "車両でフィルター",
+        "allReasons": "すべての理由",
+        "allStatus": "すべてのステータス",
+        "resolved": "解決済み",
+        "pending": "保留中",
+        "fromDate": "開始日",
+        "toDate": "終了日"
+      },
+      "columns": {
+        "vehicleNumber": "車両番号",
+        "delayReason": "遅延理由",
+        "reportDate": "報告日",
+        "reportTime": "報告時刻",
+        "resolvedDate": "解決日",
+        "resolvedTime": "解決時刻",
+        "duration": "期間",
+        "status": "ステータス",
+        "driverName": "ドライバー名",
+        "contact": "連絡先",
+        "location": "場所"
+      },
+      "status": {
+        "resolved": "解決済み",
+        "pending": "保留中"
+      },
+      "pagination": {
+        "delayReports": "件の遅延レポート",
+        "previous": "前へ",
+        "next": "次へ",
+        "page": "{{total}} ページ中 {{current}} ページ"
+      }
+    },
+    "delayReportAnalytics": {
+      "title": "遅延レポート分析",
+      "loading": "分析を読み込み中...",
+      "error": "エラー: {{error}}",
+      "retry": "再試行",
+      "summary": {
+        "totalReports": "総レポート数",
+        "resolved": "解決済み",
+        "pending": "保留中",
+        "resolutionRate": "解決率",
+        "avgResolutionTime": "平均解決時間"
+      },
+      "breakdowns": {
+        "byReason": "遅延理由別内訳",
+        "byVehicle": "車両別内訳",
+        "noData": "データなし"
+      }
+    }
+  },
+  "alerts": {
+    "title": "フリート警報",
+    "lastUpdated": "最終更新：{{time}}",
+    "loading": "フリート警報を読み込み中...",
+    "loadingSubtitle": "リアルタイム車両データを取得し、警報条件を分析中",
+    "createAlertButton": "警報作成",
+    "viewAlertRules": "警報ルールを表示 ({{count}})",
+    "backToAlerts": "警報に戻る",
+    "autoRefreshOn": "自動更新オン",
+    "refreshNow": "今すぐ更新",
+    "categories": {
+      "all": "全ての警報",
+      "geofence": "ジオフェンス警報",
+      "stoppage": "予定外の停車",
+      "idling": "過度のアイドリング",
+      "gps": "GPS切断",
+      "tripAlert": "行程警報",
+      "tripDelay": "行程遅延"
+    },
+    "severity": {
+      "critical": "重要",
+      "high": "高",
+      "medium": "中",
+      "low": "低"
+    },
+    "status": {
+      "active": "アクティブ",
+      "inactive": "非アクティブ",
+      "resolved": "解決済み",
+      "pending": "保留中",
+      "completed": "完了"
+    },
+    "filters": {
+      "search": "警報を検索...",
+      "severity": "重要度",
+      "status": "ステータス",
+      "clearFilters": "フィルターをクリア"
+    },
+    "alertCard": {
+      "duration": "継続時間：{{duration}}",
+      "started": "開始：{{time}}",
+      "location": "場所",
+      "viewDetails": "詳細を表示",
+      "dismiss": "警報を解除"
+    },
+    "emptyState": {
+      "noAlerts": "警報が見つかりません",
+      "noAlertsForCategory": "{{category}}が見つかりません",
+      "unableToLoad": "警報を読み込めません",
+      "allNormal": "すべての車両が正常に動作しています",
+      "adjustFilters": "検索フィルターを調整してみてください",
+      "noMatchingFilters": "現在のフィルターに一致する{{category}}がありません",
+      "noAlertsForTime": "この時点で{{category}}はありません",
+      "retry": "再試行"
+    },
+    "tabInfo": {
+      "showingAll": "すべてのカテゴリで{{count}}件の警報を表示",
+      "showingCategory": "{{count}}件の{{category}}を表示"
+    },
+    "alertDialog": {
+      "title": "警報詳細 - {{title}}",
+      "vehicleNumber": "車両番号",
+      "alertType": "警報タイプ",
+      "severity": "重要度",
+      "duration": "継続時間",
+      "startTime": "開始時刻",
+      "endTime": "終了時刻",
+      "location": "場所",
+      "description": "説明",
+      "additionalInfo": "追加情報",
+      "noSeverity": "重要度なし",
+      "completedEvent": "完了したイベント",
+      "close": "閉じる",
+      "dismissAlert": "警報を解除"
+    },
+    "createAlert": {
+      "title": "新しい警報ルールを作成",
+      "alertType": "警報タイプ *",
+      "selectAlertType": "警報タイプを選択",
+      "vehicleNumber": "車両番号 *",
+      "searchVehicle": "車両番号を検索...",
+      "loadingVehicles": "車両を読み込み中...",
+      "allVehicles": "すべての車両",
+      "allVehiclesDescription": "フリート内のすべての車両に警報を適用",
+      "noVehiclesMatch": "検索に一致する車両がありません",
+      "noVehiclesAvailable": "利用可能な車両がありません",
+      "vehiclesSelected": "{{count}}台の車両が選択されました",
+      "vehiclesCount": "{{filtered}} / {{total}}台の車両",
+      "thresholdTime": "閾値時間 *",
+      "thresholdDescription": "指定された時間の後に警報がトリガーされます",
+      "cancel": "キャンセル",
+      "createAlert": "警報を作成",
+      "validation": {
+        "selectAlertType": "警報タイプを選択してください",
+        "selectVehicle": "車両を選択するか「すべての車両」を選択してください",
+        "validThreshold": "有効な閾値時間を入力してください"
+      },
+      "success": "警報ルールが正常に作成されました！\nタイプ：{{type}}\n車両：{{vehicle}}\n閾値：{{threshold}}分",
+      "error": "警報ルールの作成に失敗しました。もう一度お試しください。",
+      "alertTypes": {
+        "unscheduledStoppage": "予定外の停車",
+        "idling": "アイドリング",
+        "geofenceEntryExit": "ジオフェンス進入/退出",
+        "gpsDisconnect": "GPS切断",
+        "tripAlert": "行程警報",
+        "tripDelay": "行程遅延"
+      },
+      "thresholdOptions": {
+        "15min": "15分",
+        "30min": "30分",
+        "45min": "45分",
+        "1hour": "1時間",
+        "1.5hours": "1.5時間",
+        "2hours": "2時間"
+      }
+    },
+    "viewAlerts": {
+      "title": "警報ルールを表示",
+      "subtitle": "作成した警報ルールを管理します。詳細の表示、ステータスの切り替え、またはルールの削除ができます。",
+      "loading": "警報ルールを読み込み中...",
+      "statistics": {
+        "totalRules": "総ルール数",
+        "activeRules": "アクティブなルール",
+        "inactiveRules": "非アクティブなルール",
+        "allVehicleRules": "すべての車両ルール"
+      },
+      "emptyState": {
+        "title": "警報ルールがまだ作成されていません",
+        "subtitle": "フリート監視を開始するために最初の警報ルールを作成してください"
+      },
+      "alertCard": {
+        "threshold": "閾値：{{time}}分",
+        "target": "対象：{{target}}",
+        "created": "作成：{{date}}",
+        "ruleId": "ルールID：{{id}}",
+        "enable": "有効にする",
+        "disable": "無効にする",
+        "viewDetails": "詳細を表示",
+        "delete": "削除"
+      },
+      "detailDialog": {
+        "title": "警報ルール詳細",
+        "alertType": "警報タイプ",
+        "status": "ステータス",
+        "targetVehicles": "対象車両",
+        "thresholdTime": "閾値時間",
+        "createdAt": "作成日時",
+        "ruleId": "ルールID",
+        "ruleConfig": "ルール設定",
+        "close": "閉じる"
+      },
+      "deleteDialog": {
+        "title": "削除の確認",
+        "message": "この警報ルールを削除してもよろしいですか？",
+        "ruleDetails": "ルール詳細：",
+        "type": "タイプ：{{type}}",
+        "target": "対象：{{target}}",
+        "threshold": "閾値：{{threshold}}分",
+        "warning": "この操作は元に戻せません。警報ルールは完全に削除されます。",
+        "cancel": "キャンセル",
+        "delete": "ルールを削除"
+      }
+    }
+  },
+  "support": {
+    "title": "サポートを受ける",
+    "description": "お困りですか？下記のフォームにご記入いただければ、サポートチームがご連絡いたします。",
+    "form": {
+      "vehicleNumber": "車両番号",
+      "contactName": "連絡先名",
+      "email": "メールアドレス",
+      "contactNumber": "連絡先電話番号",
+      "complaintType": "苦情タイプ",
+      "subject": "件名",
+      "description": "説明",
+      "resetForm": "フォームをリセット",
+      "submitTicket": "チケットを送信"
+    },
+    "complaintTypes": {
+      "appIssue": "アプリの問題",
+      "deviceIssue": "デバイスの問題",
+      "payment": "支払いの問題",
+      "billing": "請求の問題",
+      "technical": "技術サポート",
+      "other": "その他"
+    },
+    "tickets": {
+      "title": "あなたのサポートチケット",
+      "description": "提出されたサポートリクエストのステータスを追跡します。",
+      "table": {
+        "ticketId": "チケットID",
+        "vehicleNo": "車両番号",
+        "subject": "件名",
+        "type": "タイプ",
+        "status": "ステータス",
+        "dateCreated": "作成日",
+        "actions": "アクション",
+        "viewDetails": "詳細を表示"
+      },
+      "statusLabels": {
+        "open": "オープン",
+        "resolved": "解決済み",
+        "inProgress": "進行中",
+        "closed": "クローズ"
+      },
+      "noTickets": "サポートチケットが見つかりません。",
+      "noTicketsDescription": "上記でチケットを送信して、サポートチームからのサポートを受けてください。"
     }
   }
 }

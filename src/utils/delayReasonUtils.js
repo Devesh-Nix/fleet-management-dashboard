@@ -20,6 +20,27 @@ export const DELAY_REASONS = [
   "Other"
 ];
 
+// Translation key mapping for delay reasons
+export const DELAY_REASON_TRANSLATIONS = {
+  "Mechanical issue": "delayManagement.delayReasonManager.delayReasons.mechanicalIssue",
+  "Electrical issue": "delayManagement.delayReasonManager.delayReasons.electricalIssue",
+  "Tyre Puncture": "delayManagement.delayReasonManager.delayReasons.tyrePuncture",
+  "Driver At Home": "delayManagement.delayReasonManager.delayReasons.driverAtHome",
+  "Driver on Rest": "delayManagement.delayReasonManager.delayReasons.driverOnRest",
+  "Accident": "delayManagement.delayReasonManager.delayReasons.accident",
+  "Waiting for fuel": "delayManagement.delayReasonManager.delayReasons.waitingForFuel",
+  "Waiting for load": "delayManagement.delayReasonManager.delayReasons.waitingForLoad",
+  "Waiting for unload": "delayManagement.delayReasonManager.delayReasons.waitingForUnload",
+  "Waiting for loading Documents": "delayManagement.delayReasonManager.delayReasons.waitingForLoadingDocuments",
+  "Waiting for POD": "delayManagement.delayReasonManager.delayReasons.waitingForPOD",
+  "RTO": "delayManagement.delayReasonManager.delayReasons.rto",
+  "Police Station": "delayManagement.delayReasonManager.delayReasons.policeStation",
+  "Driver Left": "delayManagement.delayReasonManager.delayReasons.driverLeft",
+  "Waiting for fuel theft": "delayManagement.delayReasonManager.delayReasons.waitingForFuelTheft",
+  "Driver Waiting for Payment": "delayManagement.delayReasonManager.delayReasons.driverWaitingForPayment",
+  "Other": "delayManagement.delayReasonManager.delayReasons.other"
+};
+
 export const API_BASE_URL = "https://api.veyza.in/veyza-api/v0";
 
 // Calculate duration between two dates
@@ -120,12 +141,19 @@ export const fetchDelayReports = async (filters = {}) => {
 };
 
 // Generate InfoWindow content for vehicle delay reasons
-// Generate InfoWindow content for vehicle delay reasons
-export const generateDelayReasonContent = (vehicleLocation, delayHistory = []) => {
+export const generateDelayReasonContent = (vehicleLocation, delayHistory = [], t = null) => {
   const lat = parseFloat(vehicleLocation.latitude);
   const lng = parseFloat(vehicleLocation.longitude);
   const lastPacketTime = formatDate(vehicleLocation.lastPacketReceivedAt);
   const vehicleDelayHistory = delayHistory || [];
+
+  // Translation function - fallback to English if t is not provided
+  const translate = (key, fallback, options = {}) => {
+    if (t && typeof t === 'function') {
+      return t(key, options);
+    }
+    return fallback;
+  };
 
   // Status styling based on vehicle status
   const getStatusStyle = (status) => {
@@ -161,7 +189,7 @@ export const generateDelayReasonContent = (vehicleLocation, delayHistory = []) =
         <div style="width: 32px; height: 32px; background: #d97706; border-radius: 50%; display: flex; align-items: center; justify-content: center;">
           <span style="color: white; font-size: 16px;">⚠️</span>
         </div>
-        <div style="color: #92400e; font-weight: 500; font-style: italic;">No Driver Assigned</div>
+        <div style="color: #92400e; font-weight: 500; font-style: italic;">${translate('common.noDriverAssigned', 'No Driver Assigned')}</div>
       </div>
     </div>
   `;
@@ -178,7 +206,7 @@ export const generateDelayReasonContent = (vehicleLocation, delayHistory = []) =
             <h3 style="margin: 0; font-size: 18px; font-weight: 700;">${vehicleLocation.vehicleNumber}</h3>
             <div style="display: flex; align-items: center; gap: 6px; margin-top: 4px;">
               <span>${statusStyle.icon}</span>
-              <span style="font-size: 13px; opacity: 0.9;">${vehicleLocation.status || "Unknown Status"}</span>
+              <span style="font-size: 13px; opacity: 0.9;">${vehicleLocation.status || translate('common.unknown', 'Unknown Status')}</span>
             </div>
           </div>
         </div>
@@ -195,9 +223,9 @@ export const generateDelayReasonContent = (vehicleLocation, delayHistory = []) =
           <div style="display: flex; align-items: flex-start; gap: 8px;">
             <span style="color: #475569; font-size: 16px;">📍</span>
             <div style="flex: 1;">
-              <div style="font-weight: 600; color: #334155; font-size: 14px; margin-bottom: 4px;">Current Location</div>
+              <div style="font-weight: 600; color: #334155; font-size: 14px; margin-bottom: 4px;">${translate('common.currentLocation', 'Current Location')}</div>
               <div style="color: #64748b; font-size: 13px; line-height: 1.4; margin-bottom: 8px;">
-                ${vehicleLocation.location || "Location not available"}
+                ${vehicleLocation.location || translate('common.locationNotAvailable', 'Location not available')}
               </div>
               <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; font-size: 12px;">
                 <div>
@@ -216,7 +244,7 @@ export const generateDelayReasonContent = (vehicleLocation, delayHistory = []) =
         <!-- Last Update Info -->
         <div style="background: #f0f9ff; padding: 10px; border-radius: 6px; margin-bottom: 16px; border: 1px solid #e0f2fe;">
           <div style="display: flex; justify-content: space-between; align-items: center; font-size: 12px;">
-            <span style="color: #0369a1;">🕐 Last Update: ${lastPacketTime}</span>
+            <span style="color: #0369a1;">🕐 ${translate('common.lastUpdate', 'Last Update')}: ${lastPacketTime}</span>
             <span style="color: #10b981; font-weight: 600;">🔄 ${new Date().toLocaleTimeString()}</span>
           </div>
         </div>
@@ -227,15 +255,18 @@ export const generateDelayReasonContent = (vehicleLocation, delayHistory = []) =
             <div style="width: 32px; height: 32px; background: #f59e0b; border-radius: 50%; display: flex; align-items: center; justify-content: center;">
               <span style="color: white; font-size: 16px;">🚨</span>
             </div>
-            <div style="font-weight: 700; color: #92400e; font-size: 15px;">Report Delay Reason</div>
+            <div style="font-weight: 700; color: #92400e; font-size: 15px;">${translate('delayManagement.delayReasonManager.reportNewDelay', 'Report Delay Reason')}</div>
           </div>
           
           <select 
             id="delay-reason-${vehicleLocation.vehicleNumber}" 
             style="width: 100%; padding: 10px; border: 2px solid #fbbf24; border-radius: 8px; font-family: inherit; font-size: 14px; background-color: white; color: #92400e; font-weight: 500;"
           >
-            <option value="">🔽 Select delay reason...</option>
-            ${DELAY_REASONS.map(reason => `<option value="${reason}">${reason}</option>`).join('')}
+            <option value="">🔽 ${translate('delayManagement.delayReasonManager.selectDelayReason', 'Select delay reason...')}</option>
+            ${DELAY_REASONS.map(reason => {
+              const translatedReason = translate(DELAY_REASON_TRANSLATIONS[reason], reason);
+              return `<option value="${reason}">${translatedReason}</option>`;
+            }).join('')}
           </select>
           
           <div style="margin-top: 12px; text-align: right;">
@@ -245,7 +276,7 @@ export const generateDelayReasonContent = (vehicleLocation, delayHistory = []) =
               onmouseover="this.style.transform='translateY(-1px)'; this.style.boxShadow='0 4px 8px rgba(220, 38, 38, 0.4)'"
               onmouseout="this.style.transform='translateY(0)'; this.style.boxShadow='0 2px 4px rgba(220, 38, 38, 0.3)'"
             >
-              📢 Report Delay
+              📢 ${translate('delayManagement.delayReasonManager.reportDelay', 'Report Delay')}
             </button>
           </div>
         </div>
@@ -258,7 +289,7 @@ export const generateDelayReasonContent = (vehicleLocation, delayHistory = []) =
           >
             <span id="delay-history-icon-${vehicleLocation.vehicleNumber}" style="font-size: 14px; transition: transform 0.2s;">▶️</span>
             <div style="flex: 1;">
-              <span style="font-weight: 600; color: #334155; font-size: 14px;">📋 Delay History</span>
+              <span style="font-weight: 600; color: #334155; font-size: 14px;">📋 ${translate('delayManagement.delayReasonManager.delayHistory', 'Delay History')}</span>
               ${vehicleDelayHistory.length > 0 ? `
                 <span style="background: #3b82f6; color: white; padding: 2px 8px; border-radius: 12px; font-size: 11px; font-weight: 600; margin-left: 8px;">
                   ${vehicleDelayHistory.length}
@@ -277,12 +308,14 @@ export const generateDelayReasonContent = (vehicleLocation, delayHistory = []) =
                   ? calculateDuration(report.timestamp, report.resolvedAt)
                   : null;
                 
+                const translatedReason = translate(DELAY_REASON_TRANSLATIONS[report.reason], report.reason);
+                
                 return `
                   <div style="margin-bottom: 12px; padding: 12px; background: white; border-radius: 8px; border-left: 4px solid ${report.resolved ? '#10b981' : '#f59e0b'}; box-shadow: 0 1px 3px rgba(0,0,0,0.1);">
                     <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 6px;">
                       <div style="flex: 1;">
                         <div style="font-weight: 600; color: #1f2937; font-size: 14px; margin-bottom: 2px;">
-                          ⚠️ ${report.reason}
+                          ⚠️ ${translatedReason}
                         </div>
                       </div>
                       <div style="margin-left: 12px;">
@@ -291,11 +324,11 @@ export const generateDelayReasonContent = (vehicleLocation, delayHistory = []) =
                             onclick="toggleDelayStatus('${report.id}', ${!report.resolved}, '${vehicleLocation.vehicleNumber}')"
                             style="padding: 4px 10px; border: none; border-radius: 6px; cursor: pointer; font-size: 11px; font-weight: 600; background: linear-gradient(135deg, #10b981 0%, #059669 100%); color: white; box-shadow: 0 1px 2px rgba(16, 185, 129, 0.3);"
                           >
-                            ✅ Mark Solved
+                            ✅ ${translate('delayManagement.delayReasonManager.markSolved', 'Mark Solved')}
                           </button>
                         ` : `
                           <span style="padding: 4px 10px; border-radius: 6px; font-size: 11px; font-weight: 600; background: linear-gradient(135deg, #d1fae5 0%, #a7f3d0 100%); color: #065f46; border: 1px solid #10b981;">
-                            ✓ Resolved
+                            ✓ ${translate('delayManagement.delayReasonManager.resolved', 'Resolved')}
                           </span>
                         `}
                       </div>
@@ -304,17 +337,17 @@ export const generateDelayReasonContent = (vehicleLocation, delayHistory = []) =
                     <div style="font-size: 12px; color: #6b7280; margin-bottom: 6px;">
                       <div style="display: flex; align-items: center; gap: 4px; margin-bottom: 2px;">
                         <span>📅</span>
-                        <span>Reported: ${formatDate(report.timestamp)}</span>
+                        <span>${translate('delayManagement.delayReasonManager.reported', 'Reported')}: ${formatDate(report.timestamp)}</span>
                       </div>
                       ${report.resolved && report.resolvedAt ? `
                         <div style="display: flex; align-items: center; gap: 4px; color: #10b981; margin-bottom: 2px;">
                           <span>✅</span>
-                          <span>Resolved: ${formatDate(report.resolvedAt)}</span>
+                          <span>${translate('delayManagement.delayReasonManager.resolved', 'Resolved')}: ${formatDate(report.resolvedAt)}</span>
                         </div>
                         ${duration ? `
                           <div style="display: flex; align-items: center; gap: 4px; color: #6b7280;">
                             <span>⏱️</span>
-                            <span>Duration: ${duration}</span>
+                            <span>${translate('delayManagement.delayReasonManager.duration', 'Duration')}: ${duration}</span>
                           </div>
                         ` : ''}
                       ` : ''}
@@ -322,7 +355,7 @@ export const generateDelayReasonContent = (vehicleLocation, delayHistory = []) =
                     
                     <div>
                       <span style="font-size: 11px; padding: 3px 8px; border-radius: 12px; font-weight: 600; ${report.resolved ? 'background: linear-gradient(135deg, #d1fae5 0%, #a7f3d0 100%); color: #065f46;' : 'background: linear-gradient(135deg, #fef3c7 0%, #fde68a 100%); color: #92400e;'}">
-                        ${report.resolved ? '✅ RESOLVED' : '⏳ PENDING'}
+                        ${report.resolved ? `✅ ${translate('delayManagement.delayReasonManager.resolved', 'RESOLVED')}` : `⏳ ${translate('delayManagement.delayReasonManager.pending', 'PENDING')}`}
                       </span>
                     </div>
                   </div>
@@ -331,7 +364,7 @@ export const generateDelayReasonContent = (vehicleLocation, delayHistory = []) =
               : 
               `<div style="text-align: center; color: #6b7280; font-style: italic; padding: 24px; background: white; border-radius: 8px; border: 2px dashed #e5e7eb;">
                 <div style="font-size: 48px; margin-bottom: 8px;">📋</div>
-                <div>No delay reasons reported yet</div>
+                <div>${translate('delayManagement.delayReasonManager.noDelaysReported', 'No delay reasons reported yet')}</div>
               </div>`
             }
           </div>

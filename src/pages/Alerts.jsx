@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   Card,
   CardBody,
@@ -35,6 +36,8 @@ import {
 import { vehicleAPI, enhancedGeofenceAPI, API_BASE_URL } from '../services/api';
 
 const Alerts = () => {
+  const { t } = useTranslation();
+
   // State management
   const [activeTab, setActiveTab] = useState("all");
   const [alerts, setAlerts] = useState([]);
@@ -64,21 +67,21 @@ const Alerts = () => {
 
   // Alert categories
   const alertCategories = {
-    all: "All Alerts",
-    [ALERT_TYPES.GEOFENCE]: "Geofence Alerts",
-    [ALERT_TYPES.STOPPAGE]: "Unscheduled Stoppages", 
-    [ALERT_TYPES.IDLING]: "Excessive Idling",
-    [ALERT_TYPES.GPS]: "GPS Disconnections",
-    [ALERT_TYPES.TRIP_ALERT]: "Trip Alerts",
-    [ALERT_TYPES.TRIP_DELAY]: "Trip Delays"
+    all: t('alerts.categories.all'),
+    [ALERT_TYPES.GEOFENCE]: t('alerts.categories.geofence'),
+    [ALERT_TYPES.STOPPAGE]: t('alerts.categories.stoppage'), 
+    [ALERT_TYPES.IDLING]: t('alerts.categories.idling'),
+    [ALERT_TYPES.GPS]: t('alerts.categories.gps'),
+    [ALERT_TYPES.TRIP_ALERT]: t('alerts.categories.tripAlert'),
+    [ALERT_TYPES.TRIP_DELAY]: t('alerts.categories.tripDelay')
   };
 
   // Severity levels
   const SEVERITY_LEVELS = {
-    critical: { color: "red", label: "Critical", threshold: 240 }, // 4+ hours
-    high: { color: "orange", label: "High", threshold: 120 }, // 2+ hours
-    medium: { color: "amber", label: "Medium", threshold: 60 }, // 1+ hours
-    low: { color: "green", label: "Low", threshold: 0 }
+    critical: { color: "red", label: t('alerts.severity.critical'), threshold: 240 }, // 4+ hours
+    high: { color: "orange", label: t('alerts.severity.high'), threshold: 120 }, // 2+ hours
+    medium: { color: "amber", label: t('alerts.severity.medium'), threshold: 60 }, // 1+ hours
+    low: { color: "green", label: t('alerts.severity.low'), threshold: 0 }
   };
 
   // Calculate alert severity based on duration
@@ -778,9 +781,9 @@ const Alerts = () => {
       <div className="flex items-center justify-center h-64">
         <div className="text-center">
           <ArrowPathIcon className="w-8 h-8 animate-spin mx-auto mb-2 text-gray-500" />
-          <Typography>Loading fleet alerts...</Typography>
+          <Typography>{t('alerts.loading')}</Typography>
           <Typography variant="small" color="gray" className="mt-1">
-            Fetching real-time vehicle data and analyzing alert conditions
+            {t('alerts.loadingSubtitle')}
           </Typography>
           {error && (
             <Typography variant="small" color="red" className="mt-2">
@@ -806,7 +809,7 @@ const Alerts = () => {
               <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 19l-7-7m0 0l7-7m-7 7h18" />
               </svg>
-              Back to Alerts
+              {t('alerts.backToAlerts')}
             </Button>
           </div>
           <ViewAlerts key={viewAlertsKey} />
@@ -820,11 +823,11 @@ const Alerts = () => {
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
             <div>
               <Typography variant="h4" className="font-bold">
-                Fleet Alerts
+                {t('alerts.title')}
               </Typography>
               {lastUpdate && (
                 <Typography variant="small" color="gray" className="mt-1">
-                  Last updated: {lastUpdate.toLocaleTimeString()}
+                  {t('alerts.lastUpdated', { time: lastUpdate.toLocaleTimeString() })}
                 </Typography>
               )}
             </div>
@@ -839,7 +842,7 @@ const Alerts = () => {
             <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
             </svg>
-            Create Alert 
+            {t('alerts.createAlertButton')} 
           </Button>
           
           <Button
@@ -854,7 +857,7 @@ const Alerts = () => {
             <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5H7a2 2 0 00-2 2v10a2 2 0 002 2h8a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
             </svg>
-            View Alert Rules ({getUserAlertRules().filter(r => r.isActive).length})
+            {t('alerts.viewAlertRules', { count: getUserAlertRules().filter(r => r.isActive).length })}
           </Button>
         </div>
       </div>
@@ -906,8 +909,8 @@ const Alerts = () => {
           <div className="mt-4 p-3 bg-gray-50 rounded-lg">
             <Typography variant="small" color="gray">
               {activeTab === 'all' 
-                ? `Showing all ${filteredAlerts.length} alerts across all categories`
-                : `Showing ${filteredAlerts.length} ${alertCategories[activeTab].toLowerCase()}`
+                ? t('alerts.tabInfo.showingAll', { count: filteredAlerts.length })
+                : t('alerts.tabInfo.showingCategory', { count: filteredAlerts.length, category: alertCategories[activeTab].toLowerCase() })
               }
             </Typography>
           </div>
@@ -921,19 +924,19 @@ const Alerts = () => {
             <CardBody className="text-center py-12">
               <BellIcon className="w-12 h-12 mx-auto mb-4 text-gray-400" />
               <Typography variant="h6" color="gray">
-                {error ? 'Unable to load alerts' : 
-                  activeTab === 'all' ? 'No alerts found' : `No ${alertCategories[activeTab].toLowerCase()} found`
+                {error ? t('alerts.emptyState.unableToLoad') : 
+                  activeTab === 'all' ? t('alerts.emptyState.noAlerts') : t('alerts.emptyState.noAlertsForCategory', { category: alertCategories[activeTab].toLowerCase() })
                 }
               </Typography>
               <Typography variant="small" color="gray">
                 {error ? error : 
                   activeTab === 'all' 
                     ? searchTerm || severityFilter !== 'all' || statusFilter !== 'all'
-                      ? "Try adjusting your search filters"
-                      : "All your vehicles are operating normally"
+                      ? t('alerts.emptyState.adjustFilters')
+                      : t('alerts.emptyState.allNormal')
                     : searchTerm || severityFilter !== 'all' || statusFilter !== 'all'
-                      ? `No ${alertCategories[activeTab].toLowerCase()} match your current filters`
-                      : `No ${alertCategories[activeTab].toLowerCase()} at this time`
+                      ? t('alerts.emptyState.noMatchingFilters', { category: alertCategories[activeTab].toLowerCase() })
+                      : t('alerts.emptyState.noAlertsForTime', { category: alertCategories[activeTab].toLowerCase() })
                 }
               </Typography>
               {(searchTerm || severityFilter !== 'all' || statusFilter !== 'all') && (
@@ -947,7 +950,7 @@ const Alerts = () => {
                   }}
                   className="mt-4"
                 >
-                  Clear Filters
+                  {t('alerts.filters.clearFilters')}
                 </Button>
               )}
               {error && (
@@ -961,7 +964,7 @@ const Alerts = () => {
                   className="mt-4"
                 >
                   <ArrowPathIcon className="w-4 h-4 mr-2" />
-                  Retry
+                  {t('alerts.emptyState.retry')}
                 </Button>
               )}
             </CardBody>
@@ -997,7 +1000,7 @@ const Alerts = () => {
                           {alert.isCompleted && (
                             <Chip
                               size="sm"
-                              value="Completed"
+                              value={t('alerts.status.completed')}
                               color="green"
                               variant="outlined"
                             />
@@ -1023,7 +1026,7 @@ const Alerts = () => {
                         <div className="flex flex-wrap items-center gap-4 text-sm text-gray-600">
                           <div className="flex items-center gap-1">
                             <ClockIcon className="w-4 h-4" />
-                            <span>Duration: {formatDuration(alert.duration)}</span>
+                            <span>{t('alerts.alertCard.duration', { duration: formatDuration(alert.duration) })}</span>
                           </div>
                           
                           <div className="flex items-center gap-1">
@@ -1032,7 +1035,7 @@ const Alerts = () => {
                           </div>
                           
                           <span className="text-xs">
-                            Started: {alert.startTime.toLocaleString()}
+                            {t('alerts.alertCard.started', { time: alert.startTime.toLocaleString() })}
                           </span>
                         </div>
                       </div>
@@ -1082,7 +1085,7 @@ const Alerts = () => {
               {React.createElement(getAlertIcon(selectedAlert.type), {
                 className: `w-6 h-6 ${selectedAlert.severity ? `text-${SEVERITY_LEVELS[selectedAlert.severity].color}-600` : 'text-gray-600'}`
               })}
-              Alert Details - {selectedAlert.title}
+              {t('alerts.alertDialog.title', { title: selectedAlert.title })}
             </>
           )}
         </DialogHeader>
@@ -1093,7 +1096,7 @@ const Alerts = () => {
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
                   <Typography variant="small" color="gray" className="mb-1">
-                    Vehicle Number
+                    {t('alerts.alertDialog.vehicleNumber')}
                   </Typography>
                   <Typography className="font-semibold">
                     {selectedAlert.vehicleNumber}
@@ -1102,7 +1105,7 @@ const Alerts = () => {
                 
                 <div>
                   <Typography variant="small" color="gray" className="mb-1">
-                    Alert Type
+                    {t('alerts.alertDialog.alertType')}
                   </Typography>
                   <Typography className="font-semibold capitalize">
                     {selectedAlert.type}
@@ -1111,7 +1114,7 @@ const Alerts = () => {
                 
                 <div>
                   <Typography variant="small" color="gray" className="mb-1">
-                    Severity
+                    {t('alerts.alertDialog.severity')}
                   </Typography>
                   {selectedAlert.severity ? (
                     <Chip
@@ -1120,14 +1123,14 @@ const Alerts = () => {
                     />
                   ) : (
                     <Typography className="font-semibold text-gray-600">
-                      {selectedAlert.isCompleted ? 'Completed Event' : 'No Severity'}
+                      {selectedAlert.isCompleted ? t('alerts.alertDialog.completedEvent') : t('alerts.alertDialog.noSeverity')}
                     </Typography>
                   )}
                 </div>
                 
                 <div>
                   <Typography variant="small" color="gray" className="mb-1">
-                    Duration
+                    {t('alerts.alertDialog.duration')}
                   </Typography>
                   <Typography className="font-semibold">
                     {formatDuration(selectedAlert.duration)}
@@ -1136,7 +1139,7 @@ const Alerts = () => {
                 
                 <div>
                   <Typography variant="small" color="gray" className="mb-1">
-                    Start Time
+                    {t('alerts.alertDialog.startTime')}
                   </Typography>
                   <Typography className="font-semibold">
                     {selectedAlert.startTime.toLocaleString()}
@@ -1146,7 +1149,7 @@ const Alerts = () => {
                 {selectedAlert.endTime && (
                   <div>
                     <Typography variant="small" color="gray" className="mb-1">
-                      End Time
+                      {t('alerts.alertDialog.endTime')}
                     </Typography>
                     <Typography className="font-semibold">
                       {selectedAlert.endTime.toLocaleString()}
@@ -1156,7 +1159,7 @@ const Alerts = () => {
                 
                 <div>
                   <Typography variant="small" color="gray" className="mb-1">
-                    Location
+                    {t('alerts.alertDialog.location')}
                   </Typography>
                   <Typography className="font-semibold">
                     {selectedAlert.location}
@@ -1166,7 +1169,7 @@ const Alerts = () => {
               
               <div>
                 <Typography variant="small" color="gray" className="mb-1">
-                  Description
+                  {t('alerts.alertDialog.description')}
                 </Typography>
                 <Typography>
                   {selectedAlert.description}
@@ -1177,7 +1180,7 @@ const Alerts = () => {
               {selectedAlert.metadata && (
                 <div>
                   <Typography variant="small" color="gray" className="mb-2">
-                    Additional Information
+                    {t('alerts.alertDialog.additionalInfo')}
                   </Typography>
                   <div className="bg-gray-50 p-4 rounded-lg">
                     {Object.entries(selectedAlert.metadata).map(([key, value]) => (
@@ -1203,7 +1206,7 @@ const Alerts = () => {
             onClick={() => setShowDetailDialog(false)}
             className="mr-2"
           >
-            Close
+            {t('alerts.alertDialog.close')}
           </Button>
           <Button
             variant="danger"
@@ -1214,7 +1217,7 @@ const Alerts = () => {
               }
             }}
           >
-            Dismiss Alert
+            {t('alerts.alertDialog.dismissAlert')}
           </Button>
         </DialogFooter>
       </Dialog>
