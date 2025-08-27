@@ -12,7 +12,7 @@ import {
 } from "@material-tailwind/react";
 import { useTranslation } from 'react-i18next';
 import Button from "../components/common/Button";
-import LanguageDemo from "../components/LanguageDemo";
+//import LanguageDemo from "../components/LanguageDemo";
 
 export default function Support() {
   const { t } = useTranslation();
@@ -58,10 +58,10 @@ export default function Support() {
         <CardBody className="p-6">
           <div className="mb-6">
             <Typography variant="h5" className="text-gray-900 font-semibold mb-2">
-              Get Support
+              {t('support.title')}
             </Typography>
             <Typography variant="body2" className="text-gray-600">
-              Need help? Please fill out the form below and our support team will get back to you.
+              {t('support.description')}
             </Typography>
           </div>
           
@@ -71,7 +71,7 @@ export default function Support() {
               {/* Vehicle Number */}
               <div className="col-span-1">
                 <Input 
-                  label="Vehicle Number" 
+                  label={t('support.form.vehicleNumber')} 
                   value={formData.vehicleNumber}
                   onChange={(e) => handleInputChange('vehicleNumber', e.target.value)}
                   className="w-full"
@@ -82,7 +82,7 @@ export default function Support() {
               {/* Contact Name */}
               <div className="col-span-1">
                 <Input 
-                  label="Contact Name" 
+                  label={t('support.form.contactName')} 
                   value={formData.contactName}
                   onChange={(e) => handleInputChange('contactName', e.target.value)}
                   className="w-full"
@@ -93,7 +93,7 @@ export default function Support() {
               {/* Email */}
               <div className="col-span-1">
                 <Input 
-                  label="Email" 
+                  label={t('support.form.email')} 
                   type="email" 
                   value={formData.email}
                   onChange={(e) => handleInputChange('email', e.target.value)}
@@ -105,7 +105,7 @@ export default function Support() {
               {/* Contact Number */}
               <div className="col-span-1">
                 <Input 
-                  label="Contact Number" 
+                  label={t('support.form.contactNumber')} 
                   type="tel" 
                   value={formData.contactNumber}
                   onChange={(e) => handleInputChange('contactNumber', e.target.value)}
@@ -117,25 +117,25 @@ export default function Support() {
               {/* Complaint Type */}
               <div className="col-span-1">
                 <Select 
-                  label="Complaint Type" 
+                  label={t('support.form.complaintType')} 
                   value={formData.complaintType}
                   onChange={(value) => handleInputChange('complaintType', value)}
                   className="w-full"
                   containerProps={{ className: "min-w-0" }}
                 >
-                  <Option value="app-issue">App Issue</Option>
-                  <Option value="device-issue">Device Issue</Option>
-                  <Option value="payment">Payment Issue</Option>
-                  <Option value="billing">Billing Issue</Option>
-                  <Option value="technical">Technical Support</Option>
-                  <Option value="other">Other</Option>
+                  <Option value="app-issue">{t('support.complaintTypes.appIssue')}</Option>
+                  <Option value="device-issue">{t('support.complaintTypes.deviceIssue')}</Option>
+                  <Option value="payment">{t('support.complaintTypes.payment')}</Option>
+                  <Option value="billing">{t('support.complaintTypes.billing')}</Option>
+                  <Option value="technical">{t('support.complaintTypes.technical')}</Option>
+                  <Option value="other">{t('support.complaintTypes.other')}</Option>
                 </Select>
               </div>
               
               {/* Subject */}
               <div className="col-span-1">
                 <Input 
-                  label="Subject" 
+                  label={t('support.form.subject')} 
                   value={formData.subject}
                   onChange={(e) => handleInputChange('subject', e.target.value)}
                   className="w-full"
@@ -146,7 +146,7 @@ export default function Support() {
               {/* Description spans both columns */}
               <div className="col-span-1 md:col-span-2">
                 <Textarea 
-                  label="Description" 
+                  label={t('support.form.description')} 
                   rows={4}
                   value={formData.description}
                   onChange={(e) => handleInputChange('description', e.target.value)}
@@ -165,7 +165,7 @@ export default function Support() {
                 onClick={handleReset}
                 className="w-full sm:w-auto min-w-[120px]"
               >
-                Reset Form
+                {t('support.form.resetForm')}
               </Button>
               <Button 
                 type="submit"
@@ -173,7 +173,7 @@ export default function Support() {
                 size="md"
                 className="w-full sm:w-auto min-w-[120px]"
               >
-                Submit Ticket
+                {t('support.form.submitTicket')}
               </Button>
             </div>
           </form>
@@ -185,10 +185,10 @@ export default function Support() {
         <CardBody className="p-6">
           <div className="mb-6">
             <Typography variant="h5" className="text-gray-900 font-semibold mb-2">
-              Your Support Tickets
+              {t('support.tickets.title')}
             </Typography>
             <Typography variant="body2" className="text-gray-600">
-              Track the status of your submitted support requests.
+              {t('support.tickets.description')}
             </Typography>
           </div>
           
@@ -198,25 +198,25 @@ export default function Support() {
               <thead>
                 <tr className="bg-gray-50 border-b border-gray-200">
                   <th className="px-4 py-3 text-left text-xs font-bold text-gray-700 uppercase tracking-wider">
-                    Ticket ID
+                    {t('support.tickets.table.ticketId')}
                   </th>
                   <th className="px-4 py-3 text-left text-xs font-bold text-gray-700 uppercase tracking-wider">
-                    Vehicle No
+                    {t('support.tickets.table.vehicleNo')}
                   </th>
                   <th className="px-4 py-3 text-left text-xs font-bold text-gray-700 uppercase tracking-wider">
-                    Subject
+                    {t('support.tickets.table.subject')}
                   </th>
                   <th className="px-4 py-3 text-left text-xs font-bold text-gray-700 uppercase tracking-wider">
-                    Type
+                    {t('support.tickets.table.type')}
                   </th>
                   <th className="px-4 py-3 text-left text-xs font-bold text-gray-700 uppercase tracking-wider">
-                    Status
+                    {t('support.tickets.table.status')}
                   </th>
                   <th className="px-4 py-3 text-left text-xs font-bold text-gray-700 uppercase tracking-wider">
-                    Date Created
+                    {t('support.tickets.table.dateCreated')}
                   </th>
                   <th className="px-4 py-3 text-left text-xs font-bold text-gray-700 uppercase tracking-wider">
-                    Actions
+                    {t('support.tickets.table.actions')}
                   </th>
                 </tr>
               </thead>
@@ -237,7 +237,7 @@ export default function Support() {
                   </td>
                   <td className="px-4 py-3 whitespace-nowrap">
                     <Chip
-                      value="Open"
+                      value={t('support.tickets.statusLabels.open')}
                       color="orange"
                       size="sm"
                       className="w-fit"
@@ -252,7 +252,7 @@ export default function Support() {
                       size="sm"
                       className="text-xs"
                     >
-                      View Details
+                      {t('support.tickets.table.viewDetails')}
                     </Button>
                   </td>
                 </tr>
@@ -271,7 +271,7 @@ export default function Support() {
                   </td>
                   <td className="px-4 py-3 whitespace-nowrap">
                     <Chip
-                      value="Resolved"
+                      value={t('support.tickets.statusLabels.resolved')}
                       color="green"
                       size="sm"
                       className="w-fit"
@@ -286,7 +286,7 @@ export default function Support() {
                       size="sm"
                       className="text-xs"
                     >
-                      View Details
+                      {t('support.tickets.table.viewDetails')}
                     </Button>
                   </td>
                 </tr>
@@ -305,7 +305,7 @@ export default function Support() {
                   </td>
                   <td className="px-4 py-3 whitespace-nowrap">
                     <Chip
-                      value="In Progress"
+                      value={t('support.tickets.statusLabels.inProgress')}
                       color="blue"
                       size="sm"
                       className="w-fit"
@@ -320,7 +320,7 @@ export default function Support() {
                       size="sm"
                       className="text-xs"
                     >
-                      View Details
+                      {t('support.tickets.table.viewDetails')}
                     </Button>
                   </td>
                 </tr>
@@ -331,17 +331,16 @@ export default function Support() {
           {/* No tickets message - Show when no data */}
           <div className="hidden text-center py-12">
             <Typography color="gray" className="text-lg">
-              No support tickets found.
+              {t('support.tickets.noTickets')}
             </Typography>
             <Typography variant="small" color="gray" className="mt-2">
-              Submit a ticket above to get help from our support team.
+              {t('support.tickets.noTicketsDescription')}
             </Typography>
           </div>
         </CardBody>
       </Card>
       
       {/* Language Demo Component */}
-      <LanguageDemo />
     </div>
   );
 }

@@ -10,8 +10,9 @@ import {
   Chip
 } from "@material-tailwind/react";
 import { ChevronLeftIcon, ChevronRightIcon, ArrowDownTrayIcon } from "@heroicons/react/24/outline";
+import { useTranslation } from 'react-i18next';
 import Button from './common/Button';
-import { fetchDelayReports, formatDate, calculateDuration } from "../utils/delayReasonUtils.js";
+import { fetchDelayReports, formatDate, calculateDuration, DELAY_REASON_TRANSLATIONS } from "../utils/delayReasonUtils.js";
 import { downloadCSV } from "../utils/downloadUtils";
 import SimpleTable from "./SimpleTable";
 
@@ -22,6 +23,7 @@ const DelayReportTable = ({
   pageSize = 20,
   onDataLoad = null 
 }) => {
+  const { t } = useTranslation();
   const [delayReports, setDelayReports] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -95,13 +97,13 @@ const DelayReportTable = ({
       
       return [
         report.vehicleNumber,
-        report.delayReason,
+        t(DELAY_REASON_TRANSLATIONS[report.delayReason]) || report.delayReason,
         reportDate,
         reportTime,
         resolvedDate,
         resolvedTime,
         duration,
-        report.resolved ? "Resolved" : "Pending",
+        report.resolved ? t("delayManagement.delayReportTable.status.resolved") : t("delayManagement.delayReportTable.status.pending"),
         "N/A", // Driver Name - placeholder data
         "N/A", // Contact - placeholder data
         report.location?.address || "N/A"
@@ -110,17 +112,17 @@ const DelayReportTable = ({
   };
 
   const columns = [
-    "Vehicle Number",
-    "Delay Reason",
-    "Report Date",
-    "Report Time", 
-    "Resolved Date",
-    "Resolved Time",
-    "Duration",
-    "Status",
-    "Driver Name",
-    "Contact",
-    "Location"
+    t("delayManagement.delayReportTable.columns.vehicleNumber"),
+    t("delayManagement.delayReportTable.columns.delayReason"),
+    t("delayManagement.delayReportTable.columns.reportDate"),
+    t("delayManagement.delayReportTable.columns.reportTime"), 
+    t("delayManagement.delayReportTable.columns.resolvedDate"),
+    t("delayManagement.delayReportTable.columns.resolvedTime"),
+    t("delayManagement.delayReportTable.columns.duration"),
+    t("delayManagement.delayReportTable.columns.status"),
+    t("delayManagement.delayReportTable.columns.driverName"),
+    t("delayManagement.delayReportTable.columns.contact"),
+    t("delayManagement.delayReportTable.columns.location")
   ];
 
   const tableData = prepareTableData();
@@ -145,7 +147,7 @@ const DelayReportTable = ({
   if (loading) {
     return (
       <div className="text-center py-8">
-        <Typography>Loading delay reports...</Typography>
+        <Typography>{t("delayManagement.delayReportTable.loading")}</Typography>
       </div>
     );
   }
@@ -155,7 +157,7 @@ const DelayReportTable = ({
       <Card className="bg-red-50">
         <CardBody>
           <Typography color="red" className="mb-2">
-            Error: {error}
+            {t("delayManagement.delayReportTable.error", { error })}
           </Typography>
           <Button 
             onClick={loadDelayReports} 
@@ -163,7 +165,7 @@ const DelayReportTable = ({
             size="md"
             className="min-w-[100px]"
           >
-            Retry
+            {t("delayManagement.delayReportTable.retry")}
           </Button>
         </CardBody>
       </Card>
@@ -179,10 +181,10 @@ const DelayReportTable = ({
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-4 mb-4">
                 <div className="col-span-1">
                   <Input
-                    label="Vehicle Number"
+                    label={t("delayManagement.delayReportTable.columns.vehicleNumber")}
                     value={vehicleFilter}
                     onChange={(e) => setVehicleFilter(e.target.value)}
-                    placeholder="Filter by vehicle"
+                    placeholder={t("delayManagement.delayReportTable.filters.vehicleNumber")}
                     className="w-full"
                     containerProps={{ className: "min-w-0" }}
                   />
@@ -190,37 +192,39 @@ const DelayReportTable = ({
                 
                 <div className="col-span-1">
                   <Select
-                    label="Delay Reason"
+                    label={t("delayManagement.delayReportTable.columns.delayReason")}
                     value={reasonFilter}
                     onChange={(value) => setReasonFilter(value)}
                     className="w-full"
                     containerProps={{ className: "min-w-0" }}
                   >
-                    <Option value="">All Reasons</Option>
+                    <Option value="">{t("delayManagement.delayReportTable.filters.allReasons")}</Option>
                     {uniqueReasons.map(reason => (
-                      <Option key={reason} value={reason}>{reason}</Option>
+                      <Option key={reason} value={reason}>
+                        {t(DELAY_REASON_TRANSLATIONS[reason]) || reason}
+                      </Option>
                     ))}
                   </Select>
                 </div>
                 
                 <div className="col-span-1">
                   <Select
-                    label="Status"
+                    label={t("delayManagement.delayReportTable.columns.status")}
                     value={statusFilter}
                     onChange={(value) => setStatusFilter(value)}
                     className="w-full"
                     containerProps={{ className: "min-w-0" }}
                   >
-                    <Option value="all">All Status</Option>
-                    <Option value="resolved">Resolved</Option>
-                    <Option value="pending">Pending</Option>
+                    <Option value="all">{t("delayManagement.delayReportTable.filters.allStatus")}</Option>
+                    <Option value="resolved">{t("delayManagement.delayReportTable.filters.resolved")}</Option>
+                    <Option value="pending">{t("delayManagement.delayReportTable.filters.pending")}</Option>
                   </Select>
                 </div>
                 
                 <div className="col-span-1">
                   <Input
                     type="date"
-                    label="From Date"
+                    label={t("delayManagement.delayReportTable.filters.fromDate")}
                     value={dateFromFilter}
                     onChange={(e) => setDateFromFilter(e.target.value)}
                     className="w-full"
@@ -231,7 +235,7 @@ const DelayReportTable = ({
                 <div className="col-span-1">
                   <Input
                     type="date"
-                    label="To Date"
+                    label={t("delayManagement.delayReportTable.filters.toDate")}
                     value={dateToFilter}
                     onChange={(e) => setDateToFilter(e.target.value)}
                     className="w-full"
@@ -255,7 +259,7 @@ const DelayReportTable = ({
                     }}
                     className="w-full sm:w-auto min-w-[140px]"
                   >
-                    Clear Filters
+                    {t("delayManagement.delayReportTable.clearFilters")}
                   </Button>
                   
                   <Button
@@ -265,12 +269,16 @@ const DelayReportTable = ({
                     className="w-full sm:w-auto min-w-[140px] flex items-center gap-2"
                   >
                     <ArrowDownTrayIcon className="w-4 h-4" />
-                    Export CSV
+                    {t("delayManagement.delayReportTable.exportCSV")}
                   </Button>
                 </div>
                 
                 <Typography variant="small" color="gray" className="font-medium text-center sm:text-right">
-                  Showing <span className="font-bold text-[#064737]">{paginatedData.length}</span> of <span className="font-bold text-[#064737]">{tableData.length}</span> record(s)
+                  {t("delayManagement.delayReportTable.showing", { 
+                    start: paginatedData.length > 0 ? 1 : 0, 
+                    end: paginatedData.length, 
+                    total: tableData.length 
+                  })}
                 </Typography>
               </div>
             </div>
@@ -296,7 +304,11 @@ const DelayReportTable = ({
             <div className="mt-6 pt-4 border-t border-gray-200">
               <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
                 <Typography variant="small" color="gray" className="font-medium text-center sm:text-left">
-                  Showing <span className="font-bold text-[#064737]">{((page - 1) * pageSize) + 1}</span> to <span className="font-bold text-[#064737]">{Math.min(page * pageSize, tableData.length)}</span> of <span className="font-bold text-[#064737]">{tableData.length}</span> delay report(s)
+                  {t("delayManagement.delayReportTable.showing", { 
+                    start: ((page - 1) * pageSize) + 1, 
+                    end: Math.min(page * pageSize, tableData.length), 
+                    total: tableData.length 
+                  })}
                 </Typography>
                 
                 <div className="flex items-center gap-4">
@@ -308,11 +320,11 @@ const DelayReportTable = ({
                     className="flex items-center gap-2 min-w-[100px]"
                   >
                     <ChevronLeftIcon className="w-4 h-4" />
-                    Previous
+                    {t("delayManagement.delayReportTable.pagination.previous")}
                   </Button>
                   
                   <div className="text-sm text-gray-600 font-medium bg-gray-50 px-4 py-2 rounded-lg">
-                    Page <span className="font-bold text-[#064737]">{page}</span> of <span className="font-bold text-[#064737]">{totalPages}</span>
+                    {t("delayManagement.delayReportTable.pagination.page", { current: page, total: totalPages })}
                   </div>
                   
                   <Button
@@ -322,7 +334,7 @@ const DelayReportTable = ({
                     disabled={page === totalPages}
                     className="flex items-center gap-2 min-w-[100px]"
                   >
-                    Next
+                    {t("delayManagement.delayReportTable.pagination.next")}
                     <ChevronRightIcon className="w-4 h-4" />
                   </Button>
                 </div>
@@ -333,7 +345,7 @@ const DelayReportTable = ({
       ) : (
         <div className="text-center py-8">
           <Typography color="gray" className="text-sm sm:text-base">
-            No delay reports found.
+            {t("delayManagement.delayReportTable.noReportsFound")}
           </Typography>
         </div>
       )}

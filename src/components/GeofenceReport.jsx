@@ -9,10 +9,12 @@ import {
   Option,
 } from "@material-tailwind/react";
 import Button from './common/Button';
+import { useTranslation } from 'react-i18next';
 import { enhancedGeofenceAPI } from '../services/api';
 
 // Simplified component - no tab prop needed
 const GeofenceEventsReport = () => {
+  const { t } = useTranslation();
   const [events, setEvents] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -78,9 +80,9 @@ const GeofenceEventsReport = () => {
         case "duration":
           return formatDuration(event.totalDurationMs);
         case "status":
-          return event.status === 'active' ? 'Active' : 'Completed';
+          return event.status === 'active' ? t('reports.geofenceReport.status.active') : t('reports.geofenceReport.status.completed');
         case "entityType":
-          return event.entityType === 'vehicle' ? 'Vehicle' : 'Driver';
+          return event.entityType === 'vehicle' ? t('reports.geofenceReport.entityType.vehicle') : t('reports.geofenceReport.entityType.driver');
         case "entityId":
           return event.entityType === 'vehicle' ? event.vehicleNumber : event.driverMobile;
         case "geofenceName":
@@ -124,7 +126,7 @@ const GeofenceEventsReport = () => {
         setEvents(data.data || []);
         setTotalPages(data.pagination?.pages || 1);
       } catch (err) {
-        setError('Failed to fetch geofence events: ' + (err.message || err));
+        setError(t('reports.geofenceReport.errors.fetchFailed') + ': ' + (err.message || err));
         console.error('Fetch error:', err);
       }
       setLoading(false);
@@ -146,7 +148,7 @@ const GeofenceEventsReport = () => {
       // Refresh data after triggering monitoring
       setPage(1);
     } catch (err) {
-      setError('Failed to trigger monitoring: ' + (err.message || err));
+      setError(t('reports.geofenceReport.errors.triggerFailed') + ': ' + (err.message || err));
     } finally {
       setLoading(false);
     }
@@ -161,22 +163,22 @@ const GeofenceEventsReport = () => {
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-4 mb-4">
             <div className="col-span-1">
               <Select
-                label="View Records"
+                label={t('reports.geofenceReport.filters.viewRecords')}
                 value={entityFilter}
                 onChange={(value) => setEntityFilter(value)}
                 className="w-full"
                 containerProps={{ className: "min-w-0" }}
               >
-                <Option value="all">All (Vehicle & Driver)</Option>
-                <Option value="vehicle">Vehicle Based</Option>
-                <Option value="driver">Driver Based</Option>
+                <Option value="all">{t('reports.geofenceReport.filters.allVehicleDriver')}</Option>
+                <Option value="vehicle">{t('reports.geofenceReport.filters.vehicleBased')}</Option>
+                <Option value="driver">{t('reports.geofenceReport.filters.driverBased')}</Option>
               </Select>
             </div>
             
             <div className="col-span-1">
               <Input
                 type="date"
-                label="From Date"
+                label={t('reports.geofenceReport.filters.fromDate')}
                 value={fromDate}
                 onChange={(e) => setFromDate(e.target.value)}
                 className="w-full"
@@ -187,7 +189,7 @@ const GeofenceEventsReport = () => {
             <div className="col-span-1">
               <Input
                 type="time"
-                label="From Time"
+                label={t('reports.geofenceReport.filters.fromTime')}
                 value={fromTime}
                 onChange={(e) => setFromTime(e.target.value)}
                 className="w-full"
@@ -198,7 +200,7 @@ const GeofenceEventsReport = () => {
             <div className="col-span-1">
               <Input
                 type="date"
-                label="To Date"
+                label={t('reports.geofenceReport.filters.toDate')}
                 value={toDate}
                 onChange={(e) => setToDate(e.target.value)}
                 className="w-full"
@@ -209,7 +211,7 @@ const GeofenceEventsReport = () => {
             <div className="col-span-1">
               <Input
                 type="time"
-                label="To Time"
+                label={t('reports.geofenceReport.filters.toTime')}
                 value={toTime}
                 onChange={(e) => setToTime(e.target.value)}
                 className="w-full"
@@ -233,7 +235,7 @@ const GeofenceEventsReport = () => {
                 setPage(1);
               }}
             >
-              Clear Filters
+              {t('reports.geofenceReport.filters.clearFilters')}
             </Button>
           </div>
         </div>
@@ -247,9 +249,7 @@ const GeofenceEventsReport = () => {
                     key={idx}
                     className="px-2 sm:px-4 py-2 border-b border-gray-100 bg-gray-50 text-left text-xs font-bold text-gray-700 uppercase"
                   >
-                    {col === 'entryDateTime' ? 'Entry Date/Time' : 
-                      col === 'exitDateTime' ? 'Exit Date/Time' :
-                      col.replace(/([A-Z])/g, ' $1').trim()}
+                    {t(`reports.geofenceReport.table.${col}`)}
                   </th>
                 ))}
               </tr>
@@ -261,7 +261,7 @@ const GeofenceEventsReport = () => {
                     colSpan={columns.length}
                     className="px-2 sm:px-4 py-4 text-center text-gray-500"
                   >
-                    Loading geofence events...
+                    {t('reports.geofenceReport.loading')}
                   </td>
                 </tr>
               ) : error ? (
@@ -279,7 +279,7 @@ const GeofenceEventsReport = () => {
                     colSpan={columns.length}
                     className="px-2 sm:px-4 py-4 text-center text-gray-500"
                   >
-                    No geofence events found.
+                    {t('reports.geofenceReport.noEvents')}
                   </td>
                 </tr>
               ) : (
@@ -319,7 +319,7 @@ const GeofenceEventsReport = () => {
         <div className="mt-6 pt-4 border-t border-gray-200">
           <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
             <Typography variant="small" color="gray" className="font-medium text-center sm:text-left">
-              Showing <span className="font-bold text-[#064737]">{events.length}</span> geofence event(s) on page <span className="font-bold text-[#064737]">{page}</span>
+              {t('reports.pagination.showing')} <span className="font-bold text-[#064737]">{events.length}</span> {t('reports.geofenceReport.pagination.geofenceEvents')} {t('reports.pagination.onPage')} <span className="font-bold text-[#064737]">{page}</span>
             </Typography>
             
             <div className="flex items-center gap-4">
@@ -333,11 +333,11 @@ const GeofenceEventsReport = () => {
                 <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
                 </svg>
-                Previous
+                {t('reports.pagination.previous')}
               </Button>
               
               <div className="text-sm text-gray-600 font-medium bg-gray-50 px-4 py-2 rounded-lg">
-                Page <span className="font-bold text-[#064737]">{page}</span> of <span className="font-bold text-[#064737]">{totalPages}</span>
+                {t('reports.pagination.page')} <span className="font-bold text-[#064737]">{page}</span> {t('reports.pagination.of')} <span className="font-bold text-[#064737]">{totalPages}</span>
               </div>
               
               <Button
@@ -347,7 +347,7 @@ const GeofenceEventsReport = () => {
                 disabled={page === totalPages || loading}
                 className="flex items-center gap-2 min-w-[100px]"
               >
-                Next
+                {t('reports.pagination.next')}
                 <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
                 </svg>

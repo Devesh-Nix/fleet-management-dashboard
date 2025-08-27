@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   Card,
   CardBody,
@@ -23,6 +24,8 @@ import {
 } from "@heroicons/react/24/outline";
 
 const ViewAlerts = ({ onRefresh }) => {
+  const { t } = useTranslation();
+
   // State management
   const [alertRules, setAlertRules] = useState([]);
   const [selectedAlert, setSelectedAlert] = useState(null);
@@ -33,12 +36,12 @@ const ViewAlerts = ({ onRefresh }) => {
 
   // Alert types for display
   const alertTypeLabels = {
-    'unscheduled_stoppage': 'Unscheduled Stoppage',
-    'idling': 'Idling',
-    'geofence_entry_exit': 'Geofence Entry/Exit',
-    'gps_disconnect': 'GPS Disconnect',
-    'trip_alert': 'Trip Alert',
-    'trip_delay': 'Trip Delay',
+    'unscheduled_stoppage': t('alerts.createAlert.alertTypes.unscheduledStoppage'),
+    'idling': t('alerts.createAlert.alertTypes.idling'),
+    'geofence_entry_exit': t('alerts.createAlert.alertTypes.geofenceEntryExit'),
+    'gps_disconnect': t('alerts.createAlert.alertTypes.gpsDisconnect'),
+    'trip_alert': t('alerts.createAlert.alertTypes.tripAlert'),
+    'trip_delay': t('alerts.createAlert.alertTypes.tripDelay'),
   };
 
   // Get user alert rules from localStorage
@@ -136,7 +139,7 @@ const ViewAlerts = ({ onRefresh }) => {
       <div className="flex items-center justify-center h-64">
         <div className="text-center">
           <ClockIcon className="w-8 h-8 animate-spin mx-auto mb-2 text-gray-500" />
-          <Typography>Loading alert rules...</Typography>
+          <Typography>{t('alerts.viewAlerts.loading')}</Typography>
         </div>
       </div>
     );
@@ -148,10 +151,10 @@ const ViewAlerts = ({ onRefresh }) => {
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
           <Typography variant="h4" className="font-bold">
-            View Alert Rules
+            {t('alerts.viewAlerts.title')}
           </Typography>
           <Typography variant="small" color="gray">
-            Manage your created alert rules. View details, toggle status, or delete rules.
+            {t('alerts.viewAlerts.subtitle')}
           </Typography>
         </div>
       </div>
@@ -164,7 +167,7 @@ const ViewAlerts = ({ onRefresh }) => {
               {alertRules.length}
             </Typography>
             <Typography variant="small" color="gray">
-              Total Rules
+              {t('alerts.viewAlerts.statistics.totalRules')}
             </Typography>
           </CardBody>
         </Card>
@@ -175,7 +178,7 @@ const ViewAlerts = ({ onRefresh }) => {
               {alertRules.filter(rule => rule.isActive).length}
             </Typography>
             <Typography variant="small" color="gray">
-              Active Rules
+              {t('alerts.viewAlerts.statistics.activeRules')}
             </Typography>
           </CardBody>
         </Card>
@@ -186,7 +189,7 @@ const ViewAlerts = ({ onRefresh }) => {
               {alertRules.filter(rule => !rule.isActive).length}
             </Typography>
             <Typography variant="small" color="gray">
-              Inactive Rules
+              {t('alerts.viewAlerts.statistics.inactiveRules')}
             </Typography>
           </CardBody>
         </Card>
@@ -197,7 +200,7 @@ const ViewAlerts = ({ onRefresh }) => {
               {alertRules.filter(rule => rule.isAllVehicles).length}
             </Typography>
             <Typography variant="small" color="gray">
-              All Vehicles Rules
+              {t('alerts.viewAlerts.statistics.allVehicleRules')}
             </Typography>
           </CardBody>
         </Card>
@@ -210,10 +213,10 @@ const ViewAlerts = ({ onRefresh }) => {
             <CardBody className="text-center py-12">
               <ExclamationTriangleIcon className="w-12 h-12 mx-auto mb-4 text-gray-400" />
               <Typography variant="h6" color="gray">
-                No alert rules created yet
+                {t('alerts.viewAlerts.emptyState.title')}
               </Typography>
               <Typography variant="small" color="gray">
-                Create your first alert rule to get started with fleet monitoring
+                {t('alerts.viewAlerts.emptyState.subtitle')}
               </Typography>
             </CardBody>
           </Card>
@@ -230,7 +233,7 @@ const ViewAlerts = ({ onRefresh }) => {
                       
                       <Chip
                         size="sm"
-                        value={alertRule.isActive ? "Active" : "Inactive"}
+                        value={alertRule.isActive ? t('alerts.status.active') : t('alerts.status.inactive')}
                         color={alertRule.isActive ? "green" : "red"}
                         variant={alertRule.isActive ? "filled" : "outlined"}
                       />
@@ -238,7 +241,7 @@ const ViewAlerts = ({ onRefresh }) => {
                       {alertRule.isAllVehicles ? (
                         <Chip
                           size="sm"
-                          value="All Vehicles"
+                          value={t('alerts.createAlert.allVehicles')}
                           color="blue"
                           variant="outlined"
                         />
@@ -255,23 +258,27 @@ const ViewAlerts = ({ onRefresh }) => {
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-sm text-gray-600 mb-3">
                       <div className="flex items-center gap-2">
                         <ClockIcon className="w-4 h-4" />
-                        <span>Threshold: {alertRule.thresholdTime} minutes</span>
+                        <span>{t('alerts.viewAlerts.alertCard.threshold', { time: alertRule.thresholdTime })}</span>
                       </div>
                       
                       <div className="flex items-center gap-2">
                         <MapPinIcon className="w-4 h-4" />
                         <span>
-                          Target: {alertRule.isAllVehicles ? 'All Vehicles' : alertRule.vehicleNumber}
+                          {t('alerts.viewAlerts.alertCard.target', { 
+                            target: alertRule.isAllVehicles 
+                              ? t('alerts.createAlert.allVehicles') 
+                              : alertRule.vehicleNumber 
+                          })}
                         </span>
                       </div>
                       
                       <div>
-                        <span>Created: {formatDate(alertRule.createdAt)}</span>
+                        <span>{t('alerts.viewAlerts.alertCard.created', { date: formatDate(alertRule.createdAt) })}</span>
                       </div>
                     </div>
                     
                     <Typography variant="small" color="gray">
-                      Rule ID: {alertRule.id}
+                      {t('alerts.viewAlerts.alertCard.ruleId', { id: alertRule.id })}
                     </Typography>
                   </div>
                   
@@ -285,12 +292,12 @@ const ViewAlerts = ({ onRefresh }) => {
                       {alertRule.isActive ? (
                         <>
                           <XCircleIcon className="w-4 h-4" />
-                          Disable
+                          {t('alerts.viewAlerts.alertCard.disable')}
                         </>
                       ) : (
                         <>
                           <CheckCircleIcon className="w-4 h-4" />
-                          Enable
+                          {t('alerts.viewAlerts.alertCard.enable')}
                         </>
                       )}
                     </Button>
@@ -327,7 +334,7 @@ const ViewAlerts = ({ onRefresh }) => {
         size="lg"
       >
         <DialogHeader>
-          Alert Rule Details
+          {t('alerts.viewAlerts.detailDialog.title')}
         </DialogHeader>
         
         <DialogBody divider>
@@ -336,7 +343,7 @@ const ViewAlerts = ({ onRefresh }) => {
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
                   <Typography variant="small" color="gray" className="mb-1">
-                    Alert Type
+                    {t('alerts.viewAlerts.detailDialog.alertType')}
                   </Typography>
                   <Typography className="font-semibold">
                     {alertTypeLabels[selectedAlert.alertType] || selectedAlert.alertType}
@@ -345,35 +352,35 @@ const ViewAlerts = ({ onRefresh }) => {
                 
                 <div>
                   <Typography variant="small" color="gray" className="mb-1">
-                    Status
+                    {t('alerts.viewAlerts.detailDialog.status')}
                   </Typography>
                   <Chip
-                    value={selectedAlert.isActive ? "Active" : "Inactive"}
+                    value={selectedAlert.isActive ? t('alerts.status.active') : t('alerts.status.inactive')}
                     color={selectedAlert.isActive ? "green" : "red"}
                   />
                 </div>
                 
                 <div>
                   <Typography variant="small" color="gray" className="mb-1">
-                    Target Vehicles
+                    {t('alerts.viewAlerts.detailDialog.targetVehicles')}
                   </Typography>
                   <Typography className="font-semibold">
-                    {selectedAlert.isAllVehicles ? 'All Vehicles' : selectedAlert.vehicleNumber}
+                    {selectedAlert.isAllVehicles ? t('alerts.createAlert.allVehicles') : selectedAlert.vehicleNumber}
                   </Typography>
                 </div>
                 
                 <div>
                   <Typography variant="small" color="gray" className="mb-1">
-                    Threshold Time
+                    {t('alerts.viewAlerts.detailDialog.thresholdTime')}
                   </Typography>
                   <Typography className="font-semibold">
-                    {selectedAlert.thresholdTime} minutes
+                    {selectedAlert.thresholdTime} {t('alerts.createAlert.thresholdOptions.15min').split(' ')[1]}
                   </Typography>
                 </div>
                 
                 <div>
                   <Typography variant="small" color="gray" className="mb-1">
-                    Created At
+                    {t('alerts.viewAlerts.detailDialog.createdAt')}
                   </Typography>
                   <Typography className="font-semibold">
                     {formatDate(selectedAlert.createdAt)}
@@ -382,7 +389,7 @@ const ViewAlerts = ({ onRefresh }) => {
                 
                 <div>
                   <Typography variant="small" color="gray" className="mb-1">
-                    Rule ID
+                    {t('alerts.viewAlerts.detailDialog.ruleId')}
                   </Typography>
                   <Typography className="font-semibold font-mono text-sm">
                     {selectedAlert.id}
@@ -392,7 +399,7 @@ const ViewAlerts = ({ onRefresh }) => {
               
               <div>
                 <Typography variant="small" color="gray" className="mb-2">
-                  Rule Configuration
+                  {t('alerts.viewAlerts.detailDialog.ruleConfig')}
                 </Typography>
                 <div className="bg-gray-50 p-4 rounded-lg">
                   <pre className="text-sm">
@@ -409,7 +416,7 @@ const ViewAlerts = ({ onRefresh }) => {
             variant="outline"
             onClick={() => setShowDetailDialog(false)}
           >
-            Close
+            {t('alerts.viewAlerts.detailDialog.close')}
           </Button>
         </DialogFooter>
       </Dialog>
@@ -421,34 +428,38 @@ const ViewAlerts = ({ onRefresh }) => {
         size="sm"
       >
         <DialogHeader className="text-red-600">
-          Confirm Delete
+          {t('alerts.viewAlerts.deleteDialog.title')}
         </DialogHeader>
         
         <DialogBody>
           {alertToDelete && (
             <div>
               <Typography className="mb-4">
-                Are you sure you want to delete this alert rule?
+                {t('alerts.viewAlerts.deleteDialog.message')}
               </Typography>
               
               <div className="bg-red-50 p-4 rounded-lg">
                 <Typography variant="small" className="font-semibold mb-2">
-                  Rule Details:
+                  {t('alerts.viewAlerts.deleteDialog.ruleDetails')}
                 </Typography>
                 <Typography variant="small">
-                  Type: {alertTypeLabels[alertToDelete.alertType]}
+                  {t('alerts.viewAlerts.deleteDialog.type', { type: alertTypeLabels[alertToDelete.alertType] })}
                 </Typography>
                 <Typography variant="small">
-                  Target: {alertToDelete.isAllVehicles ? 'All Vehicles' : alertToDelete.vehicleNumber}
+                  {t('alerts.viewAlerts.deleteDialog.target', { 
+                    target: alertToDelete.isAllVehicles 
+                      ? t('alerts.createAlert.allVehicles') 
+                      : alertToDelete.vehicleNumber 
+                  })}
                 </Typography>
                 <Typography variant="small">
-                  Threshold: {alertToDelete.thresholdTime} minutes
+                  {t('alerts.viewAlerts.deleteDialog.threshold', { threshold: alertToDelete.thresholdTime })}
                 </Typography>
               </div>
               
               <Alert color="red" className="mt-4">
                 <Typography variant="small">
-                  This action cannot be undone. The alert rule will be permanently deleted.
+                  {t('alerts.viewAlerts.deleteDialog.warning')}
                 </Typography>
               </Alert>
             </div>
@@ -461,13 +472,13 @@ const ViewAlerts = ({ onRefresh }) => {
             onClick={() => setShowDeleteDialog(false)}
             className="mr-2"
           >
-            Cancel
+            {t('alerts.viewAlerts.deleteDialog.cancel')}
           </Button>
           <Button
             variant="danger"
             onClick={confirmDeleteAlert}
           >
-            Delete Rule
+            {t('alerts.viewAlerts.deleteDialog.delete')}
           </Button>
         </DialogFooter>
       </Dialog>

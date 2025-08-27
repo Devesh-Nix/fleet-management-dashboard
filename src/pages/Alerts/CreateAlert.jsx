@@ -1,7 +1,9 @@
 import React, { useState, useEffect } from 'react'
+import { useTranslation } from 'react-i18next'
 import Button from '../../components/common/Button'
 
 const CreateAlert = ({ onClose }) => {
+  const { t } = useTranslation();
   const [formData, setFormData] = useState({
     alertType: '',
     vehicleNumber: '',
@@ -17,31 +19,31 @@ const CreateAlert = ({ onClose }) => {
   const [filteredVehicles, setFilteredVehicles] = useState([])
 
   const alertTypes = [
-    { value: '', label: 'Select Alert Type' },
-    { value: 'unscheduled_stoppage', label: 'Unscheduled Stoppage' },
-    { value: 'idling', label: 'Idling' },
-    { value: 'geofence_entry_exit', label: 'Geofence Entry/Exit' },
-    { value: 'gps_disconnect', label: 'GPS Disconnect' },
-    { value: 'trip_alert', label: 'Trip Alert' },
-    { value: 'trip_delay', label: 'Trip Delay' },
+    { value: '', label: t('alerts.createAlert.selectAlertType') },
+    { value: 'unscheduled_stoppage', label: t('alerts.createAlert.alertTypes.unscheduledStoppage') },
+    { value: 'idling', label: t('alerts.createAlert.alertTypes.idling') },
+    { value: 'geofence_entry_exit', label: t('alerts.createAlert.alertTypes.geofenceEntryExit') },
+    { value: 'gps_disconnect', label: t('alerts.createAlert.alertTypes.gpsDisconnect') },
+    { value: 'trip_alert', label: t('alerts.createAlert.alertTypes.tripAlert') },
+    { value: 'trip_delay', label: t('alerts.createAlert.alertTypes.tripDelay') },
   ]
 
   const alertTypeLabels = {
-    'unscheduled_stoppage': 'Unscheduled Stoppage',
-    'idling': 'Idling',
-    'geofence_entry_exit': 'Geofence Entry/Exit',
-    'gps_disconnect': 'GPS Disconnect',
-    'trip_alert': 'Trip Alert',
-    'trip_delay': 'Trip Delay',
+    'unscheduled_stoppage': t('alerts.createAlert.alertTypes.unscheduledStoppage'),
+    'idling': t('alerts.createAlert.alertTypes.idling'),
+    'geofence_entry_exit': t('alerts.createAlert.alertTypes.geofenceEntryExit'),
+    'gps_disconnect': t('alerts.createAlert.alertTypes.gpsDisconnect'),
+    'trip_alert': t('alerts.createAlert.alertTypes.tripAlert'),
+    'trip_delay': t('alerts.createAlert.alertTypes.tripDelay'),
   }
 
   const thresholdTimeOptions = [
-    { value: '15', label: '15 minutes' },
-    { value: '30', label: '30 minutes' },
-    { value: '45', label: '45 minutes' },
-    { value: '60', label: '1 hour' },
-    { value: '90', label: '1.5 hours' },
-    { value: '120', label: '2 hours' },
+    { value: '15', label: t('alerts.createAlert.thresholdOptions.15min') },
+    { value: '30', label: t('alerts.createAlert.thresholdOptions.30min') },
+    { value: '45', label: t('alerts.createAlert.thresholdOptions.45min') },
+    { value: '60', label: t('alerts.createAlert.thresholdOptions.1hour') },
+    { value: '90', label: t('alerts.createAlert.thresholdOptions.1.5hours') },
+    { value: '120', label: t('alerts.createAlert.thresholdOptions.2hours') },
   ]
 
   // Alert types that require threshold time selection
@@ -191,7 +193,7 @@ const CreateAlert = ({ onClose }) => {
     
     // Validate required fields
     if (!formData.alertType) {
-      alert('Please select an alert type')
+      alert(t('alerts.createAlert.validation.selectAlertType'))
       return
     }
     
@@ -265,7 +267,7 @@ Threshold: ${formData.thresholdTime} minutes`)
         {/* Alert Type */}
         <div>
           <label htmlFor="alertType" className="block text-sm font-medium text-gray-700 mb-2">
-            Alert Type *
+            {t('alerts.createAlert.alertType')} *
           </label>
           <select
             id="alertType"
@@ -287,7 +289,7 @@ Threshold: ${formData.thresholdTime} minutes`)
 
         <div className="relative">
           <label htmlFor="vehicleNumber" className="block text-sm font-medium text-gray-700 mb-2">
-            Vehicle Number *
+            {t('alerts.createAlert.vehicleNumber')} *
           </label>
           <div className="relative">
             <input
@@ -298,7 +300,7 @@ Threshold: ${formData.thresholdTime} minutes`)
               onChange={handleVehicleSearchChange}
               onFocus={handleVehicleInputFocus}
               onBlur={handleVehicleInputBlur}
-              placeholder={loadingVehicles ? 'Loading vehicles...' : 'Search vehicle number...'}
+              placeholder={loadingVehicles ? t('alerts.createAlert.loadingVehicles') : t('alerts.createAlert.searchVehiclePlaceholder')}
               className="w-full px-3 py-2 pr-10 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
               required
               disabled={loadingVehicles}
@@ -381,7 +383,7 @@ Threshold: ${formData.thresholdTime} minutes`)
         {requiresThreshold && (
           <div>
             <label htmlFor="thresholdTime" className="block text-sm font-medium text-gray-700 mb-2">
-              Threshold Time *
+              {t('alerts.createAlert.thresholdTime')} *
             </label>
             <select
               id="thresholdTime"
@@ -398,7 +400,7 @@ Threshold: ${formData.thresholdTime} minutes`)
               ))}
             </select>
             <p className="text-sm text-gray-500 mt-1">
-              Alert will trigger after the specified time duration
+              {t('alerts.createAlert.thresholdDescription')}
             </p>
           </div>
         )}
@@ -410,7 +412,7 @@ Threshold: ${formData.thresholdTime} minutes`)
             onClick={handleCancel}
             className="w-full sm:w-auto"
           >
-            Cancel
+            {t('alerts.createAlert.cancel')}
           </Button>
           <Button
             variant="primary"
@@ -423,7 +425,7 @@ Threshold: ${formData.thresholdTime} minutes`)
             }
             className="w-full sm:w-auto"
           >
-            Create Alert
+            {t('alerts.createAlert.createAlert')}
           </Button>
         </div>
       </form>

@@ -1026,10 +1026,10 @@
       "noData": "无行程数据可用。"
     },
     "pagination": {
-      "showing": "显示 <span class=\"font-bold text-[#064737]\">{{total}}</span> 条中的 <span class=\"font-bold text-[#064737]\">{{current}}</span> 条行程记录",
+      "showing": "显示 {{current}} 条，共 {{total}} 条行程记录",
       "previous": "上一页",
       "next": "下一页",
-      "pageInfo": "第 <span class=\"font-bold text-[#064737]\">{{current}}</span> 页，共 <span class=\"font-bold text-[#064737]\">{{total}}</span> 页"
+      "pageInfo": "第 {{current}} 页，共 {{total}} 页"
     },
     "summaryReport": {
       "title": "摘要报告",
@@ -1044,6 +1044,366 @@
       "title": "自定义报告",
       "description": "此部分允许您根据特定需求创建和查看自定义报告。",
       "comingSoon": "内容即将推出..."
+    },
+    "geofenceReport": {
+      "errors": {
+        "fetchFailed": "获取地理围栏事件失败",
+        "triggerFailed": "触发地理围栏事件失败"
+      },
+      "filters": {
+        "viewRecords": "查看记录",
+        "allVehicleDriver": "所有车辆/司机",
+        "vehicleBased": "按车辆",
+        "driverBased": "按司机",
+        "fromDate": "开始日期",
+        "fromTime": "开始时间",
+        "toDate": "结束日期",
+        "toTime": "结束时间",
+        "clearFilters": "清除筛选"
+      },
+      "table": {
+        "entityType": "实体类型",
+        "entityId": "实体ID",
+        "geofenceName": "地理围栏名称",
+        "entryDateTime": "进入日期/时间",
+        "exitDateTime": "退出日期/时间",
+        "duration": "持续时间",
+        "status": "状态",
+        "time": "时间",
+        "vehicleNumber": "车牌号",
+        "driverName": "司机姓名",
+        "eventType": "事件类型",
+        "latitude": "纬度",
+        "longitude": "经度"
+      },
+      "status": {
+        "active": "活跃",
+        "completed": "已完成"
+      },
+      "entityType": {
+        "vehicle": "车辆",
+        "driver": "司机"
+      },
+      "loading": "正在加载地理围栏事件...",
+      "noEvents": "未找到符合所选条件的地理围栏事件。",
+      "pagination": {
+        "geofenceEvents": "个地理围栏事件"
+      }
+    }
+  },
+  "delayManagement": {
+    "delayReasonManager": {
+      "title": "延误原因管理",
+      "reportNewDelay": "报告新的延误",
+      "selectDelayReason": "选择延误原因",
+      "reportDelay": "报告延误",
+      "delayHistory": "延误历史",
+      "activeDelays": "活跃延误",
+      "resolvedDelays": "已解决延误",
+      "markSolved": "标记为已解决",
+      "resolved": "已解决",
+      "pending": "待处理",
+      "noDelaysReported": "尚未报告延误原因",
+      "reported": "已报告",
+      "duration": "持续时间",
+      "ongoing": "进行中",
+      "messages": {
+        "selectDelayReason": "请选择延误原因",
+        "delayReported": "车辆 {{vehicle}} 的延误原因 \"{{reason}}\" 已成功报告",
+        "reportFailed": "报告延误失败: {{error}}",
+        "cannotMarkPending": "无法将已解决的延误重新标记为待处理",
+        "delayResolved": "延误原因已成功解决！",
+        "delayMarkedPending": "延误原因已成功标记为待处理！",
+        "updateFailed": "更新延误状态失败: {{error}}"
+      },
+      "delayReasons": {
+        "mechanicalIssue": "机械故障",
+        "electricalIssue": "电气故障",
+        "tyrePuncture": "轮胎破裂",
+        "driverAtHome": "司机在家",
+        "driverOnRest": "司机休息",
+        "accident": "事故",
+        "waitingForFuel": "等待加油",
+        "waitingForLoad": "等待装货",
+        "waitingForUnload": "等待卸货",
+        "waitingForLoadingDocuments": "等待装货文件",
+        "waitingForPOD": "等待 POD",
+        "rto": "交通管理局",
+        "policeStation": "警察局",
+        "driverLeft": "司机离开",
+        "waitingForFuelTheft": "等待处理燃油盗窃",
+        "driverWaitingForPayment": "司机等待付款",
+        "other": "其他"
+      }
+    },
+    "delayReportTable": {
+      "title": "延误报告",
+      "loading": "正在加载延误报告...",
+      "error": "错误: {{error}}",
+      "retry": "重试",
+      "noReportsFound": "未找到延误报告",
+      "exportCSV": "导出 CSV",
+      "clearFilters": "清除筛选器",
+      "showing": "显示 {{start}} 到 {{end}} 共 {{total}} 条记录",
+      "filters": {
+        "vehicleNumber": "按车辆筛选",
+        "allReasons": "所有原因",
+        "allStatus": "所有状态",
+        "resolved": "已解决",
+        "pending": "待处理",
+        "fromDate": "开始日期",
+        "toDate": "结束日期"
+      },
+      "columns": {
+        "vehicleNumber": "车辆号码",
+        "delayReason": "延误原因",
+        "reportDate": "报告日期",
+        "reportTime": "报告时间",
+        "resolvedDate": "解决日期",
+        "resolvedTime": "解决时间",
+        "duration": "持续时间",
+        "status": "状态",
+        "driverName": "司机姓名",
+        "contact": "联系方式",
+        "location": "位置"
+      },
+      "status": {
+        "resolved": "已解决",
+        "pending": "待处理"
+      },
+      "pagination": {
+        "delayReports": "条延误报告",
+        "previous": "上一页",
+        "next": "下一页",
+        "page": "第 {{current}} 页，共 {{total}} 页"
+      }
+    },
+    "delayReportAnalytics": {
+      "title": "延误报告分析",
+      "loading": "正在加载分析...",
+      "error": "错误: {{error}}",
+      "retry": "重试",
+      "summary": {
+        "totalReports": "总报告数",
+        "resolved": "已解决",
+        "pending": "待处理",
+        "resolutionRate": "解决率",
+        "avgResolutionTime": "平均解决时间"
+      },
+      "breakdowns": {
+        "byReason": "按延误原因分类",
+        "byVehicle": "按车辆分类",
+        "noData": "无数据"
+      }
+    }
+  },
+  "alerts": {
+    "title": "车队警报",
+    "lastUpdated": "最后更新：{{time}}",
+    "loading": "正在加载车队警报...",
+    "loadingSubtitle": "正在获取实时车辆数据并分析警报条件",
+    "createAlertButton": "创建警报",
+    "viewAlertRules": "查看警报规则 ({{count}})",
+    "backToAlerts": "返回警报",
+    "autoRefreshOn": "自动刷新开启",
+    "refreshNow": "立即刷新",
+    "categories": {
+      "all": "所有警报",
+      "geofence": "地理围栏警报",
+      "stoppage": "计划外停车",
+      "idling": "过度怠速",
+      "gps": "GPS断开连接",
+      "tripAlert": "行程警报",
+      "tripDelay": "行程延误"
+    },
+    "severity": {
+      "critical": "严重",
+      "high": "高",
+      "medium": "中等",
+      "low": "低"
+    },
+    "status": {
+      "active": "活跃",
+      "inactive": "非活跃",
+      "resolved": "已解决",
+      "pending": "待处理",
+      "completed": "已完成"
+    },
+    "filters": {
+      "search": "搜索警报...",
+      "severity": "严重程度",
+      "status": "状态",
+      "clearFilters": "清除筛选器"
+    },
+    "alertCard": {
+      "duration": "持续时间：{{duration}}",
+      "started": "开始时间：{{time}}",
+      "location": "位置",
+      "viewDetails": "查看详情",
+      "dismiss": "解除警报"
+    },
+    "emptyState": {
+      "noAlerts": "未找到警报",
+      "noAlertsForCategory": "未找到{{category}}",
+      "unableToLoad": "无法加载警报",
+      "allNormal": "您的所有车辆都在正常运行",
+      "adjustFilters": "尝试调整您的搜索筛选器",
+      "noMatchingFilters": "没有{{category}}匹配您当前的筛选器",
+      "noAlertsForTime": "此时没有{{category}}",
+      "retry": "重试"
+    },
+    "tabInfo": {
+      "showingAll": "显示所有类别中的{{count}}个警报",
+      "showingCategory": "显示{{count}}个{{category}}"
+    },
+    "alertDialog": {
+      "title": "警报详情 - {{title}}",
+      "vehicleNumber": "车辆编号",
+      "alertType": "警报类型",
+      "severity": "严重程度",
+      "duration": "持续时间",
+      "startTime": "开始时间",
+      "endTime": "结束时间",
+      "location": "位置",
+      "description": "描述",
+      "additionalInfo": "附加信息",
+      "noSeverity": "无严重程度",
+      "completedEvent": "已完成事件",
+      "close": "关闭",
+      "dismissAlert": "解除警报"
+    },
+    "createAlert": {
+      "title": "创建新警报规则",
+      "alertType": "警报类型 *",
+      "selectAlertType": "选择警报类型",
+      "vehicleNumber": "车辆编号 *",
+      "searchVehicle": "搜索车辆编号...",
+      "loadingVehicles": "正在加载车辆...",
+      "allVehicles": "所有车辆",
+      "allVehiclesDescription": "将警报应用于您车队中的所有车辆",
+      "noVehiclesMatch": "没有车辆匹配您的搜索",
+      "noVehiclesAvailable": "没有可用车辆",
+      "vehiclesSelected": "已选择{{count}}辆车辆",
+      "vehiclesCount": "{{filtered}} / {{total}}辆车辆",
+      "thresholdTime": "阈值时间 *",
+      "thresholdDescription": "警报将在指定时间段后触发",
+      "cancel": "取消",
+      "createAlert": "创建警报",
+      "validation": {
+        "selectAlertType": "请选择警报类型",
+        "selectVehicle": "请选择车辆或选择\"所有车辆\"",
+        "validThreshold": "请输入有效的阈值时间"
+      },
+      "success": "警报规则创建成功！\n类型：{{type}}\n车辆：{{vehicle}}\n阈值：{{threshold}}分钟",
+      "error": "创建警报规则失败。请重试。",
+      "alertTypes": {
+        "unscheduledStoppage": "计划外停车",
+        "idling": "怠速",
+        "geofenceEntryExit": "地理围栏进入/退出",
+        "gpsDisconnect": "GPS断开连接",
+        "tripAlert": "行程警报",
+        "tripDelay": "行程延误"
+      },
+      "thresholdOptions": {
+        "15min": "15分钟",
+        "30min": "30分钟",
+        "45min": "45分钟",
+        "1hour": "1小时",
+        "1.5hours": "1.5小时",
+        "2hours": "2小时"
+      }
+    },
+    "viewAlerts": {
+      "title": "查看警报规则",
+      "subtitle": "管理您创建的警报规则。查看详情、切换状态或删除规则。",
+      "loading": "正在加载警报规则...",
+      "statistics": {
+        "totalRules": "总规则数",
+        "activeRules": "活跃规则",
+        "inactiveRules": "非活跃规则",
+        "allVehicleRules": "所有车辆规则"
+      },
+      "emptyState": {
+        "title": "尚未创建警报规则",
+        "subtitle": "创建您的第一个警报规则以开始车队监控"
+      },
+      "alertCard": {
+        "threshold": "阈值：{{time}}分钟",
+        "target": "目标：{{target}}",
+        "created": "创建时间：{{date}}",
+        "ruleId": "规则ID：{{id}}",
+        "enable": "启用",
+        "disable": "禁用",
+        "viewDetails": "查看详情",
+        "delete": "删除"
+      },
+      "detailDialog": {
+        "title": "警报规则详情",
+        "alertType": "警报类型",
+        "status": "状态",
+        "targetVehicles": "目标车辆",
+        "thresholdTime": "阈值时间",
+        "createdAt": "创建时间",
+        "ruleId": "规则ID",
+        "ruleConfig": "规则配置",
+        "close": "关闭"
+      },
+      "deleteDialog": {
+        "title": "确认删除",
+        "message": "您确定要删除此警报规则吗？",
+        "ruleDetails": "规则详情：",
+        "type": "类型：{{type}}",
+        "target": "目标：{{target}}",
+        "threshold": "阈值：{{threshold}}分钟",
+        "warning": "此操作无法撤销。警报规则将被永久删除。",
+        "cancel": "取消",
+        "delete": "删除规则"
+      }
+    }
+  },
+  "support": {
+    "title": "获取支持",
+    "description": "需要帮助吗？请填写下面的表格，我们的支持团队会回复您。",
+    "form": {
+      "vehicleNumber": "车辆编号",
+      "contactName": "联系人姓名",
+      "email": "电子邮件",
+      "contactNumber": "联系电话",
+      "complaintType": "投诉类型",
+      "subject": "主题",
+      "description": "描述",
+      "resetForm": "重置表单",
+      "submitTicket": "提交工单"
+    },
+    "complaintTypes": {
+      "appIssue": "应用问题",
+      "deviceIssue": "设备问题",
+      "payment": "支付问题",
+      "billing": "账单问题",
+      "technical": "技术支持",
+      "other": "其他"
+    },
+    "tickets": {
+      "title": "您的支持工单",
+      "description": "跟踪您提交的支持请求状态。",
+      "table": {
+        "ticketId": "工单ID",
+        "vehicleNo": "车辆编号",
+        "subject": "主题",
+        "type": "类型",
+        "status": "状态",
+        "dateCreated": "创建日期",
+        "actions": "操作",
+        "viewDetails": "查看详情"
+      },
+      "statusLabels": {
+        "open": "开放",
+        "resolved": "已解决",
+        "inProgress": "进行中",
+        "closed": "已关闭"
+      },
+      "noTickets": "未找到支持工单。",
+      "noTicketsDescription": "请在上方提交工单以获得我们支持团队的帮助。"
     }
   }
 }

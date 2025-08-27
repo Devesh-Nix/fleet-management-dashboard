@@ -135,12 +135,174 @@
     "comingSoon": "เร็วๆ นี้"
   },
   "alerts": {
+    "title": "การแจ้งเตือนยานพาหนะ",
+    "lastUpdated": "อัปเดตล่าสุด: {{time}}",
+    "loading": "กำลังโหลดการแจ้งเตือนยานพาหนะ...",
+    "loadingSubtitle": "กำลังดึงข้อมูลรถยนต์แบบเรียลไทม์และวิเคราะห์เงื่อนไขการแจ้งเตือน",
+    "createAlertButton": "สร้างการแจ้งเตือน",
+    "viewAlertRules": "ดูกฎการแจ้งเตือน ({{count}})",
+    "backToAlerts": "กลับไปยังการแจ้งเตือน",
+    "autoRefreshOn": "รีเฟรชอัตโนมัติเปิด",
+    "refreshNow": "รีเฟรชตอนนี้",
     "trip_delay": "ความล่าช้าในการเดินทาง",
     "driver_checkin": "คนขับเช็คอิน",
     "document_uploaded": "อัปโหลดเอกสาร",
     "trip_delay_message": "ยานพาหนะ {{vehicle}} รายงานความล่าช้าเนื่องจากการจราจร",
     "driver_checked_in_message": "คนขับ {{driver}} เช็คอินสำหรับการเดินทาง #{{trip}}",
-    "document_uploaded_message": "อัปโหลด POD สำหรับการเดินทาง #{{trip}}"
+    "document_uploaded_message": "อัปโหลด POD สำหรับการเดินทาง #{{trip}}",
+    "categories": {
+      "all": "การแจ้งเตือนทั้งหมด",
+      "geofence": "การแจ้งเตือนพื้นที่ภูมิศาสตร์",
+      "stoppage": "การหยุดที่ไม่กำหนดไว้",
+      "idling": "เครื่องยนต์ติดเกินเวลา",
+      "gps": "การตัดการเชื่อมต่อ GPS",
+      "tripAlert": "การแจ้งเตือนการเดินทาง",
+      "tripDelay": "ความล่าช้าในการเดินทาง"
+    },
+    "severity": {
+      "critical": "วิกฤต",
+      "high": "สูง",
+      "medium": "ปานกลาง",
+      "low": "ต่ำ"
+    },
+    "status": {
+      "active": "ใช้งาน",
+      "inactive": "ไม่ใช้งาน",
+      "resolved": "แก้ไขแล้ว",
+      "pending": "รอดำเนินการ",
+      "completed": "เสร็จสิ้น"
+    },
+    "filters": {
+      "search": "ค้นหาการแจ้งเตือน...",
+      "severity": "ความรุนแรง",
+      "status": "สถานะ",
+      "clearFilters": "ล้างตัวกรอง"
+    },
+    "alertCard": {
+      "duration": "ระยะเวลา: {{duration}}",
+      "started": "เริ่มต้น: {{time}}",
+      "location": "สถานที่",
+      "viewDetails": "ดูรายละเอียด",
+      "dismiss": "ยกเลิกการแจ้งเตือน"
+    },
+    "emptyState": {
+      "noAlerts": "ไม่พบการแจ้งเตือน",
+      "noAlertsForCategory": "ไม่พบ {{category}}",
+      "unableToLoad": "ไม่สามารถโหลดการแจ้งเตือน",
+      "allNormal": "รถยนต์ทั้งหมดของคุณกำลังทำงานปกติ",
+      "adjustFilters": "ลองปรับตัวกรองการค้นหาของคุณ",
+      "noMatchingFilters": "ไม่มี {{category}} ที่ตรงกับตัวกรองปัจจุบันของคุณ",
+      "noAlertsForTime": "ไม่มี {{category}} ในเวลานี้",
+      "retry": "ลองใหม่"
+    },
+    "tabInfo": {
+      "showingAll": "แสดงการแจ้งเตือนทั้งหมด {{count}} รายการในทุกหมวดหมู่",
+      "showingCategory": "แสดง {{count}} {{category}}"
+    },
+    "alertDialog": {
+      "title": "รายละเอียดการแจ้งเตือน - {{title}}",
+      "vehicleNumber": "หมายเลขรถ",
+      "alertType": "ประเภทการแจ้งเตือน",
+      "severity": "ความรุนแรง",
+      "duration": "ระยะเวลา",
+      "startTime": "เวลาเริ่มต้น",
+      "endTime": "เวลาสิ้นสุด",
+      "location": "สถานที่",
+      "description": "คำอธิบาย",
+      "additionalInfo": "ข้อมูลเพิ่มเติม",
+      "noSeverity": "ไม่มีความรุนแรง",
+      "completedEvent": "เหตุการณ์ที่เสร็จสิ้น",
+      "close": "ปิด",
+      "dismissAlert": "ยกเลิกการแจ้งเตือน"
+    },
+    "createAlert": {
+      "title": "สร้างกฎการแจ้งเตือนใหม่",
+      "alertType": "ประเภทการแจ้งเตือน *",
+      "selectAlertType": "เลือกประเภทการแจ้งเตือน",
+      "vehicleNumber": "หมายเลขรถ *",
+      "searchVehicle": "ค้นหาหมายเลขรถ...",
+      "loadingVehicles": "กำลังโหลดรถยนต์...",
+      "allVehicles": "รถยนต์ทั้งหมด",
+      "allVehiclesDescription": "ใช้การแจ้งเตือนกับรถยนต์ทั้งหมดในกองเรือของคุณ",
+      "noVehiclesMatch": "ไม่มีรถยนต์ที่ตรงกับการค้นหาของคุณ",
+      "noVehiclesAvailable": "ไม่มีรถยนต์",
+      "vehiclesSelected": "เลือกรถยนต์ {{count}} คัน",
+      "vehiclesCount": "{{filtered}} จาก {{total}} รถยนต์",
+      "thresholdTime": "เวลาขีดจำกัด *",
+      "thresholdDescription": "การแจ้งเตือนจะเริ่มทำงานหลังจากเวลาที่กำหนด",
+      "cancel": "ยกเลิก",
+      "createAlert": "สร้างการแจ้งเตือน",
+      "validation": {
+        "selectAlertType": "กรุณาเลือกประเภทการแจ้งเตือน",
+        "selectVehicle": "กรุณาเลือกรถยนต์หรือเลือก \"รถยนต์ทั้งหมด\"",
+        "validThreshold": "กรุณาใส่เวลาขีดจำกัดที่ถูกต้อง"
+      },
+      "success": "สร้างกฎการแจ้งเตือนสำเร็จ!\nประเภท: {{type}}\nรถยนต์: {{vehicle}}\nขีดจำกัด: {{threshold}} นาที",
+      "error": "การสร้างกฎการแจ้งเตือนล้มเหลว กรุณาลองใหม่",
+      "alertTypes": {
+        "unscheduledStoppage": "การหยุดที่ไม่กำหนดไว้",
+        "idling": "เครื่องยนต์ติด",
+        "geofenceEntryExit": "เข้า/ออกพื้นที่ภูมิศาสตร์",
+        "gpsDisconnect": "การตัดการเชื่อมต่อ GPS",
+        "tripAlert": "การแจ้งเตือนการเดินทาง",
+        "tripDelay": "ความล่าช้าในการเดินทาง"
+      },
+      "thresholdOptions": {
+        "15min": "15 นาที",
+        "30min": "30 นาที",
+        "45min": "45 นาที",
+        "1hour": "1 ชั่วโมง",
+        "1.5hours": "1.5 ชั่วโมง",
+        "2hours": "2 ชั่วโมง"
+      }
+    },
+    "viewAlerts": {
+      "title": "ดูกฎการแจ้งเตือน",
+      "subtitle": "จัดการกฎการแจ้งเตือนที่คุณสร้าง ดูรายละเอียด เปิด/ปิดสถานะ หรือลบกฎ",
+      "loading": "กำลังโหลดกฎการแจ้งเตือน...",
+      "statistics": {
+        "totalRules": "กฎทั้งหมด",
+        "activeRules": "กฎที่ใช้งาน",
+        "inactiveRules": "กฎที่ไม่ใช้งาน",
+        "allVehicleRules": "กฎรถยนต์ทั้งหมด"
+      },
+      "emptyState": {
+        "title": "ยังไม่มีการสร้างกฎการแจ้งเตือน",
+        "subtitle": "สร้างกฎการแจ้งเตือนแรกของคุณเพื่อเริ่มต้นการตรวจสอบกองเรือ"
+      },
+      "alertCard": {
+        "threshold": "ขีดจำกัด: {{time}} นาที",
+        "target": "เป้าหมาย: {{target}}",
+        "created": "สร้าง: {{date}}",
+        "ruleId": "รหัสกฎ: {{id}}",
+        "enable": "เปิดใช้งาน",
+        "disable": "ปิดใช้งาน",
+        "viewDetails": "ดูรายละเอียด",
+        "delete": "ลบ"
+      },
+      "detailDialog": {
+        "title": "รายละเอียดกฎการแจ้งเตือน",
+        "alertType": "ประเภทการแจ้งเตือน",
+        "status": "สถานะ",
+        "targetVehicles": "รถยนต์เป้าหมาย",
+        "thresholdTime": "เวลาขีดจำกัด",
+        "createdAt": "สร้างเมื่อ",
+        "ruleId": "รหัสกฎ",
+        "ruleConfig": "การกำหนดค่ากฎ",
+        "close": "ปิด"
+      },
+      "deleteDialog": {
+        "title": "ยืนยันการลบ",
+        "message": "คุณแน่ใจหรือไม่ว่าต้องการลบกฎการแจ้งเตือนนี้?",
+        "ruleDetails": "รายละเอียดกฎ:",
+        "type": "ประเภท: {{type}}",
+        "target": "เป้าหมาย: {{target}}",
+        "threshold": "ขีดจำกัด: {{threshold}} นาที",
+        "warning": "การกระทำนี้ไม่สามารถยกเลิกได้ กฎการแจ้งเตือนจะถูกลบอย่างถาวร",
+        "cancel": "ยกเลิก",
+        "delete": "ลบกฎ"
+      }
+    }
   },
   "fleet": {
     "periods": {
@@ -1054,10 +1216,10 @@
       "noData": "ไม่มีข้อมูลการเดินทาง"
     },
     "pagination": {
-      "showing": "แสดง <span class=\"font-bold text-[#064737]\">{{current}}</span> จาก <span class=\"font-bold text-[#064737]\">{{total}}</span> รายการเดินทาง",
+      "showing": "แสดง {{current}} จาก {{total}} รายการเดินทาง",
       "previous": "ก่อนหน้า",
       "next": "ถัดไป",
-      "pageInfo": "หน้า <span class=\"font-bold text-[#064737]\">{{current}}</span> จาก <span class=\"font-bold text-[#064737]\">{{total}}</span>"
+      "pageInfo": "หน้า {{current}} จาก {{total}}"
     },
     "summaryReport": {
       "title": "รายงานสรุป",
@@ -1072,6 +1234,203 @@
       "title": "รายงานกำหนดเอง",
       "description": "ส่วนนี้จะให้คุณสร้างและดูรายงานแบบกำหนดเองตามความต้องการเฉพาะของคุณ",
       "comingSoon": "เนื้อหาจะมาเร็วๆ นี้..."
+    },
+    "geofenceReport": {
+      "errors": {
+        "fetchFailed": "ไม่สามารถดึงเหตุการณ์จีโอเฟนซ์ได้",
+        "triggerFailed": "ไม่สามารถทริกเกอร์เหตุการณ์จีโอเฟนซ์ได้"
+      },
+      "filters": {
+        "viewRecords": "ดูบันทึก",
+        "allVehicleDriver": "รถ/คนขับทั้งหมด",
+        "vehicleBased": "ตามรถ",
+        "driverBased": "ตามคนขับ",
+        "fromDate": "จากวันที่",
+        "fromTime": "จากเวลา",
+        "toDate": "ถึงวันที่",
+        "toTime": "ถึงเวลา",
+        "clearFilters": "ล้างตัวกรอง"
+      },
+      "table": {
+        "entityType": "ประเภทเอนทิตี",
+        "entityId": "รหัสเอนทิตี",
+        "geofenceName": "ชื่อจีโอเฟนซ์",
+        "entryDateTime": "วัน/เวลาเข้า",
+        "exitDateTime": "วัน/เวลาออก",
+        "duration": "ระยะเวลา",
+        "status": "สถานะ",
+        "time": "เวลา",
+        "vehicleNumber": "หมายเลขรถ",
+        "driverName": "ชื่อคนขับ",
+        "eventType": "ประเภทเหตุการณ์",
+        "latitude": "ละติจูด",
+        "longitude": "ลองจิจูด"
+      },
+
+      "status": {
+        "active": "ใช้งาน",
+        "completed": "เสร็จสิ้น"
+      },
+      "entityType": {
+        "vehicle": "ยานพาหนะ",
+        "driver": "คนขับ"
+      },
+      "loading": "กำลังโหลดเหตุการณ์ geofence...",
+      "noEvents": "ไม่พบเหตุการณ์ geofence สำหรับเกณฑ์ที่เลือก",
+      "pagination": {
+        "geofenceEvents": "เหตุการณ์ geofence"
+      }
+    }
+  },
+  "delayManagement": {
+    "delayReasonManager": {
+      "title": "การจัดการสาเหตุการล่าช้า",
+      "reportNewDelay": "รายงานการล่าช้าใหม่",
+      "selectDelayReason": "เลือกสาเหตุการล่าช้า",
+      "reportDelay": "รายงานการล่าช้า",
+      "delayHistory": "ประวัติการล่าช้า",
+      "activeDelays": "การล่าช้าที่ยังดำเนินอยู่",
+      "resolvedDelays": "การล่าช้าที่แก้ไขแล้ว",
+      "markSolved": "ทำเครื่องหมายว่าแก้ไขแล้ว",
+      "resolved": "แก้ไขแล้ว",
+      "pending": "รอดำเนินการ",
+      "noDelaysReported": "ยังไม่มีรายงานสาเหตุการล่าช้า",
+      "reported": "รายงานแล้ว",
+      "duration": "ระยะเวลา",
+      "ongoing": "กำลังดำเนินการ",
+      "messages": {
+        "selectDelayReason": "กรุณาเลือกสาเหตุการล่าช้า",
+        "delayReported": "รายงานสาเหตุการล่าช้า \"{{reason}}\" สำหรับยานพาหนะ {{vehicle}} เรียบร้อยแล้ว",
+        "reportFailed": "ไม่สามารถรายงานการล่าช้าได้: {{error}}",
+        "cannotMarkPending": "ไม่สามารถทำเครื่องหมายการล่าช้าที่แก้ไขแล้วให้เป็นรอดำเนินการอีกได้",
+        "delayResolved": "แก้ไขสาเหตุการล่าช้าเรียบร้อยแล้ว!",
+        "delayMarkedPending": "ทำเครื่องหมายสาเหตุการล่าช้าเป็นรอดำเนินการเรียบร้อยแล้ว!",
+        "updateFailed": "ไม่สามารถอัปเดตสถานะการล่าช้าได้: {{error}}"
+      },
+      "delayReasons": {
+        "mechanicalIssue": "ปัญหาเครื่องกล",
+        "electricalIssue": "ปัญหาไฟฟ้า",
+        "tyrePuncture": "ยางรั่ว",
+        "driverAtHome": "คนขับอยู่บ้าน",
+        "driverOnRest": "คนขับพักผ่อน",
+        "accident": "อุบัติเหตุ",
+        "waitingForFuel": "รอเติมน้ำมัน",
+        "waitingForLoad": "รอขนของ",
+        "waitingForUnload": "รอขนของออก",
+        "waitingForLoadingDocuments": "รอเอกสารการขนส่ง",
+        "waitingForPOD": "รอ POD",
+        "rto": "สำนักงานขนส่ง",
+        "policeStation": "สถานีตำรวจ",
+        "driverLeft": "คนขับออกไป",
+        "waitingForFuelTheft": "รอแก้ไขการขโมยน้ำมัน",
+        "driverWaitingForPayment": "คนขับรอการชำระเงิน",
+        "other": "อื่นๆ"
+      }
+    },
+    "delayReportTable": {
+      "title": "รายงานการล่าช้า",
+      "loading": "กำลังโหลดรายงานการล่าช้า...",
+      "error": "ข้อผิดพลาด: {{error}}",
+      "retry": "ลองใหม่",
+      "noReportsFound": "ไม่พบรายงานการล่าช้า",
+      "exportCSV": "ส่งออก CSV",
+      "clearFilters": "ล้างตัวกรอง",
+      "showing": "แสดง {{start}} ถึง {{end}} จาก {{total}} รายการ",
+      "filters": {
+        "vehicleNumber": "กรองตามยานพาหนะ",
+        "allReasons": "สาเหตุทั้งหมด",
+        "allStatus": "สถานะทั้งหมด",
+        "resolved": "แก้ไขแล้ว",
+        "pending": "รอดำเนินการ",
+        "fromDate": "จากวันที่",
+        "toDate": "ถึงวันที่"
+      },
+      "columns": {
+        "vehicleNumber": "หมายเลขยานพาหนะ",
+        "delayReason": "สาเหตุการล่าช้า",
+        "reportDate": "วันที่รายงาน",
+        "reportTime": "เวลารายงาน",
+        "resolvedDate": "วันที่แก้ไข",
+        "resolvedTime": "เวลาแก้ไข",
+        "duration": "ระยะเวลา",
+        "status": "สถานะ",
+        "driverName": "ชื่อคนขับ",
+        "contact": "ติดต่อ",
+        "location": "สถานที่"
+      },
+      "status": {
+        "resolved": "แก้ไขแล้ว",
+        "pending": "รอดำเนินการ"
+      },
+      "pagination": {
+        "delayReports": "รายงานการล่าช้า",
+        "previous": "ก่อนหน้า",
+        "next": "ถัดไป",
+        "page": "หน้า {{current}} จาก {{total}}"
+      }
+    },
+    "delayReportAnalytics": {
+      "title": "การวิเคราะห์รายงานการล่าช้า",
+      "loading": "กำลังโหลดการวิเคราะห์...",
+      "error": "ข้อผิดพลาด: {{error}}",
+      "retry": "ลองใหม่",
+      "summary": {
+        "totalReports": "รายงานทั้งหมด",
+        "resolved": "แก้ไขแล้ว",
+        "pending": "รอดำเนินการ",
+        "resolutionRate": "อัตราการแก้ไข",
+        "avgResolutionTime": "เวลาแก้ไขเฉลี่ย"
+      },
+      "breakdowns": {
+        "byReason": "แบ่งตามสาเหตุการล่าช้า",
+        "byVehicle": "แบ่งตามยานพาหนะ",
+        "noData": "ไม่มีข้อมูล"
+      }
+    }
+  },
+  "support": {
+    "title": "รับการสนับสนุน",
+    "description": "ต้องการความช่วยเหลือ? กรุณากรอกแบบฟอร์มด้านล่างและทีมสนับสนุนของเราจะติดต่อกลับ",
+    "form": {
+      "vehicleNumber": "หมายเลขยานพาหนะ",
+      "contactName": "ชื่อผู้ติดต่อ",
+      "email": "อีเมล",
+      "contactNumber": "หมายเลขติดต่อ",
+      "complaintType": "ประเภทร้องเรียน",
+      "subject": "หัวข้อ",
+      "description": "รายละเอียด",
+      "resetForm": "รีเซ็ตฟอร์ม",
+      "submitTicket": "ส่งตั๋ว"
+    },
+    "complaintTypes": {
+      "appIssue": "ปัญหาแอป",
+      "deviceIssue": "ปัญหาอุปกรณ์",
+      "payment": "ปัญหาการชำระเงิน",
+      "billing": "ปัญหาการเรียกเก็บเงิน",
+      "technical": "การสนับสนุนทางเทคนิค",
+      "other": "อื่นๆ"
+    },
+    "tickets": {
+      "title": "ตั๋วสนับสนุนของคุณ",
+      "description": "ติดตามสถานะของคำขอสนับสนุนที่ส่งแล้ว",
+      "table": {
+        "ticketId": "รหัสตั๋ว",
+        "vehicleNo": "หมายเลขยานพาหนะ",
+        "subject": "หัวข้อ",
+        "type": "ประเภท",
+        "status": "สถานะ",
+        "dateCreated": "วันที่สร้าง",
+        "actions": "การดำเนินการ",
+        "viewDetails": "ดูรายละเอียด"
+      },
+      "statusLabels": {
+        "open": "เปิด",
+        "resolved": "แก้ไขแล้ว",
+        "inProgress": "กำลังดำเนินการ",
+        "closed": "ปิด"
+      },
+      "noTickets": "ไม่พบตั๋วสนับสนุน",
+      "noTicketsDescription": "ส่งตั๋วด้านบนเพื่อรับความช่วยเหลือจากทีมสนับสนุนของเรา"
     }
   }
 }

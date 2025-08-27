@@ -239,10 +239,17 @@ export default function TripReport() {
                   {/* Perfect Pagination controls */}
                   <div className="mt-8 flex items-center justify-between border-t pt-6">
                     <Typography variant="small" color="gray" className="font-medium">
-                      {t('reports.pagination.showing', { 
-                        current: paginatedData.length, 
-                        total: data.length 
-                      })}
+                      {t('reports.pagination.showing')
+                        .replace('{{current}}', paginatedData.length)
+                        .replace('{{total}}', data.length)
+                        .split(/(\d+)/)
+                        .map((part, index) => 
+                          /^\d+$/.test(part) ? (
+                            <span key={index} className="font-bold text-[#064737]">
+                              {part}
+                            </span>
+                          ) : part
+                        )}
                     </Typography>
                     <div className="flex items-center gap-4">
                       <Button
@@ -257,7 +264,17 @@ export default function TripReport() {
                       </Button>
                       
                       <div className="text-sm text-gray-600 font-medium bg-gray-50 px-4 py-2 rounded-lg">
-                        {t('reports.pagination.pageInfo', { current: page, total: totalPages })}
+                        {t('reports.pagination.pageInfo')
+                          .replace('{{current}}', page)
+                          .replace('{{total}}', totalPages)
+                          .split(/(\d+)/)
+                          .map((part, index) => 
+                            /^\d+$/.test(part) ? (
+                              <span key={index} className="font-bold text-[#064737]">
+                                {part}
+                              </span>
+                            ) : part
+                          )}
                       </div>
                       
                       <Button

@@ -1,15 +1,18 @@
 import React, { useState, useEffect } from "react";
 import { Button, Card, CardBody, Typography, Select, Option, Chip } from "@material-tailwind/react";
+import { useTranslation } from 'react-i18next';
 import { 
   createDelayReport, 
   updateDelayReport, 
   fetchDelayReports, 
   calculateDuration,
   formatDate,
-  DELAY_REASONS
+  DELAY_REASONS,
+  DELAY_REASON_TRANSLATIONS
 } from "../utils/delayReasonUtils.js";
 
 const DelayReasonManager = ({ vehicleNumber, onUpdate = () => {} }) => {
+  const { t } = useTranslation();
   const [delayReports, setDelayReports] = useState([]);
   const [selectedReason, setSelectedReason] = useState("");
   const [loading, setLoading] = useState(false);
@@ -35,7 +38,7 @@ const DelayReasonManager = ({ vehicleNumber, onUpdate = () => {} }) => {
   // Submit new delay reason
   const handleSubmitDelay = async () => {
     if (!selectedReason.trim()) {
-      alert("Please select a delay reason");
+      alert(t("delayManagement.delayReasonManager.messages.selectDelayReason"));
       return;
     }
 
@@ -45,10 +48,13 @@ const DelayReasonManager = ({ vehicleNumber, onUpdate = () => {} }) => {
       setDelayReports(prev => [newReport, ...prev]);
       setSelectedReason("");
       onUpdate([newReport, ...delayReports]);
-      alert(`✅ Delay reason "${selectedReason}" successfully reported for vehicle ${vehicleNumber}`);
+      alert(t("delayManagement.delayReasonManager.messages.delayReported", { 
+        reason: selectedReason, 
+        vehicle: vehicleNumber 
+      }));
     } catch (error) {
       console.error("Error reporting delay:", error);
-      alert(`❌ Failed to report delay: ${error.message}`);
+      alert(t("delayManagement.delayReasonManager.messages.reportFailed", { error: error.message }));
     } finally {
       setLoading(false);
     }
@@ -60,7 +66,7 @@ const DelayReasonManager = ({ vehicleNumber, onUpdate = () => {} }) => {
     
     // Prevent marking resolved delays as pending
     if (currentReport && currentReport.resolved && !shouldResolve) {
-      alert("❌ Cannot mark a resolved delay as pending again.");
+      alert(t("delayManagement.delayReasonManager.messages.cannotMarkPending"));
       return;
     }
 
@@ -88,11 +94,13 @@ const DelayReasonManager = ({ vehicleNumber, onUpdate = () => {} }) => {
       );
       onUpdate(updatedReports);
 
-      const action = shouldResolve ? "resolved" : "marked as pending";
-      alert(`✅ Delay reason successfully ${action}!`);
+      const message = shouldResolve 
+        ? t("delayManagement.delayReasonManager.messages.delayResolved")
+        : t("delayManagement.delayReasonManager.messages.delayMarkedPending");
+      alert(`✅ ${message}`);
     } catch (error) {
       console.error("Error updating delay status:", error);
-      alert(`❌ Failed to update delay status: ${error.message}`);
+      alert(t("delayManagement.delayReasonManager.messages.updateFailed", { error: error.message }));
     } finally {
       setLoading(false);
     }
@@ -105,25 +113,27 @@ const DelayReasonManager = ({ vehicleNumber, onUpdate = () => {} }) => {
     <Card className="w-full">
       <CardBody>
         <Typography variant="h6" className="mb-4 flex items-center gap-2">
-          🚨 Delay Reason Management - {vehicleNumber}
+          🚨 {t("delayManagement.delayReasonManager.title")} - {vehicleNumber}
           {activeReports.length > 0 && (
-            <Chip size="sm" color="amber" value={`${activeReports.length} Active`} />
+            <Chip size="sm" color="amber" value={`${activeReports.length} ${t("delayManagement.delayReasonManager.activeDelays")}`} />
           )}
         </Typography>
 
         {/* Add New Delay Reason */}
         <div className="mb-4 p-4 bg-gray-50 rounded-lg">
-          <Typography variant="h6" className="mb-2">Report New Delay</Typography>
+          <Typography variant="h6" className="mb-2">{t("delayManagement.delayReasonManager.reportNewDelay")}</Typography>
           <div className="flex gap-2">
             <div className="flex-1">
               <Select 
-                label="Select Delay Reason" 
+                label={t("delayManagement.delayReasonManager.selectDelayReason")} 
                 value={selectedReason} 
                 onChange={(value) => setSelectedReason(value)}
                 disabled={loading}
               >
                 {DELAY_REASONS.map(reason => (
-                  <Option key={reason} value={reason}>{reason}</Option>
+                  <Option key={reason} value={reason}>
+                    {t(DELAY_REASON_TRANSLATIONS[reason]) || reason}
+                  </Option>
                 ))}
               </Select>
             </div>
@@ -133,7 +143,7 @@ const DelayReasonManager = ({ vehicleNumber, onUpdate = () => {} }) => {
               disabled={loading || !selectedReason}
               loading={loading}
             >
-              Report Delay
+              {t("delayManagement.delayReasonManager.reportDelay")}
             </Button>
           </div>
         </div>
@@ -145,7 +155,7 @@ const DelayReasonManager = ({ vehicleNumber, onUpdate = () => {} }) => {
             onClick={() => setIsExpanded(!isExpanded)}
           >
             <Typography variant="h6" className="flex items-center gap-2">
-              📋 Delay History ({delayReports.length})
+              📋 {t("delayManagement.delayReasonManager.delayHistory")} ({delayReports.length})
             </Typography>
             <span className="text-xl">
               {isExpanded ? "▼" : "▶"}
@@ -156,7 +166,7 @@ const DelayReasonManager = ({ vehicleNumber, onUpdate = () => {} }) => {
             <div className="max-h-96 overflow-y-auto space-y-2">
               {delayReports.length === 0 ? (
                 <div className="text-center text-gray-500 py-8">
-                  No delay reasons reported yet
+                  {t("delayManagement.delayReasonManager.noDelaysReported")}
                 </div>
               ) : (
                 <>
@@ -164,7 +174,7 @@ const DelayReasonManager = ({ vehicleNumber, onUpdate = () => {} }) => {
                   {activeReports.length > 0 && (
                     <div className="mb-4">
                       <Typography variant="small" color="amber" className="font-bold mb-2">
-                        🟡 ACTIVE DELAYS ({activeReports.length})
+                        🟡 {t("delayManagement.delayReasonManager.activeDelays")} ({activeReports.length})
                       </Typography>
                       {activeReports.map(report => (
                         <DelayReportCard 
@@ -172,6 +182,8 @@ const DelayReasonManager = ({ vehicleNumber, onUpdate = () => {} }) => {
                           report={report} 
                           onToggleStatus={handleToggleStatus}
                           loading={loading}
+                          t={t}
+                          delayReasonTranslations={DELAY_REASON_TRANSLATIONS}
                         />
                       ))}
                     </div>
@@ -181,7 +193,7 @@ const DelayReasonManager = ({ vehicleNumber, onUpdate = () => {} }) => {
                   {resolvedReports.length > 0 && (
                     <div>
                       <Typography variant="small" color="green" className="font-bold mb-2">
-                        ✅ RESOLVED DELAYS ({resolvedReports.length})
+                        ✅ {t("delayManagement.delayReasonManager.resolvedDelays")} ({resolvedReports.length})
                       </Typography>
                       {resolvedReports.map(report => (
                         <DelayReportCard 
@@ -189,6 +201,8 @@ const DelayReasonManager = ({ vehicleNumber, onUpdate = () => {} }) => {
                           report={report} 
                           onToggleStatus={handleToggleStatus}
                           loading={loading}
+                          t={t}
+                          delayReasonTranslations={DELAY_REASON_TRANSLATIONS}
                         />
                       ))}
                     </div>
@@ -204,7 +218,7 @@ const DelayReasonManager = ({ vehicleNumber, onUpdate = () => {} }) => {
 };
 
 // Individual delay report card component
-const DelayReportCard = ({ report, onToggleStatus, loading }) => {
+const DelayReportCard = ({ report, onToggleStatus, loading, t, delayReasonTranslations }) => {
   const duration = report.resolved && report.resolvedAt 
     ? calculateDuration(report.reportedAt, report.resolvedAt)
     : null;
@@ -218,14 +232,14 @@ const DelayReportCard = ({ report, onToggleStatus, loading }) => {
       <div className="flex justify-between items-start">
         <div className="flex-1">
           <Typography variant="small" className="font-semibold">
-            {report.delayReason}
+            {t(delayReasonTranslations[report.delayReason]) || report.delayReason}
           </Typography>
           <div className="text-xs text-gray-600 mt-1">
-            <div>Reported: {formatDate(report.reportedAt)}</div>
+            <div>{t("delayManagement.delayReasonManager.reported")}: {formatDate(report.reportedAt)}</div>
             {report.resolved && report.resolvedAt && (
               <>
-                <div>Resolved: {formatDate(report.resolvedAt)}</div>
-                {duration && <div>Duration: {duration}</div>}
+                <div>{t("delayManagement.delayReasonManager.resolved")}: {formatDate(report.resolvedAt)}</div>
+                {duration && <div>{t("delayManagement.delayReasonManager.duration")}: {duration}</div>}
               </>
             )}
           </div>        </div>
@@ -239,13 +253,13 @@ const DelayReportCard = ({ report, onToggleStatus, loading }) => {
               disabled={loading}
               className="text-xs px-2 py-1"
             >
-              Mark Solved
+              {t("delayManagement.delayReasonManager.markSolved")}
             </Button>
           ) : (
             <Chip
               size="sm"
               color="green"
-              value="✓ Resolved"
+              value={`✓ ${t("delayManagement.delayReasonManager.resolved")}`}
               className="text-xs px-2 py-1"
             />
           )}
@@ -255,7 +269,7 @@ const DelayReportCard = ({ report, onToggleStatus, loading }) => {
         <Chip
           size="sm"
           color={report.resolved ? "green" : "amber"}
-          value={report.resolved ? "RESOLVED" : "PENDING"}
+          value={report.resolved ? t("delayManagement.delayReasonManager.resolved") : t("delayManagement.delayReasonManager.pending")}
           className="text-xs"
         />
       </div>
