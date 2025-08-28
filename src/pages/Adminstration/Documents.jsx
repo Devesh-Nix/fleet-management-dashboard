@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react'
 import * as XLSX from 'xlsx';
 import { Card, CardBody, Typography, Button, Dialog, DialogHeader, DialogBody, DialogFooter, Alert, Input } from "@material-tailwind/react";
 import { CloudArrowUpIcon, DocumentArrowUpIcon, CheckCircleIcon, ExclamationTriangleIcon, PencilIcon, ArrowDownTrayIcon } from "@heroicons/react/24/outline";
-import API_BASE_URL from '../../services/api';
+import { API_BASE_URL } from '../../services/api';
 
 const Documents = () => {
   const [vehicles, setVehicles] = useState([]);

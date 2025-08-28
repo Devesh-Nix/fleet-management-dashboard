@@ -11,7 +11,7 @@ import Button from '../components/common/Button';
 import { useTranslation } from 'react-i18next';
 
 // Constants
-import { API_BASE_URL } from '../../services/api';
+import { API_BASE_URL } from '../services/api';
 const DEFAULT_LIMIT = 200;
 
 const PERIOD_OPTIONS = [

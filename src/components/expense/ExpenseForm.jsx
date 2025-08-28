@@ -14,7 +14,7 @@ import { EXPENSE_TYPES, validateExpenseForm, validateFile, getCurrentDateTime, f
 import LoadingSpinner from '../common/LoadingSpinner';
 import ErrorMessage from '../common/ErrorMessage';
 import Button from '../common/Button';
-import API_BASE_URL from '../../services/api';
+import { API_BASE_URL } from '../../services/api';
 
 const ExpenseForm = ({ 
   vehicles = [], 

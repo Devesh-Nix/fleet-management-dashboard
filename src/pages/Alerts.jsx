@@ -35,8 +35,6 @@ import {
 } from "@heroicons/react/24/outline";
 import { vehicleAPI, enhancedGeofenceAPI, API_BASE_URL } from '../services/api';
 
-import { API_BASE_URL } from '../../services/api';
-
 const Alerts = () => {
   const { t } = useTranslation();
 
