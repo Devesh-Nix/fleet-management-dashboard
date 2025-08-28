@@ -1,4 +1,5 @@
 // Utility functions for route replay animation
+import { API_BASE_URL } from "../services/api";
 
 export const createVehicleReplayMarker = (map, vehicleNumber, initialPosition) => {
   // Use the vehicle_truck.png image for route replay
@@ -235,7 +236,7 @@ export const createRouteProgressLine = async (locations, currentIndex, map) => {
 const createProfessionalProgressLine = async (locations, map) => {
   try {
     // Use the same server-side API as the main route
-    const response = await fetch('https://api.veyza.in/veyza-api/v0/directions/route', {
+    const response = await fetch(`${API_BASE_URL}/directions/route`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',

@@ -15,8 +15,7 @@ import {
 } from "@material-tailwind/react";
 import { useTranslation } from "react-i18next";
 
-// Define API Base URL for consistency
-const API_BASE_URL = "https://api.veyza.in/veyza-api/v0";
+import { API_BASE_URL } from '../../services/api';
 
 export default function CreateTripModal({ open, handleClose, onTripCreated }) {
     const { t } = useTranslation();
@@ -135,22 +134,13 @@ export default function CreateTripModal({ open, handleClose, onTripCreated }) {
             setErrorState(prev => ({ ...prev, assignments: "" }));
 
             try {
-                const response = await fetch("https://api.veyza.in/veyza-api/v0/vehicle-driver-assignments", {
+                const response = await fetch(`${API_BASE_URL}/vehicle-driver-assignments`, {
                     headers: {
                         "Content-Type": "application/json",
                         "Authorization": `Bearer ${token}`,
                     },
                     credentials: "include",
                 });
-
-                console.log("=== VEHICLE-DRIVER ASSIGNMENTS DEBUG ===");
-                console.log("Request URL:", "https://api.veyza.in/veyza-api/v0/vehicle-driver-assignments");
-                console.log("Request Headers:", {
-                    "Content-Type": "application/json",
-                    "Authorization": `Bearer ${token}`,
-                });
-                console.log("Response Status:", response.status);
-                console.log("Response OK:", response.ok);
 
                 if (!response.ok) {
                     const errorData = await response.json();

@@ -17,6 +17,7 @@ import { Button } from "../../components/common";
 import { PlusIcon, XMarkIcon, UserPlusIcon, TruckIcon } from "@heroicons/react/24/outline";
 import BulkAssignVehicleDriverModal from "../../components/BulkAssignVehicleDriverModal";
 import { useTranslation } from "react-i18next";
+import { API_BASE_URL } from "../../services/api";
 
 export default function VehicleTab() {
   const { t } = useTranslation();
@@ -37,7 +38,7 @@ export default function VehicleTab() {
   const fetchVehiclesData = async () => {
     try {
       // Fetch vehicle-driver assignments from the correct endpoint
-      const response = await fetch("https://api.veyza.in/veyza-api/v0/vehicle-driver-assignments", {
+      const response = await fetch(`${API_BASE_URL}/vehicle-driver-assignments`, {
         headers: {
           "Content-Type": "application/json",
           "Authorization": token ? `Bearer ${token}` : "",
@@ -100,7 +101,7 @@ export default function VehicleTab() {
   useEffect(() => {
     async function fetchDrivers() {
       try {
-        const response = await fetch("https://api.veyza.in/veyza-api/v0/driver/all-locations", {
+        const response = await fetch(`${API_BASE_URL}/driver/all-locations`, {
           headers: {
             "Content-Type": "application/json",
             "Authorization": token ? `Bearer ${token}` : "",
@@ -148,7 +149,7 @@ export default function VehicleTab() {
         return;
       }
 
-      const response = await fetch("https://api.veyza.in/veyza-api/v0/assign-driver-to-vehicle-by-mobile", {
+      const response = await fetch(`${API_BASE_URL}/assign-driver-to-vehicle-by-mobile`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -190,7 +191,7 @@ export default function VehicleTab() {
       const vehicle = vehicles.find(v => v._id === vehicleId);
       if (!vehicle) return;
 
-      const response = await fetch(`https://api.veyza.in/veyza-api/v0/unassign-driver-from-vehicle/${vehicle._id}`, {
+      const response = await fetch(`${API_BASE_URL}/unassign-driver-from-vehicle/${vehicle._id}`, {
         method: "DELETE",
         headers: {
           "Content-Type": "application/json",

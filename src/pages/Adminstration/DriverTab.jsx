@@ -6,6 +6,7 @@ import AddDriverModal from "../../components/AddDriverModal";
 import BulkUploadDriverModal from "../../components/BulkUploadDriverModal";
 import BulkAssignVehicleDriverModal from "../../components/BulkAssignVehicleDriverModal";
 import { useTranslation } from "react-i18next";
+import { API_BASE_URL } from "../../services/api";
 
 // --- SmartTrail API configuration (Now using fetch) ---
 const SMARTTRAIL_BASE_URL = 'https://smarttrail.telenity.com/trail-rest';
@@ -251,7 +252,7 @@ export default function DriverTab() {
 
       // Consent & tracking status
       const consentResp = await fetch(
-        `https://api.veyza.in/veyza-api/v0/simtrack/consent/${mobile}`,
+        `${API_BASE_URL}/simtrack/consent/${mobile}`,
         {
           headers: {
             ...CONSENT_STATUS_REQUEST_HEADERS,
@@ -274,7 +275,7 @@ export default function DriverTab() {
 
       // Location tracked status
       const locResp = await fetch(
-        `https://api.veyza.in/veyza-api/v0/simtrack/location/${mobile}`,
+        `${API_BASE_URL}/simtrack/location/${mobile}`,
         {
           headers: {
             ...CONSENT_STATUS_REQUEST_HEADERS,
@@ -382,7 +383,7 @@ export default function DriverTab() {
   const fetchDrivers = async () => {
     try {
       setLoading(true);
-      const response = await fetch("https://api.veyza.in/veyza-api/v0/drivers", {
+      const response = await fetch(`${API_BASE_URL}/drivers`, {
         headers: {
           "Content-Type": "application/json",
           Authorization: userAuthToken ? `Bearer ${userAuthToken}` : "",
@@ -501,7 +502,7 @@ Data will remain confidential.
 – Team VEYZA`;
 
     try {
-      const response = await fetch("https://api.veyza.in/veyza-api/v0/send-sms", {
+      const response = await fetch(`${API_BASE_URL}/send-sms`, {
         method: 'POST',
         headers: {
           "Content-Type": "application/json",
@@ -619,7 +620,7 @@ Data will remain confidential.
 
         console.log("SIMTrack import payload:", importPayload);
 
-        const importResp = await fetch("https://api.veyza.in/veyza-api/v0/simtrack/import", {
+        const importResp = await fetch(`${API_BASE_URL}/simtrack/import`, {
           method: "POST",
           headers: {
             "Content-Type": "application/json",
@@ -726,7 +727,7 @@ Data will remain confidential.
       const smartTrailToken = await getSmartTrailAuthToken();
 
       const resp = await fetch(
-        `https://api.veyza.in/veyza-api/v0/simtrack/track/${entityId}`,
+        `${API_BASE_URL}/simtrack/track/${entityId}`,
         {
           method: "PUT",
           headers: {

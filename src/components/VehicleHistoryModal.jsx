@@ -32,6 +32,10 @@ export default function VehicleHistoryModal({
   const [historyData, setHistoryData] = useState(null);
   const [routeLoading, setRouteLoading] = useState(false); // New loading state for route processing
   const [error, setError] = useState(null);
+  // Add these state variables
+  const [currentPage, setCurrentPage] = useState(1);
+  const [hasMore, setHasMore] = useState(true);
+  const [allRouteData, setAllRouteData] = useState([]);
 
   // Set default dates (last 24 hours)
   useEffect(() => {
@@ -103,7 +107,8 @@ export default function VehicleHistoryModal({
       // Try fallback endpoint
       try {
         console.log("🔄 Attempting fallback...");
-        const liveLocationResponse = await fetch("https://api.veyza.in/veyza-api/v0/get-live-location");
+        const { API_BASE_URL } = await import('../services/api');
+        const liveLocationResponse = await fetch(`${API_BASE_URL}/get-live-location`);
         const liveLocationData = await liveLocationResponse.json();
         
         if (Array.isArray(liveLocationData)) {
@@ -125,42 +130,36 @@ export default function VehicleHistoryModal({
     }
   };
 
-  const fetchVehicleHistory = async () => {
-    if (!selectedVehicleNumber) {
-      alert("Please select a vehicle");
-      return;
-    }
-
+  // Modify fetchVehicleHistory to support pagination
+  const fetchVehicleHistory = async (page = 1, isLoadMore = false) => {
+    if (!selectedVehicleNumber) return;
+    
     setLoading(true);
     try {
-      const startDateTime = `${startDate}T${startTime}:00.000Z`;
-      const endDateTime = `${endDate}T${endTime}:59.999Z`;
+      const startDateTime = `${startDate}T${startTime}`;
+      const endDateTime = `${endDate}T${endTime}`;
       
-      const params = new URLSearchParams({
-        vehicleNumber: selectedVehicleNumber,
-        startDate: startDateTime,
-        endDate: endDateTime,
-      });
-
-      // const response = await fetch(`https://api.veyza.in/veyza-api/v0/vehicle-history?${params}`);
-      const response = await fetch(`${API_BASE_URL}/vehicle-history?${params}`, {
-        headers: {
-          'Authorization': `Bearer ${localStorage.getItem('authToken')}`,
-        },
-      });
+      const response = await fetch(
+        `/api/vehicle-history?vehicleNumber=${selectedVehicleNumber}&startDate=${startDateTime}&endDate=${endDateTime}&page=${page}&limit=1000`
+      );
+      
       const data = await response.json();
-
+      
       if (data.success) {
-        console.log('Vehicle history data received:', data.data);
-        setHistoryData(data.data);
-        // Don't call onShowHistory immediately - let user see the summary first
-        console.log('History data set, displaying summary to user');
-      } else {
-        alert(`Error: ${data.message}`);
+        if (isLoadMore) {
+          setAllRouteData(prev => [...prev, ...data.data.locations]);
+        } else {
+          setAllRouteData(data.data.locations);
+        }
+        
+        setHasMore(data.data.locations.length === 1000);
+        setHistoryData({
+          ...data.data,
+          locations: isLoadMore ? [...allRouteData, ...data.data.locations] : data.data.locations
+        });
       }
     } catch (error) {
-      console.error("Error fetching vehicle history:", error);
-      alert("Failed to fetch vehicle history. Please try again.");
+      setError("Failed to fetch vehicle history");
     } finally {
       setLoading(false);
     }
@@ -182,33 +181,45 @@ export default function VehicleHistoryModal({
   };
 
   const handleViewOnMap = async () => {
-    console.log('handleViewOnMap called, historyData:', historyData);
-    console.log('onShowHistory function:', onShowHistory);
+    if (!historyData) return;
     
-    if (historyData) {
-      setRouteLoading(true);
-      setError(null);
+    setRouteLoading(true);
+    try {
+      // Process route data in chunks
+      const chunkSize = 100;
+      const locations = historyData.locations;
+      const chunks = [];
       
-      try {
-        console.log('Processing route with professional directions...');
-        // Add small delay for user feedback
-        await new Promise(resolve => setTimeout(resolve, 500));
-        
-        console.log('Calling onShowHistory with data to show professional route on map');
-        onShowHistory(historyData);
-        
-        // Show success message
-        console.log('Professional route visualization initiated successfully');
-      } catch (error) {
-        console.error('Error processing route:', error);
-        setError('Failed to process route. Please try again.');
-      } finally {
-        setRouteLoading(false);
+      // Split locations into smaller chunks
+      for (let i = 0; i < locations.length; i += chunkSize) {
+        chunks.push(locations.slice(i, i + chunkSize));
       }
-    } else {
-      console.log('No history data available to show on map');
-      setError('No route data available for visualization');
+      
+      // Process chunks sequentially and update UI progressively
+      const processedLocations = [];
+      for (const chunk of chunks) {
+        const processed = await processRouteChunk(chunk);
+        processedLocations.push(...processed);
+        
+        // Update map view progressively
+        onShowHistory({
+          ...historyData,
+          locations: processedLocations
+        });
+      }
+    } catch (error) {
+      setError('Failed to process route');
+    } finally {
+      setRouteLoading(false);
     }
+  };
+
+  const processRouteChunk = async (locations) => {
+    // Implement route simplification if needed
+    return locations.map(loc => ({
+      ...loc,
+      // Add any optimization logic here
+    }));
   };
 
   const handleReplayRoute = () => {

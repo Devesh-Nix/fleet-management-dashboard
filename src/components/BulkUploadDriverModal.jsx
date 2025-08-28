@@ -19,6 +19,7 @@ import {
 } from "@heroicons/react/24/outline";
 import { convertExcelToJSON, downloadExcelTemplate } from "../utils/bulkUploadUtils";
 import * as XLSX from "xlsx";
+import { API_BASE_URL } from '../services/api';
 
 export default function BulkUploadDriverModal({ open, handleClose, onDriversAdded }) {
   const [file, setFile] = useState(null);
@@ -68,7 +69,7 @@ export default function BulkUploadDriverModal({ open, handleClose, onDriversAdde
         throw new Error("Invalid file format. Expected an array of drivers.");
       }
 
-      const response = await fetch("https://api.veyza.in/veyza-api/v0/bulk-upload-drivers", {
+      const response = await fetch(`${API_BASE_URL}/bulk-upload-drivers`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -149,7 +150,7 @@ export default function BulkUploadDriverModal({ open, handleClose, onDriversAdde
     setError("");
     setEditFailedOpen(false);
     try {
-      const response = await fetch("https://api.veyza.in/veyza-api/v0/bulk-upload-drivers", {
+      const response = await fetch(`${API_BASE_URL}/bulk-upload-drivers`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",

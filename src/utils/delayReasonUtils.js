@@ -41,7 +41,7 @@ export const DELAY_REASON_TRANSLATIONS = {
   "Other": "delayManagement.delayReasonManager.delayReasons.other"
 };
 
-export const API_BASE_URL = "https://api.veyza.in/veyza-api/v0";
+import { API_BASE_URL } from '../services/api';
 
 // Calculate duration between two dates
 export const calculateDuration = (startDate, endDate) => {

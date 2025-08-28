@@ -14,6 +14,7 @@ import { EXPENSE_TYPES, validateExpenseForm, validateFile, getCurrentDateTime, f
 import LoadingSpinner from '../common/LoadingSpinner';
 import ErrorMessage from '../common/ErrorMessage';
 import Button from '../common/Button';
+import API_BASE_URL from '../../services/api';
 
 const ExpenseForm = ({ 
   vehicles = [], 
@@ -50,7 +51,7 @@ const ExpenseForm = ({
         if (!token) return;
 
         // Use the same endpoint and logic as VehicleTab
-        const response = await fetch("https://api.veyza.in/veyza-api/v0/vehicle-driver-assignments", {
+        const response = await fetch(`${API_BASE_URL}/vehicle-driver-assignments`, {
           headers: {
             "Content-Type": "application/json",
             "Authorization": token ? `Bearer ${token}` : "",

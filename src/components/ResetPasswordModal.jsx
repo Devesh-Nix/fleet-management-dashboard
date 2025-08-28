@@ -1,4 +1,5 @@
   import React, { useState } from "react";
+  import { API_BASE_URL } from '../services/api';
   import {
     Dialog,
     DialogHeader,
@@ -45,10 +46,8 @@
         console.log('Attempting to reset password for:', email);
         
         // Use Vite environment variable or fallback to localhost for development
-        const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:4000';
-        
         const response = await fetch(
-          `${API_BASE_URL}/veyza-api/v0/account/reset-password`,
+          `${API_BASE_URL}/account/reset-password`,
           {
             method: "POST",
             headers: {
