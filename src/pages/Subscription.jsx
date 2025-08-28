@@ -221,7 +221,7 @@ export default function Subscription() {
   //       const accountId = payload.accountId;
 
   //       // Fetch account details from backend
-  //       const response = await fetch(`https://api.veyza.in/veyza-api/v0/account/account-details/${accountId}`, {
+  //       const response = await fetch(`${API_BASE_URL}/account/account-details/${accountId}`, {
   //         headers: {
   //           'Authorization': `Bearer ${token}`,
   //           'Content-Type': 'application/json'

@@ -35,6 +35,8 @@ import {
 } from "@heroicons/react/24/outline";
 import { vehicleAPI, enhancedGeofenceAPI, API_BASE_URL } from '../services/api';
 
+import { API_BASE_URL } from '../../services/api';
+
 const Alerts = () => {
   const { t } = useTranslation();
 
@@ -261,7 +263,7 @@ const Alerts = () => {
 
       console.log('🚚 Fetching trips data for alert analysis...');
       
-      const response = await fetch(`https://api.veyza.in/veyza-api/v0/accounts/${accountId}/trips`, {
+      const response = await fetch(`${API_BASE_URL}/accounts/${accountId}/trips`, {
         headers: {
           "Content-Type": "application/json",
           "Authorization": `Bearer ${token}`,

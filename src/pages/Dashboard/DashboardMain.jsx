@@ -19,6 +19,7 @@ import {
   getDriverStatus
 } from "../../utils/driverInfoUtils.js";
 import { XMarkIcon } from "@heroicons/react/24/solid";
+import { API_BASE_URL } from "../../services/api.js";
 
 export default function DashboardMain() {
   const { t } = useTranslation();
@@ -123,7 +124,7 @@ export default function DashboardMain() {
     async function fetchVehicles() {
       try {
         // 1. First, trigger the fetch-live-locations endpoint to update live locations in the DB
-        await fetch(`https://api.veyza.in/veyza-api/v0/accounts/${accountID}/fetch-live-locations`, {
+        await fetch(`${API_BASE_URL}/accounts/${accountID}/fetch-live-locations`, {
           headers: {
             "Content-Type": "application/json",
             "Authorization": `Bearer ${token}`,
@@ -132,7 +133,7 @@ export default function DashboardMain() {
         });
 // comments for push
         // 2. Now, get the updated live location data
-        const liveLocationResponse = await fetch(`https://api.veyza.in/veyza-api/v0/accounts/${accountID}/live-locations`, {
+        const liveLocationResponse = await fetch(`${API_BASE_URL}/accounts/${accountID}/live-locations`, {
           headers: {
             "Content-Type": "application/json",
             "Authorization": `Bearer ${token}`,
@@ -146,7 +147,7 @@ export default function DashboardMain() {
         let driverAssignments = {};
         if (token) {
           try {
-            const assignmentsResponse = await fetch("https://api.veyza.in/veyza-api/v0/vehicle-driver-assignments", {
+            const assignmentsResponse = await fetch(`${API_BASE_URL}/vehicle-driver-assignments`, {
               headers: {
                 "Content-Type": "application/json",
                 "Authorization": `Bearer ${token}`,
@@ -213,7 +214,7 @@ export default function DashboardMain() {
   useEffect(() => {
     async function fetchDrivers() {
       try {
-        const response = await fetch("https://api.veyza.in/veyza-api/v0/driver/all-locations",{
+        const response = await fetch(`${API_BASE_URL}/driver/all-locations`,{
           headers: {
             "Content-Type": "application/json",
             "Authorization": `Bearer ${token}`,

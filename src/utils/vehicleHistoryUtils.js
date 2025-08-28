@@ -9,7 +9,7 @@ export const fetchVehicleHistory = async (vehicleNumber, startDate, endDate) => 
       endDate,
     });
 
-    // const response = await fetch(`https://api.veyza.in/veyza-api/v0/vehicle-history?${params}`);
+
     const response = await fetch(`${API_BASE_URL}/vehicle-history?${params}`, {
       headers: {
         'Authorization': `Bearer ${localStorage.getItem('authToken')}`,
@@ -103,7 +103,7 @@ export const createHistoryPolyline = async (locations, map) => {
 // Get directions from server-side API
 const getServerSideDirections = async (locations) => {
   try {
-    const response = await fetch('https://api.veyza.in/veyza-api/v0/directions/route', {
+    const response = await fetch(`${API_BASE_URL}/directions/route`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -589,7 +589,7 @@ export const getOptimizedRoute = async (locations, options = {}) => {
     const controller = new AbortController();
     const timeoutId = setTimeout(() => controller.abort(), 6000); // 6 second timeout
     
-    const response = await fetch('https://api.veyza.in/veyza-api/v0/directions/optimize', {
+    const response = await fetch(`${API_BASE_URL}/directions/optimize`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',

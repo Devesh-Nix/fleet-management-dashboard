@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef, useMemo, useCallback } from "react";
+import { API_BASE_URL } from '../../services/api';
 import {
     Card,
     CardBody,
@@ -167,7 +168,7 @@ const useGeofences = (token) => {
             setError("");
             
             try {
-                const response = await fetch("https://api.veyza.in/veyza-api/v0/geofences", {
+                const response = await fetch(`${API_BASE_URL}/geofences`, {
                     headers: { "Authorization": token ? `Bearer ${token}` : "" },
                 });
                 
@@ -530,7 +531,7 @@ export default function RouteOptimization() {
         setIsLoadingRoutes(true);
         setRoutesError("");
         try {
-            const response = await fetch("https://api.veyza.in/veyza-api/v0/routes", {
+            const response = await fetch(`${API_BASE_URL}/routes`, {
                 method: "GET",
                 headers: {
                     "Content-Type": "application/json",
@@ -749,7 +750,7 @@ export default function RouteOptimization() {
 
                     console.log("Sending optimization data:", optimizationData);
 
-                    const saveResponse = await fetch("https://api.veyza.in/veyza-api/v0/routes/optimize", {
+                    const saveResponse = await fetch(`${API_BASE_URL}/routes/optimize`, {
                         method: "POST",
                         headers: {
                             "Content-Type": "application/json",

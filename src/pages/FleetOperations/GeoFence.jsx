@@ -19,6 +19,7 @@ import { Button } from "../../components/common";
 import { GoogleMap, Polygon, Marker, InfoWindow } from "@react-google-maps/api";
 import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
+import { API_BASE_URL } from "../../services/api";
 
 const containerStyle = {
   width: "100%",
@@ -169,7 +170,7 @@ export default function GeofenceTrackingSystem() {
       };
 
       const response = await fetch(
-        `https://api.veyza.in/veyza-api/v0/geofence-events`, {
+        `${API_BASE_URL}/geofence-events`, {
           method: "POST",
           headers: {
             "Content-Type": "application/json",
@@ -301,7 +302,7 @@ export default function GeofenceTrackingSystem() {
       try {
         const token = localStorage.getItem("authToken");
         const response = await fetch(
-          `https://api.veyza.in/veyza-api/v0/geofences`, {
+          `${API_BASE_URL}/geofences`, {
             headers: {
               "Content-Type": "application/json",
               Authorization: `Bearer ${token}`,
@@ -386,7 +387,7 @@ export default function GeofenceTrackingSystem() {
     try {
       const token = localStorage.getItem("authToken");
       const response = await fetch(
-        `https://api.veyza.in/veyza-api/v0/create-geofence`, {
+        `${API_BASE_URL}/create-geofence`, {
           method: "POST",
           headers: {
             "Content-Type": "application/json",

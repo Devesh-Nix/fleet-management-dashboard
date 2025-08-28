@@ -4,8 +4,7 @@ import { Button } from "../../components/common";
 import { useTranslation } from "react-i18next";
 import CreateTripModal from "./CreateTrip";
 
-// Define API Base URL for consistency
-const API_BASE_URL = "https://api.veyza.in/veyza-api/v0";
+import { API_BASE_URL } from '../../services/api';
 
 export default function Trips() {
   const { t } = useTranslation();

@@ -8,11 +8,10 @@
     Button, 
     Checkbox,
   } from "@material-tailwind/react";
-  import logo from "../assets/logo.png"; // adjust path as needed
-  import { useNavigate } from "react-router-dom";
-  import ResetPasswordModal from "../components/ResetPasswordModal";
-
-  const backgroundImageUrl =
+import logo from "../assets/logo.png"; // adjust path as needed
+import { useNavigate } from "react-router-dom";
+import ResetPasswordModal from "../components/ResetPasswordModal";
+import { API_BASE_URL } from '../services/api';  const backgroundImageUrl =
     "https://plus.unsplash.com/premium_photo-1661932015882-c35eee885897?q=80&w=2206&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D";
 
   export default function Login() {
@@ -35,7 +34,7 @@
 
     try {
     const response = await fetch(
-      "https://api.veyza.in/veyza-api/v0/account/login",
+      `${API_BASE_URL}/account/login`,
       {
         method: "POST",
         headers: {

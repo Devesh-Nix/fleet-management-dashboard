@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react'
 import * as XLSX from 'xlsx';
 import { Card, CardBody, Typography, Button, Dialog, DialogHeader, DialogBody, DialogFooter, Alert, Input } from "@material-tailwind/react";
 import { CloudArrowUpIcon, DocumentArrowUpIcon, CheckCircleIcon, ExclamationTriangleIcon, PencilIcon, ArrowDownTrayIcon } from "@heroicons/react/24/outline";
+import API_BASE_URL from '../../services/api';
 
 const Documents = () => {
   const [vehicles, setVehicles] = useState([]);
@@ -35,7 +36,7 @@ const Documents = () => {
         return;
       }
 
-      const response = await fetch("https://api.veyza.in/veyza-api/v0/vehicle-docs/list", {
+      const response = await fetch(`${API_BASE_URL}/vehicle-docs/list`, {
         headers: {
           "Content-Type": "application/json",
           "Authorization": `Bearer ${token}`,
@@ -73,7 +74,7 @@ const Documents = () => {
         return;
       }
 
-      const response = await fetch("https://api.veyza.in/veyza-api/v0/vehicle-driver-assignments", {
+      const response = await fetch(`${API_BASE_URL}/vehicle-driver-assignments`, {
         headers: {
           "Content-Type": "application/json",
           "Authorization": `Bearer ${token}`,
@@ -363,7 +364,7 @@ const Documents = () => {
       console.log('Sending data to API:', excelDataForAPI);
 
       // Call our new backend API for bulk upload
-      const response = await fetch("https://api.veyza.in/veyza-api/v0/vehicle-docs/bulk-upload", {
+      const response = await fetch(`${API_BASE_URL}/vehicle-docs/bulk-upload`, {
         method: 'POST',
         headers: {
           "Content-Type": "application/json",
@@ -540,7 +541,7 @@ const Documents = () => {
         const dateStr = editingDocument[docType];
         if (dateStr && dateStr.length === 8 && isValidDDMMYYYY(dateStr)) {
           // Call the update API for each document type
-          const updatePromise = fetch(`https://api.veyza.in/veyza-api/v0/vehicle-docs/update/${selectedVehicle.vehicleNumber}`, {
+          const updatePromise = fetch(`${API_BASE_URL}/vehicle-docs/update/${selectedVehicle.vehicleNumber}`, {
             method: 'PUT',
             headers: {
               "Content-Type": "application/json",
