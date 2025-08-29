@@ -1,5 +1,5 @@
 // API base configuration
-export const API_BASE_URL = 'https://api.veyza.in/veyza-api/v0';
+export const API_BASE_URL = 'http://localhost:4000/veyza-api/v0';
 
 // Generic API request function
 const apiRequest = async (endpoint, options = {}) => {
@@ -446,3 +446,126 @@ export const accountAPI = {
     return apiRequest(`/accounts/${accountId}`);
   }
 };
+
+// Support Ticket API service
+export const supportTicketAPI = {
+  // Create a new support ticket
+  createTicket: async (ticketData) => {
+    console.log('🎫 API Service: Creating support ticket...');
+    console.log('📋 Ticket data:', ticketData);
+    
+    return apiRequest('/support-tickets', {
+      method: 'POST',
+      body: JSON.stringify(ticketData),
+      headers: {
+        ...(localStorage.getItem('authToken') && {
+          'Authorization': `Bearer ${localStorage.getItem('authToken')}`
+        })
+      }
+    });
+  },
+
+  // Get all support tickets
+  getTickets: async (params = {}) => {
+    const query = new URLSearchParams();
+    
+    Object.entries(params).forEach(([key, value]) => {
+      if (value !== undefined && value !== null && value !== '') {
+        query.append(key, value);
+      }
+    });
+
+    const queryString = query.toString();
+    const endpoint = `/support-tickets${queryString ? `?${queryString}` : ''}`;
+    
+    return apiRequest(endpoint, {
+      headers: {
+        ...(localStorage.getItem('authToken') && {
+          'Authorization': `Bearer ${localStorage.getItem('authToken')}`
+        })
+      }
+    });
+  },
+
+  // Get ticket statistics
+  getTicketStats: async () => {
+    return apiRequest('/support-tickets/stats', {
+      headers: {
+        ...(localStorage.getItem('authToken') && {
+          'Authorization': `Bearer ${localStorage.getItem('authToken')}`
+        })
+      }
+    });
+  },
+
+  // Get a specific ticket by ID
+  getTicketById: async (ticketId) => {
+    return apiRequest(`/support-tickets/${ticketId}`, {
+      headers: {
+        ...(localStorage.getItem('authToken') && {
+          'Authorization': `Bearer ${localStorage.getItem('authToken')}`
+        })
+      }
+    });
+  },
+
+  // Get a specific ticket by ticket number
+  getTicketByNumber: async (ticketNumber) => {
+    return apiRequest(`/support-tickets/number/${ticketNumber}`, {
+      headers: {
+        ...(localStorage.getItem('authToken') && {
+          'Authorization': `Bearer ${localStorage.getItem('authToken')}`
+        })
+      }
+    });
+  },
+
+  // Update ticket status (for admin/support users)
+  updateTicketStatus: async (ticketId, statusData) => {
+    return apiRequest(`/support-tickets/${ticketId}/status`, {
+      method: 'PUT',
+      body: JSON.stringify(statusData),
+      headers: {
+        ...(localStorage.getItem('authToken') && {
+          'Authorization': `Bearer ${localStorage.getItem('authToken')}`
+        })
+      }
+    });
+  },
+
+  // Add internal note to ticket
+  addInternalNote: async (ticketId, noteData) => {
+    return apiRequest(`/support-tickets/${ticketId}/notes`, {
+      method: 'POST',
+      body: JSON.stringify(noteData),
+      headers: {
+        ...(localStorage.getItem('authToken') && {
+          'Authorization': `Bearer ${localStorage.getItem('authToken')}`
+        })
+      }
+    });
+  }
+};
+
+// Generic API object for backward compatibility
+const api = {
+  get: (endpoint, options = {}) => apiRequest(endpoint, { method: 'GET', ...options }),
+  post: (endpoint, data, options = {}) => apiRequest(endpoint, { 
+    method: 'POST', 
+    body: JSON.stringify(data),
+    ...options 
+  }),
+  put: (endpoint, data, options = {}) => apiRequest(endpoint, { 
+    method: 'PUT', 
+    body: JSON.stringify(data),
+    ...options 
+  }),
+  patch: (endpoint, data, options = {}) => apiRequest(endpoint, { 
+    method: 'PATCH', 
+    body: JSON.stringify(data),
+    ...options 
+  }),
+  delete: (endpoint, options = {}) => apiRequest(endpoint, { method: 'DELETE', ...options })
+};
+
+export default api;
