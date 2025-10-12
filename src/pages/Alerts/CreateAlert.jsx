@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
 import Button from '../../components/common/Button'
+import { API_BASE_URL } from '../../services/api'
 
 const CreateAlert = ({ onClose }) => {
   const { t } = useTranslation();
@@ -71,7 +72,7 @@ const CreateAlert = ({ onClose }) => {
         }
 
         // 1. First, trigger the fetch-live-locations endpoint to update live locations in the DB
-        await fetch(`https://api.veyza.in/veyza-api/v0/accounts/${accountID}/fetch-live-locations`, {
+        await fetch(`${API_BASE_URL}/accounts/${accountID}/fetch-live-locations`, {
           headers: {
             "Content-Type": "application/json",
             "Authorization": `Bearer ${token}`,
@@ -80,7 +81,7 @@ const CreateAlert = ({ onClose }) => {
         })
 
         // 2. Now, get the updated live location data
-        const liveLocationResponse = await fetch(`https://api.veyza.in/veyza-api/v0/accounts/${accountID}/live-locations`, {
+        const liveLocationResponse = await fetch(`${API_BASE_URL}/accounts/${accountID}/live-locations`, {
           headers: {
             "Content-Type": "application/json",
             "Authorization": `Bearer ${token}`,

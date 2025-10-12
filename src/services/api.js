@@ -1,5 +1,5 @@
 // API base configuration
-export const API_BASE_URL = 'https://api.veyza.in/veyza-api/v0';
+export const API_BASE_URL = import.meta.env.VITE_SERVER_URL || 'https://veyza-backend-u0ep.onrender.com/veyza-api/v0';
 
 // Generic API request function
 const apiRequest = async (endpoint, options = {}) => {

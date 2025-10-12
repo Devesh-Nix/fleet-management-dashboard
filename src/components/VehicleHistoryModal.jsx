@@ -103,7 +103,7 @@ export default function VehicleHistoryModal({
       // Try fallback endpoint
       try {
         console.log("🔄 Attempting fallback...");
-        const liveLocationResponse = await fetch("https://api.veyza.in/veyza-api/v0/get-live-location");
+        const liveLocationResponse = await fetch(`${API_BASE_URL}/get-live-location`);
         const liveLocationData = await liveLocationResponse.json();
         
         if (Array.isArray(liveLocationData)) {
