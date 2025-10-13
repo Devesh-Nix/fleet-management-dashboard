@@ -1,8 +1,8 @@
 // src/pages/Administration/TripReport.jsx
 import React, { useState, useEffect } from "react";
-import { Card, CardBody, Typography, IconButton } from "@material-tailwind/react";
+import { Card, CardBody, Typography, IconButton, Menu, MenuHandler, MenuList, MenuItem } from "@material-tailwind/react";
 import Button from "../components/common/Button";
-import { ChevronLeftIcon, ChevronRightIcon } from "@heroicons/react/24/outline";
+import { ChevronLeftIcon, ChevronRightIcon, ArrowDownTrayIcon } from "@heroicons/react/24/outline";
 import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import * as XLSX from "xlsx";
@@ -39,6 +39,68 @@ export default function TripReport() {
   // Pagination state
   const [page, setPage] = useState(1);
   const PAGE_SIZE = 40;
+
+  // Download functions
+  const downloadExcel = () => {
+    if (!data.length || !columns.length) {
+      alert(t('reports.download.noData'));
+      return;
+    }
+
+    // Create workbook and worksheet
+    const wb = XLSX.utils.book_new();
+    
+    // Convert data to worksheet format with headers
+    const wsData = [columns, ...data];
+    const ws = XLSX.utils.aoa_to_sheet(wsData);
+    
+    // Add worksheet to workbook
+    XLSX.utils.book_append_sheet(wb, ws, "Trip Report");
+    
+    // Generate filename with current date
+    const date = new Date().toISOString().split('T')[0];
+    const filename = `trip-report-${date}.xlsx`;
+    
+    // Save file
+    XLSX.writeFile(wb, filename);
+  };
+
+  const downloadCSV = () => {
+    if (!data.length || !columns.length) {
+      alert(t('reports.download.noData'));
+      return;
+    }
+
+    // Create CSV content
+    const csvContent = [
+      columns.join(','), // Headers
+      ...data.map(row => 
+        row.map(cell => {
+          // Escape cells containing commas, quotes, or newlines
+          if (typeof cell === 'string' && (cell.includes(',') || cell.includes('"') || cell.includes('\n'))) {
+            return `"${cell.replace(/"/g, '""')}"`;
+          }
+          return cell;
+        }).join(',')
+      )
+    ].join('\n');
+
+    // Create blob and download
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const link = document.createElement('a');
+    const url = URL.createObjectURL(blob);
+    
+    // Generate filename with current date
+    const date = new Date().toISOString().split('T')[0];
+    const filename = `trip-report-${date}.csv`;
+    
+    link.setAttribute('href', url);
+    link.setAttribute('download', filename);
+    link.style.visibility = 'hidden';
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  };
 
   useEffect(() => {
     async function fetchAndParseGoogleSheets() {
@@ -204,8 +266,44 @@ export default function TripReport() {
             <div className="p-0 pt-4">
               {columns.length > 0 && data.length >= 0 ? (
                 <>
+                  {/* Header with title and download button */}
+                  <div className="flex items-center justify-between mb-6">
+                    <Typography variant="h5" color="blue-gray" className="font-semibold">
+                      {t('reports.tripReport.title')}
+                    </Typography>
+                    <Menu placement="bottom-end">
+                      <MenuHandler>
+                        <Button
+                          variant="outline"
+                          size="md"
+                          className="flex items-center gap-2"
+                          disabled={!data.length}
+                        >
+                          <ArrowDownTrayIcon className="w-4 h-4" />
+                          {t('reports.download.button')}
+                        </Button>
+                      </MenuHandler>
+                      <MenuList className="min-w-[180px]">
+                        <MenuItem
+                          onClick={downloadExcel}
+                          className="flex items-center gap-2 py-2"
+                        >
+                          <span className="text-green-600">📊</span>
+                          {t('reports.download.excel')}
+                        </MenuItem>
+                        <MenuItem
+                          onClick={downloadCSV}
+                          className="flex items-center gap-2 py-2"
+                        >
+                          <span className="text-blue-600">📄</span>
+                          {t('reports.download.csv')}
+                        </MenuItem>
+                      </MenuList>
+                    </Menu>
+                  </div>
+                  
                   <SimpleTable
-                    title={t('reports.tripReport.title')}
+                    title="" // Remove title since we show it above
                     columns={columns}
                     data={paginatedData}
                   />

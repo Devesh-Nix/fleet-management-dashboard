@@ -1075,6 +1075,12 @@
       "description": "This section will allow you to create and view custom reports based on your specific requirements.",
       "comingSoon": "Content coming soon..."
     },
+    "download": {
+      "button": "Download",
+      "excel": "Download as Excel",
+      "csv": "Download as CSV",
+      "noData": "No data available to download"
+    },
     "geofenceReport": {
       "errors": {
         "fetchFailed": "Failed to fetch geofence events",
