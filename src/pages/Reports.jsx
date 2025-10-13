@@ -6,14 +6,18 @@ import { ChevronLeftIcon, ChevronRightIcon } from "@heroicons/react/24/outline";
 import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import * as XLSX from "xlsx";
+import { fetchFilteredGoogleSheetsData, formatDateTimeCell } from "../services/googleSheetsService";
 import SimpleTable from "../components/SimpleTable";
 import DelayReportTable from "../components/DelayReportTable";
 import GeofenceEventsReport from "../components/GeofenceReport";
 
+// Google Sheets URL - Vehicle data sheet
+const GOOGLE_SHEETS_URL = "https://docs.google.com/spreadsheets/d/17IVr9Wf4l1krsZwaa3FtwwoKNybGg5wz3CGzl-CtgjE/edit?gid=1692311628#gid=1692311628";
+
 // Only these columns will be shown (case-insensitive match)
 const REQUIRED_COLUMNS = [
-  "trip#", "vehicle#", "vendor", "driver name", "driver#", "lane", "trip type",
-  "sch departure date","sch departure time", "actual departure date","actual departure time", "dep gap hrs", "otd", "expected arrival date","expected arrival time"
+  "end date", "start location", "start location latitude", "end location", 
+  "end location longitude", "status", "duration", "distance", "avg speed"
 ];
 
 export default function TripReport() {
@@ -37,59 +41,28 @@ export default function TripReport() {
   const PAGE_SIZE = 40;
 
   useEffect(() => {
-    async function fetchAndParseXlsx() {
+    async function fetchAndParseGoogleSheets() {
       setLoading(true);
       setError(null);
       try {
-        const response = await fetch("/VT.xlsx");
-        if (!response.ok) throw new Error(t('reports.errors.fetchFailed'));
-        const arrayBuffer = await response.arrayBuffer();
-        const workbook = XLSX.read(arrayBuffer, { type: "array" });
-        if (!workbook.SheetNames || workbook.SheetNames.length === 0) {
-          throw new Error(t('reports.errors.noWorksheets'));
-        }
-        const worksheet = workbook.Sheets[workbook.SheetNames[0]];
-        const jsonData = XLSX.utils.sheet_to_json(worksheet, { header: 1 });
-        if (!jsonData || jsonData.length === 0) {
-          throw new Error(t('reports.errors.noData'));
-        }
-        const headers = jsonData[0] || [];
-        const headerMap = headers.map(h => (h || "").toString().trim().toLowerCase());
-        const requiredIndices = REQUIRED_COLUMNS.map(col =>
-          headerMap.findIndex(h => h === col)
+        const { columns: filteredColumns, data: rawData } = await fetchFilteredGoogleSheetsData(
+          GOOGLE_SHEETS_URL,
+          REQUIRED_COLUMNS
         );
-        const filteredColumns = REQUIRED_COLUMNS.filter((col, idx) => requiredIndices[idx] !== -1);
-        const filteredIndices = requiredIndices.filter(idx => idx !== -1);
 
-        // Format rows
-        const filteredRows = jsonData.slice(1).map(row =>
-          filteredIndices.map((idx, colIndex) => {
-            const header = filteredColumns[colIndex].toLowerCase();
-            const cell = row[idx];
-
-            const isDateTimeField =
-              header === "sch departure date & time" ||
-              header === "actual departure date & time" ||
-              header === "expected arrival date & time";
-
-            if (isDateTimeField && cell && !isNaN(cell)) {
-              const excelDate = new Date(Math.round((cell - 25569) * 86400 * 1000));
-              const day = String(excelDate.getDate()).padStart(2, "0");
-              const month = String(excelDate.getMonth() + 1).padStart(2, "0");
-              const year = excelDate.getFullYear();
-              const hours = String(excelDate.getHours()).padStart(2, "0");
-              const minutes = String(excelDate.getMinutes()).padStart(2, "0");
-              return `${day}/${month}/${year} ${hours}:${minutes}`;
-            }
-
-            return cell !== null && cell !== undefined ? String(cell) : "";
+        // Format date/time fields in the data
+        const formattedData = rawData.map(row =>
+          row.map((cell, colIndex) => {
+            const columnName = filteredColumns[colIndex];
+            return formatDateTimeCell(cell, columnName);
           })
         );
 
         setColumns(filteredColumns);
-        setData(filteredRows);
+        setData(formattedData);
         setPage(1);
       } catch (err) {
+        console.error('Google Sheets fetch error:', err);
         setError(err.message);
         setColumns([]);
         setData([]);
@@ -98,7 +71,7 @@ export default function TripReport() {
       }
     }
 
-    fetchAndParseXlsx();
+    fetchAndParseGoogleSheets();
   }, []);
 
   const totalPages = Math.ceil(data.length / PAGE_SIZE);
