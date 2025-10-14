@@ -16,8 +16,8 @@ const GOOGLE_SHEETS_URL = "https://docs.google.com/spreadsheets/d/17IVr9Wf4l1krs
 
 // Only these columns will be shown (case-insensitive match)
 const REQUIRED_COLUMNS = [
-  "end date", "start location", "start location latitude", "end location", 
-  "end location longitude", "status", "duration", "distance", "avg speed"
+  "end date","vehicle number", "start location", "end location","start location latitude","start location longitude",  
+  "end location latitude","end location longitude", "status", "duration", "distance", "avg speed"
 ];
 
 export default function TripReport() {
