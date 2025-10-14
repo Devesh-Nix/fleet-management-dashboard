@@ -9,6 +9,7 @@
     Checkbox,
   } from "@material-tailwind/react";
 import logo from "../assets/logo.png"; // adjust path as needed
+import logoDark from "../assets/logo-dark.svg"; // Dark mode logo
 import { useNavigate } from "react-router-dom";
 import ResetPasswordModal from "../components/ResetPasswordModal";
 import { API_BASE_URL } from '../services/api';  const backgroundImageUrl =
@@ -80,7 +81,7 @@ import { API_BASE_URL } from '../services/api';  const backgroundImageUrl =
       <div className="relative flex min-h-screen bg-white">
         {/* Logo in the top-left */}
         <div className="absolute top-6 left-6 z-10 flex items-center">
-          <img src={logo} alt="Veyza Logo" className="h-32 object-contain mr-2" />
+          <img src={logoDark} alt="Veyza Logo" className="h-10 object-contain mr-2" />
         </div>
 
         {/* Left side (hidden on small screens) */}

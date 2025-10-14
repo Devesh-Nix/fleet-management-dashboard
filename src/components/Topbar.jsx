@@ -7,6 +7,7 @@ import { useLanguage } from '../contexts/LanguageContext';
 import { downloadDriverApp } from "../utils/downloadUtils";
 import Button from "./common/Button";
 import logo from "../assets/logo.png"; // Adjust the path if needed
+import logoDark from "../assets/logo-dark.svg"; // Dark mode logo
 import menuConfig from "./Sidebar/MenuConfig";
 import ResetPasswordModal from "./ResetPasswordModal";
 
@@ -112,7 +113,7 @@ const Topbar = () => {
       {/* Row 1: Logo and Right-side Controls */}
       <div className="flex items-center justify-between px-16 py-4">
         {/* Logo */}
-        <img src={logo} alt="Taabi Logo" className="h-16 object-contain"  />
+        <img src={logoDark} alt="Taabi Logo" className="h-11  object-contain"  />
 
         {/* Right-side Controls */}
         <div className="flex items-center space-x-1">

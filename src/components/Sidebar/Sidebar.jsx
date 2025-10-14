@@ -5,6 +5,7 @@ import Button from "../common/Button";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import logo from "../../assets/logo.png"; // adjust path as needed
+import logoDark from "../../assets/logo-dark.svg"; // Dark mode logo
 import menuConfig from "./MenuConfig";     // your separate config file
 import {
   MdOutlineKeyboardArrowDown,
@@ -32,7 +33,7 @@ const Sidebar = () => {
         {/* Logo */}
         <div className="mb-6">
           <Typography variant="h5" className="font-bold text-blue-gray-800">
-            <img src={logo} alt="VEYZA Logo" className="w-auto" />
+            <img src={logoDark} alt="VEYZA Logo" className="w-auto" />
           </Typography>
         </div>
 
