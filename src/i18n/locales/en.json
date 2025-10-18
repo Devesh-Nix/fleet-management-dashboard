@@ -1079,6 +1079,7 @@
       "button": "Download",
       "excel": "Download as Excel",
       "csv": "Download as CSV",
+      "pdf": "Download as PDF",
       "noData": "No data available to download"
     },
     "geofenceReport": {

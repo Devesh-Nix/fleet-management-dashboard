@@ -6,6 +6,8 @@ import { ChevronLeftIcon, ChevronRightIcon, ArrowDownTrayIcon } from "@heroicons
 import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import * as XLSX from "xlsx";
+import jsPDF from "jspdf";
+import autoTable from 'jspdf-autotable';
 import { fetchFilteredGoogleSheetsData, formatDateTimeCell } from "../services/googleSheetsService";
 import SimpleTable from "../components/SimpleTable";
 import DelayReportTable from "../components/DelayReportTable";
@@ -100,6 +102,96 @@ export default function TripReport() {
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
+  };
+
+  const downloadPDF = () => {
+    if (!data.length || !columns.length) {
+      alert(t('reports.download.noData'));
+      return;
+    }
+
+    try {
+      // Create new PDF document
+      const doc = new jsPDF('l', 'mm', 'a4'); // landscape orientation for better table fitting
+      
+      // Manually attach autoTable if it's not attached
+      if (typeof doc.autoTable !== 'function') {
+        console.log('Manually attaching autoTable to jsPDF instance');
+        doc.autoTable = (options) => autoTable(doc, options);
+      }
+      
+      // Add title
+      doc.setFontSize(16);
+      doc.setFont(undefined, 'bold');
+      doc.text('Trip Detail Report', 14, 15);
+      
+      // Add date
+      doc.setFontSize(10);
+      doc.setFont(undefined, 'normal');
+      const currentDate = new Date().toLocaleDateString();
+      doc.text(`Generated on: ${currentDate}`, 14, 25);
+      
+      // Prepare table data
+      const tableData = data.map(row => 
+        row.map(cell => {
+          // Convert cell to string and limit length if too long
+          const cellStr = String(cell || '');
+          return cellStr.length > 50 ? cellStr.substring(0, 47) + '...' : cellStr;
+        })
+      );
+      
+      // Create table using autoTable method on doc
+      doc.autoTable({
+        head: [columns],
+        body: tableData,
+        startY: 35,
+        styles: {
+          fontSize: 8,
+          cellPadding: 2,
+        },
+        headStyles: {
+          fillColor: [6, 71, 55], // Dark green color to match theme
+          textColor: 255,
+          fontSize: 9,
+          fontStyle: 'bold',
+        },
+        alternateRowStyles: {
+          fillColor: [245, 247, 250], // Light gray for alternate rows
+        },
+        margin: { top: 35, right: 14, bottom: 20, left: 14 },
+        theme: 'grid',
+        tableWidth: 'auto',
+        columnStyles: {
+          // Auto-adjust column widths based on content
+          0: { cellWidth: 'auto' }, // end date
+          1: { cellWidth: 'auto' }, // vehicle number
+          2: { cellWidth: 'auto' }, // start location
+          3: { cellWidth: 'auto' }, // end location
+        },
+      });
+      
+      // Add footer with page numbers
+      const pageCount = doc.internal.getNumberOfPages();
+      for (let i = 1; i <= pageCount; i++) {
+        doc.setPage(i);
+        doc.setFontSize(8);
+        doc.text(
+          `Page ${i} of ${pageCount}`,
+          doc.internal.pageSize.getWidth() - 30,
+          doc.internal.pageSize.getHeight() - 10
+        );
+      }
+      
+      // Generate filename with current date
+      const date = new Date().toISOString().split('T')[0];
+      const filename = `trip-report-${date}.pdf`;
+      
+      // Save the PDF
+      doc.save(filename);
+    } catch (error) {
+      console.error('Error generating PDF:', error);
+      alert('Error generating PDF. Please try again.');
+    }
   };
 
   useEffect(() => {
@@ -297,6 +389,13 @@ export default function TripReport() {
                         >
                           <span className="text-blue-600">📄</span>
                           {t('reports.download.csv')}
+                        </MenuItem>
+                        <MenuItem
+                          onClick={downloadPDF}
+                          className="flex items-center gap-2 py-2"
+                        >
+                          <span className="text-red-600">📋</span>
+                          {t('reports.download.pdf')}
                         </MenuItem>
                       </MenuList>
                     </Menu>
