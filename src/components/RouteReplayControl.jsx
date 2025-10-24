@@ -65,12 +65,20 @@ export default function RouteReplayControl({
   const locations = historyData?.locations || [];
   const stoppages = historyData?.stoppages || [];
   const totalPoints = locations.length;
+  const totalDistanceFromSheets = historyData?.totalDistanceFromSheets || 0;
 
   // Initialize vehicle marker and calculate route distance
   useEffect(() => {
     if (map && locations.length > 0) {
-      // Calculate total distance
-      const distance = calculateRouteDistance(locations);
+      // Use distance from Google Sheets if available, otherwise calculate from GPS
+      let distance;
+      if (totalDistanceFromSheets > 0) {
+        console.log('Using total distance from Google Sheets:', totalDistanceFromSheets, 'km');
+        distance = totalDistanceFromSheets;
+      } else {
+        console.log('Calculating distance from GPS locations');
+        distance = calculateRouteDistance(locations);
+      }
       setTotalDistance(distance);
 
       // Create vehicle marker
@@ -102,7 +110,7 @@ export default function RouteReplayControl({
         infoWindow.close();
       });
     };
-  }, [map, locations, historyData]);
+  }, [map, locations, historyData, totalDistanceFromSheets]);
 
   // Auto-start replay if requested
   useEffect(() => {
@@ -535,6 +543,9 @@ export default function RouteReplayControl({
               </Typography>
               <Typography variant="small" color="gray" className="font-medium">
                 {historyData.vehicleNumber}
+                {historyData.dataSource === 'google-sheets' && (
+                  <span className="ml-1 text-orange-600" title="Data from Trip Reports">📊</span>
+                )}
               </Typography>
               {autoStartReplay && !isPlaying && (
                 <Typography variant="small" color="blue" className="font-medium animate-pulse">
@@ -576,6 +587,9 @@ export default function RouteReplayControl({
               </Typography>
               <Typography variant="small" color="gray" className="text-xs">
                 Total Distance
+                {totalDistanceFromSheets > 0 && (
+                  <span className="ml-1 text-green-600" title="From trip reports data">📊</span>
+                )}
               </Typography>
             </div>
             <div>
@@ -637,14 +651,6 @@ export default function RouteReplayControl({
               <Typography variant="small" className="font-medium text-blue-800 flex items-center gap-1">
                 � Live Tracking
               </Typography>
-              {currentStoppage && (
-                <Chip
-                  value="🛑 Stopped"
-                  color="orange"
-                  size="sm"
-                  className="text-xs animate-pulse"
-                />
-              )}
             </div>
             
             <div className="grid grid-cols-2 gap-3 mb-2">
@@ -669,14 +675,6 @@ export default function RouteReplayControl({
             <Typography variant="small" color="gray" className="text-xs truncate">
               📍 {currentLocationInfo.location}
             </Typography>
-            
-            {currentStoppage && (
-              <div className="mt-2 p-2 bg-orange-50 rounded border border-orange-200">
-                <Typography variant="small" color="orange" className="font-medium text-xs">
-                  ⏱️ Stoppage Duration: {Math.round(currentStoppage.duration)} minutes
-                </Typography>
-              </div>
-            )}
           </div>
         )}
 

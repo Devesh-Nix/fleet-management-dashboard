@@ -14,6 +14,11 @@ import {
 } from "@material-tailwind/react";
 import { XMarkIcon, ClockIcon, MapPinIcon } from "@heroicons/react/24/outline";
 import { API_BASE_URL } from "../services/api";
+import { fetchGoogleSheetsData, fetchFilteredGoogleSheetsData } from "../services/googleSheetsService";
+
+// Google Sheets URL - Vehicle data sheet (same as Reports page)
+const GOOGLE_SHEETS_URL = "https://docs.google.com/spreadsheets/d/17IVr9Wf4l1krsZwaa3FtwwoKNybGg5wz3CGzl-CtgjE/edit?gid=1692311628#gid=1692311628";
+
 export default function VehicleHistoryModal({ 
   open, 
   onClose, 
@@ -32,6 +37,7 @@ export default function VehicleHistoryModal({
   const [historyData, setHistoryData] = useState(null);
   const [routeLoading, setRouteLoading] = useState(false); // New loading state for route processing
   const [error, setError] = useState(null);
+  const [totalDistanceFromSheets, setTotalDistanceFromSheets] = useState(0); // New state for Google Sheets distance
 
   // Set default dates (last 24 hours)
   useEffect(() => {
@@ -142,7 +148,8 @@ export default function VehicleHistoryModal({
         endDate: endDateTime,
       });
 
-      // const response = await fetch(`https://api.veyza.in/veyza-api/v0/vehicle-history?${params}`);
+      // Try to fetch GPS data from database first
+      console.log('🔍 Attempting to fetch GPS data from database...');
       const response = await fetch(`${API_BASE_URL}/vehicle-history?${params}`, {
         headers: {
           'Authorization': `Bearer ${localStorage.getItem('authToken')}`,
@@ -150,19 +157,373 @@ export default function VehicleHistoryModal({
       });
       const data = await response.json();
 
-      if (data.success) {
-        console.log('Vehicle history data received:', data.data);
+      if (data.success && data.data && data.data.locations && data.data.locations.length > 0) {
+        console.log('✅ GPS data found in database:', data.data);
         setHistoryData(data.data);
-        // Don't call onShowHistory immediately - let user see the summary first
+        
+        // Fetch total distance from Google Sheets
+        await fetchTotalDistanceFromSheets(selectedVehicleNumber, startDate, endDate);
+        
         console.log('History data set, displaying summary to user');
       } else {
-        alert(`Error: ${data.message}`);
+        // No GPS data available, fallback to Google Sheets data
+        console.log('⚠️ No GPS data found in database, falling back to Google Sheets...');
+        const sheetsHistoryData = await createHistoryFromGoogleSheets(selectedVehicleNumber, startDate, endDate);
+        
+        if (sheetsHistoryData) {
+          console.log('✅ Created history data from Google Sheets');
+          setHistoryData(sheetsHistoryData);
+          
+          // The distance is already calculated during sheets processing
+          console.log('History data from Google Sheets set, displaying summary to user');
+        } else {
+          throw new Error('No data found in both database and Google Sheets for this vehicle and date range');
+        }
       }
     } catch (error) {
       console.error("Error fetching vehicle history:", error);
-      alert("Failed to fetch vehicle history. Please try again.");
+      alert(`Failed to fetch vehicle history: ${error.message}`);
     } finally {
       setLoading(false);
+    }
+  };
+
+  // New function to fetch total distance from Google Sheets
+  const fetchTotalDistanceFromSheets = async (vehicleNumber, startDateStr, endDateStr) => {
+    try {
+      console.log('🔍 Fetching total distance from Google Sheets for vehicle:', vehicleNumber);
+      console.log('📅 Date range:', { start: startDateStr, end: endDateStr });
+      
+      // Fetch ALL columns from Google Sheets to see what we have
+      const { headers, data } = await fetchGoogleSheetsData(GOOGLE_SHEETS_URL);
+      
+      console.log('📊 Google Sheets headers:', headers);
+      console.log('📊 Total rows fetched:', data.length);
+      console.log('📊 First row sample:', data[0]);
+
+      // Find column indices (case-insensitive)
+      const headerLower = headers.map(h => (h || '').toString().toLowerCase().trim());
+      
+      let endDateIndex = headerLower.indexOf('end date');
+      let vehicleNumberIndex = headerLower.indexOf('vehicle number');
+      let distanceIndex = headerLower.indexOf('distance');
+
+      console.log('📍 Column indices:', { 
+        endDateIndex, 
+        vehicleNumberIndex, 
+        distanceIndex,
+        foundHeaders: {
+          endDate: headers[endDateIndex],
+          vehicleNumber: headers[vehicleNumberIndex],
+          distance: headers[distanceIndex]
+        }
+      });
+
+      if (endDateIndex === -1 || vehicleNumberIndex === -1 || distanceIndex === -1) {
+        console.warn('❌ Required columns not found in Google Sheets');
+        console.warn('Available headers:', headers);
+        return;
+      }
+
+      // Parse date range - convert from YYYY-MM-DD to Date objects
+      const startDateObj = new Date(startDateStr + 'T00:00:00');
+      const endDateObj = new Date(endDateStr + 'T23:59:59');
+
+      console.log('📅 Parsed date range:', { 
+        start: startDateObj.toISOString(), 
+        end: endDateObj.toISOString() 
+      });
+
+      // Filter and sum distances
+      let totalDistance = 0;
+      let matchedRows = 0;
+
+      data.forEach((row, index) => {
+        const rowVehicleNumber = (row[vehicleNumberIndex] || '').toString().trim();
+        const rowEndDate = row[endDateIndex];
+        const rowDistance = row[distanceIndex];
+
+        // Debug first few rows
+        if (index < 3) {
+          console.log(`📝 Row ${index} sample:`, { 
+            vehicle: rowVehicleNumber, 
+            endDate: rowEndDate, 
+            distance: rowDistance 
+          });
+        }
+
+        // Match vehicle number (case-insensitive, remove spaces)
+        const normalizedRowVehicle = rowVehicleNumber.toLowerCase().replace(/\s+/g, '');
+        const normalizedSearchVehicle = vehicleNumber.toLowerCase().replace(/\s+/g, '');
+        
+        if (normalizedRowVehicle !== normalizedSearchVehicle) {
+          return;
+        }
+
+        // Parse and match date
+        let rowDate;
+        try {
+          const dateStr = (rowEndDate || '').toString().trim();
+          
+          // Try multiple date formats
+          // Format 1: "09/07/2025,8:40PM" or "09/07/2025, 8:40 PM"
+          if (dateStr.includes('/')) {
+            const parts = dateStr.split(',')[0].split('/');
+            if (parts.length === 3) {
+              const day = parseInt(parts[0]);
+              const month = parseInt(parts[1]) - 1; // Month is 0-indexed
+              const year = parseInt(parts[2]);
+              rowDate = new Date(year, month, day);
+            }
+          }
+          // Format 2: Excel serial date
+          else if (!isNaN(dateStr) && parseFloat(dateStr) > 25569) {
+            const excelDate = parseFloat(dateStr);
+            rowDate = new Date(Math.round((excelDate - 25569) * 86400 * 1000));
+          }
+          // Format 3: ISO or standard date string
+          else {
+            rowDate = new Date(dateStr);
+          }
+
+          if (!rowDate || isNaN(rowDate.getTime())) {
+            if (index < 3) {
+              console.warn(`⚠️ Could not parse date for row ${index}:`, dateStr);
+            }
+            return;
+          }
+
+          // Reset time to midnight for comparison
+          rowDate.setHours(0, 0, 0, 0);
+          const compareStart = new Date(startDateObj);
+          compareStart.setHours(0, 0, 0, 0);
+          const compareEnd = new Date(endDateObj);
+          compareEnd.setHours(23, 59, 59, 999);
+
+          // Check if date is within range
+          if (rowDate >= compareStart && rowDate <= compareEnd) {
+            // Parse distance (remove 'km', 'KM', spaces and convert to number)
+            const distanceStr = (rowDistance || '').toString().trim();
+            const distanceValue = parseFloat(distanceStr.replace(/[^0-9.]/g, ''));
+            
+            if (!isNaN(distanceValue) && distanceValue > 0) {
+              totalDistance += distanceValue;
+              matchedRows++;
+              console.log(`✅ Matched row ${index + 2}:`, { 
+                vehicle: rowVehicleNumber, 
+                date: rowDate.toLocaleDateString(), 
+                distance: distanceValue + ' km',
+                runningTotal: totalDistance.toFixed(2) + ' km'
+              });
+            }
+          }
+        } catch (error) {
+          if (index < 3) {
+            console.warn(`⚠️ Error parsing row ${index}:`, error);
+          }
+        }
+      });
+
+      console.log(`\n🎯 FINAL RESULT: Total distance from Google Sheets: ${totalDistance.toFixed(2)} km (from ${matchedRows} trips)`);
+      setTotalDistanceFromSheets(totalDistance);
+    } catch (error) {
+      console.error('❌ Error fetching distance from Google Sheets:', error);
+      // Don't show error to user, just log it
+      setTotalDistanceFromSheets(0);
+    }
+  };
+
+  // New function to create route history from Google Sheets when GPS data is not available
+  const createHistoryFromGoogleSheets = async (vehicleNumber, startDateStr, endDateStr) => {
+    try {
+      console.log('🔄 Creating route history from Google Sheets data...');
+      
+      // Fetch ALL columns from Google Sheets
+      const { headers, data } = await fetchGoogleSheetsData(GOOGLE_SHEETS_URL);
+      
+      console.log('📊 Fetching trip data from Google Sheets...');
+      const headerLower = headers.map(h => (h || '').toString().toLowerCase().trim());
+      
+      // Find all relevant column indices
+      let endDateIndex = headerLower.indexOf('end date');
+      let vehicleNumberIndex = headerLower.indexOf('vehicle number');
+      let distanceIndex = headerLower.indexOf('distance');
+      let startLocationIndex = headerLower.indexOf('start location');
+      let endLocationIndex = headerLower.indexOf('end location');
+      let startLatIndex = headerLower.indexOf('start location latitude');
+      let startLngIndex = headerLower.indexOf('start location longitude');
+      let endLatIndex = headerLower.indexOf('end location latitude');
+      let endLngIndex = headerLower.indexOf('end location longitude');
+      let statusIndex = headerLower.indexOf('status');
+      let durationIndex = headerLower.indexOf('duration');
+
+      console.log('📍 Found column indices:', {
+        endDate: endDateIndex,
+        vehicleNumber: vehicleNumberIndex,
+        distance: distanceIndex,
+        startLocation: startLocationIndex,
+        endLocation: endLocationIndex,
+        startLat: startLatIndex,
+        startLng: startLngIndex,
+        endLat: endLatIndex,
+        endLng: endLngIndex,
+        status: statusIndex,
+        duration: durationIndex
+      });
+
+      if (endDateIndex === -1 || vehicleNumberIndex === -1) {
+        console.warn('❌ Required columns not found');
+        return null;
+      }
+
+      // Parse date range
+      const startDateObj = new Date(startDateStr + 'T00:00:00');
+      const endDateObj = new Date(endDateStr + 'T23:59:59');
+
+      // Find matching trips
+      const matchingTrips = [];
+      let totalDistance = 0;
+
+      data.forEach((row, index) => {
+        const rowVehicleNumber = (row[vehicleNumberIndex] || '').toString().trim();
+        const rowEndDate = row[endDateIndex];
+
+        // Match vehicle number
+        const normalizedRowVehicle = rowVehicleNumber.toLowerCase().replace(/\s+/g, '');
+        const normalizedSearchVehicle = vehicleNumber.toLowerCase().replace(/\s+/g, '');
+        
+        if (normalizedRowVehicle !== normalizedSearchVehicle) {
+          return;
+        }
+
+        // Parse date
+        let rowDate;
+        try {
+          const dateStr = (rowEndDate || '').toString().trim();
+          
+          if (dateStr.includes('/')) {
+            const parts = dateStr.split(',')[0].split('/');
+            if (parts.length === 3) {
+              const day = parseInt(parts[0]);
+              const month = parseInt(parts[1]) - 1;
+              const year = parseInt(parts[2]);
+              rowDate = new Date(year, month, day);
+            }
+          } else if (!isNaN(dateStr) && parseFloat(dateStr) > 25569) {
+            const excelDate = parseFloat(dateStr);
+            rowDate = new Date(Math.round((excelDate - 25569) * 86400 * 1000));
+          } else {
+            rowDate = new Date(dateStr);
+          }
+
+          if (!rowDate || isNaN(rowDate.getTime())) {
+            return;
+          }
+
+          rowDate.setHours(0, 0, 0, 0);
+          const compareStart = new Date(startDateObj);
+          compareStart.setHours(0, 0, 0, 0);
+          const compareEnd = new Date(endDateObj);
+          compareEnd.setHours(23, 59, 59, 999);
+
+          if (rowDate >= compareStart && rowDate <= compareEnd) {
+            // Parse distance
+            const distanceStr = (row[distanceIndex] || '').toString().trim();
+            const distanceValue = parseFloat(distanceStr.replace(/[^0-9.]/g, ''));
+            
+            if (!isNaN(distanceValue) && distanceValue > 0) {
+              totalDistance += distanceValue;
+            }
+
+            // Create trip data
+            const trip = {
+              date: rowDate,
+              distance: distanceValue || 0,
+              startLocation: row[startLocationIndex] || 'Unknown',
+              endLocation: row[endLocationIndex] || 'Unknown',
+              startLat: parseFloat(row[startLatIndex]) || null,
+              startLng: parseFloat(row[startLngIndex]) || null,
+              endLat: parseFloat(row[endLatIndex]) || null,
+              endLng: parseFloat(row[endLngIndex]) || null,
+              status: row[statusIndex] || 'Unknown',
+              duration: row[durationIndex] || 'Unknown'
+            };
+
+            matchingTrips.push(trip);
+            console.log(`✅ Found trip ${matchingTrips.length}:`, {
+              date: rowDate.toLocaleDateString(),
+              from: trip.startLocation,
+              to: trip.endLocation,
+              distance: distanceValue + ' km'
+            });
+          }
+        } catch (error) {
+          console.warn(`⚠️ Error parsing row ${index}:`, error);
+        }
+      });
+
+      if (matchingTrips.length === 0) {
+        console.log('❌ No matching trips found in Google Sheets');
+        return null;
+      }
+
+      console.log(`🎯 Found ${matchingTrips.length} trips with total distance: ${totalDistance.toFixed(2)} km`);
+
+      // Create synthetic GPS locations from trip data
+      const locations = [];
+      const stoppages = [];
+      let locationId = 1;
+
+      matchingTrips.forEach((trip, tripIndex) => {
+        // Add start location
+        if (trip.startLat && trip.startLng) {
+          locations.push({
+            lat: trip.startLat,
+            lng: trip.startLng,
+            timestamp: new Date(trip.date.getTime() + (tripIndex * 2 * 60 * 60 * 1000)).toISOString(), // 2 hours apart
+            locationAt: trip.startLocation,
+            speed: 0,
+            id: locationId++
+          });
+        }
+
+        // Add end location
+        if (trip.endLat && trip.endLng) {
+          locations.push({
+            lat: trip.endLat,
+            lng: trip.endLng,
+            timestamp: new Date(trip.date.getTime() + (tripIndex * 2 * 60 * 60 * 1000) + (60 * 60 * 1000)).toISOString(), // 1 hour later
+            locationAt: trip.endLocation,
+            speed: 0,
+            id: locationId++
+          });
+        }
+      });
+
+      // Set the total distance from sheets
+      setTotalDistanceFromSheets(totalDistance);
+
+      // Create history data structure similar to what comes from API
+      const historyData = {
+        vehicleNumber: vehicleNumber,
+        locations: locations,
+        stoppages: stoppages,
+        totalPoints: locations.length,
+        summary: {
+          startTime: locations.length > 0 ? locations[0].timestamp : null,
+          endTime: locations.length > 0 ? locations[locations.length - 1].timestamp : null,
+          totalDistance: totalDistance
+        },
+        totalDistanceFromSheets: totalDistance,
+        dataSource: 'google-sheets' // Flag to indicate data source
+      };
+
+      console.log('📋 Created synthetic history data:', historyData);
+      return historyData;
+
+    } catch (error) {
+      console.error('❌ Error creating history from Google Sheets:', error);
+      return null;
     }
   };
 
@@ -194,8 +555,15 @@ export default function VehicleHistoryModal({
         // Add small delay for user feedback
         await new Promise(resolve => setTimeout(resolve, 500));
         
+        // Add totalDistanceFromSheets to historyData before showing on map
+        const enhancedHistoryData = {
+          ...historyData,
+          totalDistanceFromSheets: totalDistanceFromSheets
+        };
+        
         console.log('Calling onShowHistory with data to show professional route on map');
-        onShowHistory(historyData);
+        console.log('Total distance from Google Sheets:', totalDistanceFromSheets, 'km');
+        onShowHistory(enhancedHistoryData);
         
         // Show success message
         console.log('Professional route visualization initiated successfully');
@@ -215,7 +583,12 @@ export default function VehicleHistoryModal({
     console.log('handleReplayRoute called, historyData:', historyData);
     if (historyData && onReplayRoute) {
       console.log('Calling onReplayRoute with data to start replay');
-      onReplayRoute(historyData);
+      // Add totalDistanceFromSheets to historyData
+      const enhancedHistoryData = {
+        ...historyData,
+        totalDistanceFromSheets: totalDistanceFromSheets
+      };
+      onReplayRoute(enhancedHistoryData);
     } else {
       console.log('No history data available to replay or no onReplayRoute handler');
     }
@@ -419,16 +792,43 @@ export default function VehicleHistoryModal({
               
               <div className="mb-2 p-2 bg-gradient-to-r from-blue-50 to-green-50 rounded border border-blue-200">
                 <Typography variant="small" color="blue-gray" className="font-medium">
-                  🚗 Using Google Directions API for professional route visualization
+                  {historyData.dataSource === 'google-sheets' ? (
+                    <>📊 Using Trip Reports Data (Google Sheets)</>
+                  ) : (
+                    <>🚗 Using Google Directions API for professional route visualization</>
+                  )}
                 </Typography>
                 <Typography variant="small" color="gray">
-                  Routes follow actual roads instead of straight lines
+                  {historyData.dataSource === 'google-sheets' ? (
+                    'Route created from trip report data (GPS tracking not available for this period)'
+                  ) : (
+                    'Routes follow actual roads instead of straight lines'
+                  )}
                 </Typography>
               </div>
               
               <Typography variant="h6" color="blue-gray" className="mb-4">
                 Route Summary for {historyData.vehicleNumber}
               </Typography>
+              
+              {/* Show total distance from Google Sheets if available */}
+              {totalDistanceFromSheets > 0 && (
+                <div className="mb-4 p-3 bg-gradient-to-r from-green-50 to-blue-50 rounded-lg border border-green-200">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <Typography variant="small" color="blue-gray" className="font-medium">
+                        📊 Total Distance (from Trip Reports)
+                      </Typography>
+                      <Typography variant="small" color="gray" className="text-xs">
+                        Based on selected date range
+                      </Typography>
+                    </div>
+                    <Typography variant="h5" color="green" className="font-bold">
+                      {totalDistanceFromSheets.toFixed(2)} km
+                    </Typography>
+                  </div>
+                </div>
+              )}
               
               <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-4">
                 <div className="text-center">
