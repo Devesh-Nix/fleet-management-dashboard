@@ -764,10 +764,14 @@ export default function RouteReplayControl({
           </div>
           <div>
             <Typography variant="small" color="blue-gray" className="font-semibold">
-              {stoppages.length}
+              {historyData.dataSource === 'google-sheets' && historyData.checkpoints 
+                ? historyData.checkpoints.length 
+                : stoppages.length}
             </Typography>
             <Typography variant="small" color="gray" className="text-xs">
-              Stops
+              {historyData.dataSource === 'google-sheets' && historyData.checkpoints && historyData.checkpoints.length > 0
+                ? 'Checkpoints' 
+                : 'Stops'}
             </Typography>
           </div>
           <div>

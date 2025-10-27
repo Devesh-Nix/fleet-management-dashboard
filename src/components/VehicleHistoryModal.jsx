@@ -357,6 +357,18 @@ export default function VehicleHistoryModal({
       let statusIndex = headerLower.indexOf('status');
       let durationIndex = headerLower.indexOf('duration');
 
+      // Find checkpoint columns dynamically
+      const checkpointIndices = [];
+      headerLower.forEach((header, index) => {
+        if (header.startsWith('checkpoint')) {
+          checkpointIndices.push({
+            index: index,
+            name: headers[index],
+            key: header
+          });
+        }
+      });
+
       console.log('📍 Found column indices:', {
         endDate: endDateIndex,
         vehicleNumber: vehicleNumberIndex,
@@ -368,7 +380,8 @@ export default function VehicleHistoryModal({
         endLat: endLatIndex,
         endLng: endLngIndex,
         status: statusIndex,
-        duration: durationIndex
+        duration: durationIndex,
+        checkpoints: checkpointIndices
       });
 
       if (endDateIndex === -1 || vehicleNumberIndex === -1) {
@@ -435,6 +448,28 @@ export default function VehicleHistoryModal({
               totalDistance += distanceValue;
             }
 
+            // Parse checkpoints
+            const checkpoints = [];
+            checkpointIndices.forEach(checkpoint => {
+              const checkpointData = (row[checkpoint.index] || '').toString().trim();
+              if (checkpointData) {
+                // Parse "lat,lng" format
+                const coords = checkpointData.split(',');
+                if (coords.length === 2) {
+                  const lat = parseFloat(coords[0].trim());
+                  const lng = parseFloat(coords[1].trim());
+                  if (!isNaN(lat) && !isNaN(lng)) {
+                    checkpoints.push({
+                      name: checkpoint.name,
+                      lat: lat,
+                      lng: lng,
+                      order: checkpoints.length + 1
+                    });
+                  }
+                }
+              }
+            });
+
             // Create trip data
             const trip = {
               date: rowDate,
@@ -446,7 +481,8 @@ export default function VehicleHistoryModal({
               endLat: parseFloat(row[endLatIndex]) || null,
               endLng: parseFloat(row[endLngIndex]) || null,
               status: row[statusIndex] || 'Unknown',
-              duration: row[durationIndex] || 'Unknown'
+              duration: row[durationIndex] || 'Unknown',
+              checkpoints: checkpoints
             };
 
             matchingTrips.push(trip);
@@ -454,7 +490,8 @@ export default function VehicleHistoryModal({
               date: rowDate.toLocaleDateString(),
               from: trip.startLocation,
               to: trip.endLocation,
-              distance: distanceValue + ' km'
+              distance: distanceValue + ' km',
+              checkpoints: checkpoints.length > 0 ? checkpoints.map(cp => `${cp.name}: ${cp.lat},${cp.lng}`).join(' | ') : 'None'
             });
           }
         } catch (error) {
@@ -469,21 +506,54 @@ export default function VehicleHistoryModal({
 
       console.log(`🎯 Found ${matchingTrips.length} trips with total distance: ${totalDistance.toFixed(2)} km`);
 
-      // Create synthetic GPS locations from trip data
+      // Create synthetic GPS locations from trip data including checkpoints
       const locations = [];
       const stoppages = [];
+      const checkpointMarkers = []; // Store checkpoint info for later use
       let locationId = 1;
 
       matchingTrips.forEach((trip, tripIndex) => {
+        const baseTime = trip.date.getTime() + (tripIndex * 4 * 60 * 60 * 1000); // 4 hours apart between trips
+        let currentTime = baseTime;
+        const timeIncrement = 30 * 60 * 1000; // 30 minutes between each point
+
         // Add start location
         if (trip.startLat && trip.startLng) {
           locations.push({
             lat: trip.startLat,
             lng: trip.startLng,
-            timestamp: new Date(trip.date.getTime() + (tripIndex * 2 * 60 * 60 * 1000)).toISOString(), // 2 hours apart
+            timestamp: new Date(currentTime).toISOString(),
             locationAt: trip.startLocation,
             speed: 0,
-            id: locationId++
+            id: locationId++,
+            isStartPoint: true
+          });
+          currentTime += timeIncrement;
+        }
+
+        // Add checkpoints in order
+        if (trip.checkpoints && trip.checkpoints.length > 0) {
+          trip.checkpoints.forEach((checkpoint, checkpointIndex) => {
+            locations.push({
+              lat: checkpoint.lat,
+              lng: checkpoint.lng,
+              timestamp: new Date(currentTime).toISOString(),
+              locationAt: `Checkpoint ${checkpoint.order} (${checkpoint.name})`,
+              speed: 0,
+              id: locationId++,
+              isCheckpoint: true,
+              checkpointName: checkpoint.name,
+              checkpointOrder: checkpoint.order
+            });
+            
+            // Store checkpoint marker info
+            checkpointMarkers.push({
+              ...checkpoint,
+              tripIndex: tripIndex,
+              timestamp: new Date(currentTime).toISOString()
+            });
+            
+            currentTime += timeIncrement;
           });
         }
 
@@ -492,11 +562,13 @@ export default function VehicleHistoryModal({
           locations.push({
             lat: trip.endLat,
             lng: trip.endLng,
-            timestamp: new Date(trip.date.getTime() + (tripIndex * 2 * 60 * 60 * 1000) + (60 * 60 * 1000)).toISOString(), // 1 hour later
+            timestamp: new Date(currentTime).toISOString(),
             locationAt: trip.endLocation,
             speed: 0,
-            id: locationId++
+            id: locationId++,
+            isEndPoint: true
           });
+          currentTime += timeIncrement;
         }
       });
 
@@ -508,17 +580,33 @@ export default function VehicleHistoryModal({
         vehicleNumber: vehicleNumber,
         locations: locations,
         stoppages: stoppages,
+        checkpoints: checkpointMarkers, // Add checkpoint information
         totalPoints: locations.length,
         summary: {
           startTime: locations.length > 0 ? locations[0].timestamp : null,
           endTime: locations.length > 0 ? locations[locations.length - 1].timestamp : null,
-          totalDistance: totalDistance
+          totalDistance: totalDistance,
+          totalCheckpoints: checkpointMarkers.length,
+          totalTrips: matchingTrips.length
         },
         totalDistanceFromSheets: totalDistance,
-        dataSource: 'google-sheets' // Flag to indicate data source
+        dataSource: 'google-sheets', // Flag to indicate data source
+        trips: matchingTrips // Store original trip data for reference
       };
 
-      console.log('📋 Created synthetic history data:', historyData);
+      console.log('📋 Created synthetic history data:', {
+        vehicle: historyData.vehicleNumber,
+        totalLocations: historyData.totalPoints,
+        totalCheckpoints: historyData.summary.totalCheckpoints,
+        totalTrips: historyData.summary.totalTrips,
+        totalDistance: historyData.summary.totalDistance + ' km',
+        timeRange: `${historyData.summary.startTime} to ${historyData.summary.endTime}`
+      });
+      
+      if (checkpointMarkers.length > 0) {
+        console.log('🎯 Checkpoint Summary:', checkpointMarkers.map(cp => `${cp.name}: ${cp.lat},${cp.lng}`));
+      }
+      
       return historyData;
 
     } catch (error) {
@@ -790,7 +878,7 @@ export default function VehicleHistoryModal({
                 </Typography>
               </div>
               
-              <div className="mb-2 p-2 bg-gradient-to-r from-blue-50 to-green-50 rounded border border-blue-200">
+              {/* <div className="mb-2 p-2 bg-gradient-to-r from-blue-50 to-green-50 rounded border border-blue-200">
                 <Typography variant="small" color="blue-gray" className="font-medium">
                   {historyData.dataSource === 'google-sheets' ? (
                     <>📊 Using Trip Reports Data (Google Sheets)</>
@@ -805,7 +893,7 @@ export default function VehicleHistoryModal({
                     'Routes follow actual roads instead of straight lines'
                   )}
                 </Typography>
-              </div>
+              </div> */}
               
               <Typography variant="h6" color="blue-gray" className="mb-4">
                 Route Summary for {historyData.vehicleNumber}
@@ -817,7 +905,7 @@ export default function VehicleHistoryModal({
                   <div className="flex items-center justify-between">
                     <div>
                       <Typography variant="small" color="blue-gray" className="font-medium">
-                        📊 Total Distance (from Trip Reports)
+                        📊 Total Distance
                       </Typography>
                       <Typography variant="small" color="gray" className="text-xs">
                         Based on selected date range
@@ -842,10 +930,14 @@ export default function VehicleHistoryModal({
                 
                 <div className="text-center">
                   <Typography color="blue-gray" className="font-semibold">
-                    {historyData.stoppages.length}
+                    {historyData.dataSource === 'google-sheets' && historyData.summary?.totalCheckpoints 
+                      ? historyData.summary.totalCheckpoints 
+                      : historyData.stoppages.length}
                   </Typography>
                   <Typography variant="small" color="gray">
-                    Stoppages
+                    {historyData.dataSource === 'google-sheets' && historyData.summary?.totalCheckpoints > 0 
+                      ? 'Checkpoints' 
+                      : 'Stoppages'}
                   </Typography>
                 </div>
                 
@@ -868,8 +960,39 @@ export default function VehicleHistoryModal({
                 </div>
               </div>
 
-              {/* Stoppages List */}
-              {historyData.stoppages.length > 0 && (
+              {/* Checkpoints List (for Google Sheets data) */}
+              {historyData.dataSource === 'google-sheets' && historyData.checkpoints && historyData.checkpoints.length > 0 && (
+                <div className="mb-4">
+                  <Typography variant="h6" color="blue-gray" className="mb-3 flex items-center gap-2">
+                    🎯 Checkpoints
+                  </Typography>
+                  <div className="space-y-2 max-h-40 overflow-y-auto">
+                    {historyData.checkpoints.map((checkpoint, index) => (
+                      <div
+                        key={index}
+                        className="flex items-center justify-between p-3 bg-blue-50 rounded-lg border border-blue-200"
+                      >
+                        <div className="flex-1">
+                          <Typography variant="small" color="blue-gray" className="font-medium">
+                            {checkpoint.name}
+                          </Typography>
+                          <Typography variant="small" color="gray">
+                            📍 {checkpoint.lat.toFixed(6)}, {checkpoint.lng.toFixed(6)}
+                          </Typography>
+                        </div>
+                        <Chip
+                          value={`#${checkpoint.order || (index + 1)}`}
+                          color="blue"
+                          size="sm"
+                        />
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* Stoppages List (for GPS data) */}
+              {historyData.dataSource !== 'google-sheets' && historyData.stoppages && historyData.stoppages.length > 0 && (
                 <div>
                   <Typography variant="h6" color="blue-gray" className="mb-3 flex items-center gap-2">
                     <MapPinIcon className="h-5 w-5" />
