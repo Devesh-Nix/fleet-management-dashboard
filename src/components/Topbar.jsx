@@ -113,7 +113,10 @@ const Topbar = () => {
       {/* Row 1: Logo and Right-side Controls */}
       <div className="flex items-center justify-between px-16 py-4">
         {/* Logo */}
-        <img src={logoDark} alt="Taabi Logo" className="h-11  object-contain"  />
+        <div className="flex items-center space-x-3">
+          <img src={logoDark} alt="Taabi Logo" className="h-11 object-contain" />
+          <div className="text-gray-700 font-semibold text-3xl leading-tight" style={{ marginLeft: -129 }}>VEYZA</div>
+        </div>
 
         {/* Right-side Controls */}
         <div className="flex items-center space-x-1">

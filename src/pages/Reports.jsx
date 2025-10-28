@@ -18,7 +18,7 @@ const GOOGLE_SHEETS_URL = "https://docs.google.com/spreadsheets/d/17IVr9Wf4l1krs
 
 // Only these columns will be shown (case-insensitive match)
 const REQUIRED_COLUMNS = [
-  "end date","vehicle number", "start location", "end location","start location latitude","start location longitude",  
+  "start date","end date","vehicle number", "start location", "end location","start location latitude","start location longitude",  
   "end location latitude","end location longitude", "status", "duration", "distance", "avg speed"
 ];
 
@@ -123,13 +123,15 @@ export default function TripReport() {
       // Add title
       doc.setFontSize(16);
       doc.setFont(undefined, 'bold');
-      doc.text('Trip Detail Report', 14, 15);
+      doc.setTextColor(6, 71, 55); // Dark green color to match theme
+      doc.text('VEYZA', 14, 15);
+      doc.text('Trip Detail Report', 14, 22);
       
       // Add date
       doc.setFontSize(10);
       doc.setFont(undefined, 'normal');
       const currentDate = new Date().toLocaleDateString();
-      doc.text(`Generated on: ${currentDate}`, 14, 25);
+      doc.text(`Generated on: ${currentDate}`, 14, 28);
       
       // Prepare table data
       const tableData = data.map(row => 
