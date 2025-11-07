@@ -1,8 +1,8 @@
 // src/pages/Administration/TripReport.jsx
 import React, { useState, useEffect } from "react";
-import { Card, CardBody, Typography, IconButton, Menu, MenuHandler, MenuList, MenuItem } from "@material-tailwind/react";
+import { Card, CardBody, Typography, IconButton, Menu, MenuHandler, MenuList, MenuItem, Input } from "@material-tailwind/react";
 import Button from "../components/common/Button";
-import { ChevronLeftIcon, ChevronRightIcon, ArrowDownTrayIcon } from "@heroicons/react/24/outline";
+import { ChevronLeftIcon, ChevronRightIcon, ArrowDownTrayIcon, CalendarDaysIcon } from "@heroicons/react/24/outline";
 import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import * as XLSX from "xlsx";
@@ -42,9 +42,112 @@ export default function TripReport() {
   const [page, setPage] = useState(1);
   const PAGE_SIZE = 40;
 
+  // Date filter state
+  const [startDate, setStartDate] = useState('');
+  const [endDate, setEndDate] = useState('');
+  const [filteredData, setFilteredData] = useState([]);
+
+  // Helper function to filter data by date range
+  const getFilteredDataForDownload = () => {
+    if (!startDate || !endDate) {
+      return data; // Return all data if no date filter is applied
+    }
+
+    const startDateObj = new Date(startDate);
+    const endDateObj = new Date(endDate);
+    
+    // Set start date to beginning of day and end date to end of day
+    startDateObj.setHours(0, 0, 0, 0); // Start of the start date
+    endDateObj.setHours(23, 59, 59, 999); // End of the end date
+
+    console.log('Filter Debug - Start Date:', startDate, 'End Date:', endDate);
+    console.log('Filter Debug - Start Date Obj:', startDateObj, 'End Date Obj:', endDateObj);
+
+    // Find the start date column index (case-insensitive)
+    const startDateColumnIndex = columns.findIndex(col => 
+      col.toLowerCase().includes('start date')
+    );
+
+    console.log('Filter Debug - Start Date Column Index:', startDateColumnIndex);
+    console.log('Filter Debug - Columns:', columns);
+
+    if (startDateColumnIndex === -1) {
+      console.log('Filter Debug - Start date column not found');
+      return data; // Return all data if start date column is not found
+    }
+
+    const filteredResults = data.filter(row => {
+      const rowStartDate = row[startDateColumnIndex];
+      if (!rowStartDate) {
+        console.log('Filter Debug - Row has no start date:', row);
+        return false;
+      }
+
+      // Parse the date from the row (handle various date formats)
+      let rowDate;
+      try {
+        // Handle DD/MM/YYYY,HH:MMAM/PM or DD/MM/YYYY HH:MM:SS format
+        if (typeof rowStartDate === 'string' && rowStartDate.includes('/')) {
+          // Split by both comma and space to handle different separators
+          let datePart;
+          if (rowStartDate.includes(',')) {
+            datePart = rowStartDate.split(',')[0]; // Get date part before comma
+          } else {
+            datePart = rowStartDate.split(' ')[0]; // Get date part before space
+          }
+          
+          const [day, month, yearPart] = datePart.split('/');
+          
+          // Clean the year part (remove any trailing characters)
+          const year = yearPart ? yearPart.replace(/[^0-9]/g, '') : '';
+          
+          console.log('Filter Debug - Parsing date parts:', { day, month, year, datePart, original: rowStartDate });
+          
+          // Validate date parts
+          if (!day || !month || !year || isNaN(day) || isNaN(month) || isNaN(year)) {
+            console.log('Filter Debug - Invalid date parts after cleaning:', { day, month, year, original: rowStartDate });
+            return false;
+          }
+          
+          rowDate = new Date(parseInt(year), parseInt(month) - 1, parseInt(day)); // month is 0-indexed
+        } else if (typeof rowStartDate === 'string' && rowStartDate.includes('-')) {
+          // Handle YYYY-MM-DD format
+          rowDate = new Date(rowStartDate);
+        } else {
+          // Try direct parsing
+          rowDate = new Date(rowStartDate);
+        }
+
+        if (isNaN(rowDate.getTime())) {
+          console.log('Filter Debug - Invalid date created:', rowStartDate, rowDate);
+          return false;
+        }
+        
+        const isInRange = rowDate >= startDateObj && rowDate <= endDateObj;
+        console.log('Filter Debug - Date comparison:', {
+          original: rowStartDate,
+          parsed: rowDate,
+          startDateObj,
+          endDateObj,
+          isInRange
+        });
+        
+        return isInRange;
+      } catch (error) {
+        console.error('Filter Debug - Error parsing date:', rowStartDate, error);
+        return false;
+      }
+    });
+
+    console.log('Filter Debug - Total data rows:', data.length, 'Filtered rows:', filteredResults.length);
+    return filteredResults;
+  };
+
   // Download functions
   const downloadExcel = () => {
-    if (!data.length || !columns.length) {
+    const dataToDownload = getFilteredDataForDownload();
+    
+    if (!dataToDownload.length || !columns.length) {
       alert(t('reports.download.noData'));
       return;
     }
@@ -53,22 +156,25 @@ export default function TripReport() {
     const wb = XLSX.utils.book_new();
     
     // Convert data to worksheet format with headers
-    const wsData = [columns, ...data];
+    const wsData = [columns, ...dataToDownload];
     const ws = XLSX.utils.aoa_to_sheet(wsData);
     
     // Add worksheet to workbook
     XLSX.utils.book_append_sheet(wb, ws, "Trip Report");
     
-    // Generate filename with current date
-    const date = new Date().toISOString().split('T')[0];
-    const filename = `trip-report-${date}.xlsx`;
+    // Generate filename with date range
+    const dateRange = startDate && endDate ? `_${startDate}_to_${endDate}` : '';
+    const currentDate = new Date().toISOString().split('T')[0];
+    const filename = `trip-report${dateRange}_${currentDate}.xlsx`;
     
     // Save file
     XLSX.writeFile(wb, filename);
   };
 
   const downloadCSV = () => {
-    if (!data.length || !columns.length) {
+    const dataToDownload = getFilteredDataForDownload();
+    
+    if (!dataToDownload.length || !columns.length) {
       alert(t('reports.download.noData'));
       return;
     }
@@ -76,7 +182,7 @@ export default function TripReport() {
     // Create CSV content
     const csvContent = [
       columns.join(','), // Headers
-      ...data.map(row => 
+      ...dataToDownload.map(row => 
         row.map(cell => {
           // Escape cells containing commas, quotes, or newlines
           if (typeof cell === 'string' && (cell.includes(',') || cell.includes('"') || cell.includes('\n'))) {
@@ -92,9 +198,10 @@ export default function TripReport() {
     const link = document.createElement('a');
     const url = URL.createObjectURL(blob);
     
-    // Generate filename with current date
-    const date = new Date().toISOString().split('T')[0];
-    const filename = `trip-report-${date}.csv`;
+    // Generate filename with date range
+    const dateRange = startDate && endDate ? `_${startDate}_to_${endDate}` : '';
+    const currentDate = new Date().toISOString().split('T')[0];
+    const filename = `trip-report${dateRange}_${currentDate}.csv`;
     
     link.setAttribute('href', url);
     link.setAttribute('download', filename);
@@ -105,7 +212,9 @@ export default function TripReport() {
   };
 
   const downloadPDF = () => {
-    if (!data.length || !columns.length) {
+    const dataToDownload = getFilteredDataForDownload();
+    
+    if (!dataToDownload.length || !columns.length) {
       alert(t('reports.download.noData'));
       return;
     }
@@ -133,18 +242,61 @@ export default function TripReport() {
       const currentDate = new Date().toLocaleDateString();
       doc.text(`Generated on: ${currentDate}`, 14, 28);
       
-      // Prepare table data
-      const tableData = data.map(row => 
-        row.map(cell => {
-          // Convert cell to string and limit length if too long
-          const cellStr = String(cell || '');
-          return cellStr.length > 50 ? cellStr.substring(0, 47) + '...' : cellStr;
-        })
-      );
+      // Find column indices for merging lat/long columns
+      const startLatIndex = columns.findIndex(col => col.toLowerCase().includes('start location latitude'));
+      const startLngIndex = columns.findIndex(col => col.toLowerCase().includes('start location longitude'));
+      const endLatIndex = columns.findIndex(col => col.toLowerCase().includes('end location latitude'));
+      const endLngIndex = columns.findIndex(col => col.toLowerCase().includes('end location longitude'));
+      
+      // Create modified columns array for PDF
+      const pdfColumns = [...columns];
+      const columnsToRemove = [];
+      
+      // Replace start lat/lng columns with merged column
+      if (startLatIndex !== -1 && startLngIndex !== -1) {
+        pdfColumns[startLatIndex] = 'start lat/long';
+        columnsToRemove.push(startLngIndex);
+      }
+      
+      // Replace end lat/lng columns with merged column
+      if (endLatIndex !== -1 && endLngIndex !== -1) {
+        pdfColumns[endLatIndex] = 'end lat/long';
+        columnsToRemove.push(endLngIndex);
+      }
+      
+      // Remove the duplicate longitude columns
+      const finalColumns = pdfColumns.filter((_, index) => !columnsToRemove.includes(index));
+      
+      // Prepare table data with merged lat/long columns
+      const tableData = dataToDownload.map(row => {
+        const newRow = [...row];
+        
+        // Merge start lat/lng if both columns exist
+        if (startLatIndex !== -1 && startLngIndex !== -1) {
+          const startLat = String(row[startLatIndex] || '');
+          const startLng = String(row[startLngIndex] || '');
+          newRow[startLatIndex] = `${startLat}, ${startLng}`;
+        }
+        
+        // Merge end lat/lng if both columns exist
+        if (endLatIndex !== -1 && endLngIndex !== -1) {
+          const endLat = String(row[endLatIndex] || '');
+          const endLng = String(row[endLngIndex] || '');
+          newRow[endLatIndex] = `${endLat}, ${endLng}`;
+        }
+        
+        // Remove the duplicate longitude columns and limit cell length
+        return newRow
+          .filter((_, index) => !columnsToRemove.includes(index))
+          .map(cell => {
+            const cellStr = String(cell || '');
+            return cellStr.length > 50 ? cellStr.substring(0, 47) + '...' : cellStr;
+          });
+      });
       
       // Create table using autoTable method on doc
       doc.autoTable({
-        head: [columns],
+        head: [finalColumns],
         body: tableData,
         startY: 35,
         styles: {
@@ -165,10 +317,11 @@ export default function TripReport() {
         tableWidth: 'auto',
         columnStyles: {
           // Auto-adjust column widths based on content
-          0: { cellWidth: 'auto' }, // end date
-          1: { cellWidth: 'auto' }, // vehicle number
-          2: { cellWidth: 'auto' }, // start location
-          3: { cellWidth: 'auto' }, // end location
+          0: { cellWidth: 'auto' }, // start date
+          1: { cellWidth: 'auto' }, // end date
+          2: { cellWidth: 'auto' }, // vehicle number
+          3: { cellWidth: 'auto' }, // start location
+          4: { cellWidth: 'auto' }, // end location
         },
       });
       
@@ -184,9 +337,10 @@ export default function TripReport() {
         );
       }
       
-      // Generate filename with current date
+      // Generate filename with date range
+      const dateRange = startDate && endDate ? `_${startDate}_to_${endDate}` : '';
       const date = new Date().toISOString().split('T')[0];
-      const filename = `trip-report-${date}.pdf`;
+      const filename = `trip-report${dateRange}_${date}.pdf`;
       
       // Save the PDF
       doc.save(filename);
@@ -216,12 +370,14 @@ export default function TripReport() {
 
         setColumns(filteredColumns);
         setData(formattedData);
+        setFilteredData(formattedData);
         setPage(1);
       } catch (err) {
         console.error('Google Sheets fetch error:', err);
         setError(err.message);
         setColumns([]);
         setData([]);
+        setFilteredData([]);
       } finally {
         setLoading(false);
       }
@@ -230,8 +386,21 @@ export default function TripReport() {
     fetchAndParseGoogleSheets();
   }, []);
 
-  const totalPages = Math.ceil(data.length / PAGE_SIZE);
-  const paginatedData = data.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+  // Filter data when date range changes
+  useEffect(() => {
+    if (!startDate || !endDate) {
+      setFilteredData(data);
+      setPage(1);
+      return;
+    }
+
+    const filtered = getFilteredDataForDownload();
+    setFilteredData(filtered);
+    setPage(1);
+  }, [startDate, endDate, data]);
+
+  const totalPages = Math.ceil(filteredData.length / PAGE_SIZE);
+  const paginatedData = filteredData.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
   const tabsData = [
     { label: "Trip Report", value: "report-trip" },
     { label: "Summary Report", value: "summary-report" },
@@ -402,6 +571,66 @@ export default function TripReport() {
                       </MenuList>
                     </Menu>
                   </div>
+
+                  {/* Date Filter Section */}
+                  <div className="mb-6 p-4 bg-gray-50 rounded-lg border">
+                    <div className="flex items-center gap-4 flex-wrap">
+                      <div className="flex items-center gap-2">
+                        <CalendarDaysIcon className="w-5 h-5 text-gray-600" />
+                        <Typography variant="small" color="blue-gray" className="font-medium">
+                          Filter by Date Range:
+                        </Typography>
+                      </div>
+                      <div className="flex items-center gap-4 flex-wrap">
+                        <div className="w-100">
+                          <Input
+                            type="date"
+                            label="Start Date"
+                            value={startDate}
+                            onChange={(e) => setStartDate(e.target.value)}
+                            className="!border-gray-300"
+                            containerProps={{ className: "min-w-0" }}
+                          />
+                        </div>
+                        <div className="w-44">
+                          <Input
+                            type="date"
+                            label="End Date"
+                            value={endDate}
+                            onChange={(e) => setEndDate(e.target.value)}
+                            className="!border-gray-300"
+                            containerProps={{ className: "min-w-0" }}
+                          />
+                        </div>
+                        {(startDate || endDate) && (
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => {
+                              setStartDate('');
+                              setEndDate('');
+                            }}
+                            className="flex items-center ml-10"
+                          >
+                            Clear Filter
+                          </Button>
+                        )}
+                      </div>
+                    </div>
+                    {startDate && endDate && (
+                      <div className="mt-3 pt-3 border-t border-gray-200">
+                        <Typography variant="small" color="gray" className="flex items-center gap-2">
+                          <span className="w-2 h-2 bg-green-500 rounded-full"></span>
+                          Showing {filteredData.length} records from {startDate} to {endDate}
+                          {filteredData.length !== data.length && (
+                            <span className="text-blue-600">
+                              (filtered from {data.length} total records)
+                            </span>
+                          )}
+                        </Typography>
+                      </div>
+                    )}
+                  </div>
                   
                   <SimpleTable
                     title="" // Remove title since we show it above
@@ -413,7 +642,7 @@ export default function TripReport() {
                     <Typography variant="small" color="gray" className="font-medium">
                       {t('reports.pagination.showing')
                         .replace('{{current}}', paginatedData.length)
-                        .replace('{{total}}', data.length)
+                        .replace('{{total}}', filteredData.length)
                         .split(/(\d+)/)
                         .map((part, index) => 
                           /^\d+$/.test(part) ? (
