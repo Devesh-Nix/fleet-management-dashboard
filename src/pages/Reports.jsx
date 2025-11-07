@@ -13,8 +13,8 @@ import SimpleTable from "../components/SimpleTable";
 import DelayReportTable from "../components/DelayReportTable";
 import GeofenceEventsReport from "../components/GeofenceReport";
 
-// Google Sheets URL - Vehicle data sheet
-const GOOGLE_SHEETS_URL = "https://docs.google.com/spreadsheets/d/17IVr9Wf4l1krsZwaa3FtwwoKNybGg5wz3CGzl-CtgjE/edit?gid=1692311628#gid=1692311628";
+// Google Sheets URL - Vehicle data sheet (updated link)
+const GOOGLE_SHEETS_URL = "https://docs.google.com/spreadsheets/d/19XrvovLDJsG7sip2Xx8K8ldBuu038scHyCBkyO91ebE/edit?gid=0#gid=0";
 
 // Only these columns will be shown (case-insensitive match)
 const REQUIRED_COLUMNS = [

@@ -70,15 +70,9 @@ export default function RouteReplayControl({
   // Initialize vehicle marker and calculate route distance
   useEffect(() => {
     if (map && locations.length > 0) {
-      // Use distance from Google Sheets if available, otherwise calculate from GPS
-      let distance;
-      if (totalDistanceFromSheets > 0) {
-        console.log('Using total distance from Google Sheets:', totalDistanceFromSheets, 'km');
-        distance = totalDistanceFromSheets;
-      } else {
-        console.log('Calculating distance from GPS locations');
-        distance = calculateRouteDistance(locations);
-      }
+      // Use distance from Google Sheets data
+      let distance = totalDistanceFromSheets || historyData.summary?.totalDistance || 0;
+      console.log('Using total distance from Google Sheets:', distance, 'km');
       setTotalDistance(distance);
 
       // Create vehicle marker
@@ -543,9 +537,7 @@ export default function RouteReplayControl({
               </Typography>
               <Typography variant="small" color="gray" className="font-medium">
                 {historyData.vehicleNumber}
-                {historyData.dataSource === 'google-sheets' && (
-                  <span className="ml-1 text-orange-600" title="Data from Trip Reports">📊</span>
-                )}
+                <span className="ml-1 text-orange-600" title="Data from Trip Reports">📊</span>
               </Typography>
               {autoStartReplay && !isPlaying && (
                 <Typography variant="small" color="blue" className="font-medium animate-pulse">
@@ -587,9 +579,7 @@ export default function RouteReplayControl({
               </Typography>
               <Typography variant="small" color="gray" className="text-xs">
                 Total Distance
-                {totalDistanceFromSheets > 0 && (
-                  <span className="ml-1 text-green-600" title="From trip reports data">📊</span>
-                )}
+                <span className="ml-1 text-green-600" title="From trip reports data">📊</span>
               </Typography>
             </div>
             <div>
@@ -764,14 +754,10 @@ export default function RouteReplayControl({
           </div>
           <div>
             <Typography variant="small" color="blue-gray" className="font-semibold">
-              {historyData.dataSource === 'google-sheets' && historyData.checkpoints 
-                ? historyData.checkpoints.length 
-                : stoppages.length}
+              {historyData.checkpoints ? historyData.checkpoints.length : 0}
             </Typography>
             <Typography variant="small" color="gray" className="text-xs">
-              {historyData.dataSource === 'google-sheets' && historyData.checkpoints && historyData.checkpoints.length > 0
-                ? 'Checkpoints' 
-                : 'Stops'}
+              Checkpoints
             </Typography>
           </div>
           <div>

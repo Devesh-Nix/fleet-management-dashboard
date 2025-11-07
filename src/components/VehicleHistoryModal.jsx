@@ -16,8 +16,8 @@ import { XMarkIcon, ClockIcon, MapPinIcon } from "@heroicons/react/24/outline";
 import { API_BASE_URL } from "../services/api";
 import { fetchGoogleSheetsData, fetchFilteredGoogleSheetsData } from "../services/googleSheetsService";
 
-// Google Sheets URL - Vehicle data sheet (same as Reports page)
-const GOOGLE_SHEETS_URL = "https://docs.google.com/spreadsheets/d/17IVr9Wf4l1krsZwaa3FtwwoKNybGg5wz3CGzl-CtgjE/edit?gid=1692311628#gid=1692311628";
+// Google Sheets URL - Vehicle data sheet (updated link)
+const GOOGLE_SHEETS_URL = "https://docs.google.com/spreadsheets/d/19XrvovLDJsG7sip2Xx8K8ldBuu038scHyCBkyO91ebE/edit?gid=0#gid=0";
 
 export default function VehicleHistoryModal({ 
   open, 
@@ -37,7 +37,6 @@ export default function VehicleHistoryModal({
   const [historyData, setHistoryData] = useState(null);
   const [routeLoading, setRouteLoading] = useState(false); // New loading state for route processing
   const [error, setError] = useState(null);
-  const [totalDistanceFromSheets, setTotalDistanceFromSheets] = useState(0); // New state for Google Sheets distance
 
   // Set default dates (last 24 hours)
   useEffect(() => {
@@ -139,201 +138,30 @@ export default function VehicleHistoryModal({
 
     setLoading(true);
     try {
-      const startDateTime = `${startDate}T${startTime}:00.000Z`;
-      const endDateTime = `${endDate}T${endTime}:59.999Z`;
+      // Fetch route history exclusively from Google Sheets
+      console.log('� Fetching route history exclusively from Google Sheets...');
+      console.log('🎯 Vehicle:', selectedVehicleNumber);
+      console.log('📅 Date range:', startDate, 'to', endDate);
       
-      const params = new URLSearchParams({
-        vehicleNumber: selectedVehicleNumber,
-        startDate: startDateTime,
-        endDate: endDateTime,
-      });
-
-      // Try to fetch GPS data from database first
-      console.log('🔍 Attempting to fetch GPS data from database...');
-      const response = await fetch(`${API_BASE_URL}/vehicle-history?${params}`, {
-        headers: {
-          'Authorization': `Bearer ${localStorage.getItem('authToken')}`,
-        },
-      });
-      const data = await response.json();
-
-      if (data.success && data.data && data.data.locations && data.data.locations.length > 0) {
-        console.log('✅ GPS data found in database:', data.data);
-        setHistoryData(data.data);
-        
-        // Fetch total distance from Google Sheets
-        await fetchTotalDistanceFromSheets(selectedVehicleNumber, startDate, endDate);
-        
-        console.log('History data set, displaying summary to user');
+      const sheetsHistoryData = await createHistoryFromGoogleSheets(selectedVehicleNumber, startDate, endDate);
+      
+      if (sheetsHistoryData) {
+        console.log('✅ Successfully created route history from Google Sheets');
+        setHistoryData(sheetsHistoryData);
+        console.log('📋 Route history data loaded for user display');
       } else {
-        // No GPS data available, fallback to Google Sheets data
-        console.log('⚠️ No GPS data found in database, falling back to Google Sheets...');
-        const sheetsHistoryData = await createHistoryFromGoogleSheets(selectedVehicleNumber, startDate, endDate);
-        
-        if (sheetsHistoryData) {
-          console.log('✅ Created history data from Google Sheets');
-          setHistoryData(sheetsHistoryData);
-          
-          // The distance is already calculated during sheets processing
-          console.log('History data from Google Sheets set, displaying summary to user');
-        } else {
-          throw new Error('No data found in both database and Google Sheets for this vehicle and date range');
-        }
+        throw new Error(`No trip data found in Google Sheets for vehicle ${selectedVehicleNumber} in the selected date range`);
       }
     } catch (error) {
-      console.error("Error fetching vehicle history:", error);
-      alert(`Failed to fetch vehicle history: ${error.message}`);
+      console.error("❌ Error fetching route history from Google Sheets:", error);
+      alert(`Failed to fetch route history: ${error.message}`);
+      setHistoryData(null);
     } finally {
       setLoading(false);
     }
   };
 
-  // New function to fetch total distance from Google Sheets
-  const fetchTotalDistanceFromSheets = async (vehicleNumber, startDateStr, endDateStr) => {
-    try {
-      console.log('🔍 Fetching total distance from Google Sheets for vehicle:', vehicleNumber);
-      console.log('📅 Date range:', { start: startDateStr, end: endDateStr });
-      
-      // Fetch ALL columns from Google Sheets to see what we have
-      const { headers, data } = await fetchGoogleSheetsData(GOOGLE_SHEETS_URL);
-      
-      console.log('📊 Google Sheets headers:', headers);
-      console.log('📊 Total rows fetched:', data.length);
-      console.log('📊 First row sample:', data[0]);
-
-      // Find column indices (case-insensitive)
-      const headerLower = headers.map(h => (h || '').toString().toLowerCase().trim());
-      
-      let endDateIndex = headerLower.indexOf('end date');
-      let vehicleNumberIndex = headerLower.indexOf('vehicle number');
-      let distanceIndex = headerLower.indexOf('distance');
-
-      console.log('📍 Column indices:', { 
-        endDateIndex, 
-        vehicleNumberIndex, 
-        distanceIndex,
-        foundHeaders: {
-          endDate: headers[endDateIndex],
-          vehicleNumber: headers[vehicleNumberIndex],
-          distance: headers[distanceIndex]
-        }
-      });
-
-      if (endDateIndex === -1 || vehicleNumberIndex === -1 || distanceIndex === -1) {
-        console.warn('❌ Required columns not found in Google Sheets');
-        console.warn('Available headers:', headers);
-        return;
-      }
-
-      // Parse date range - convert from YYYY-MM-DD to Date objects
-      const startDateObj = new Date(startDateStr + 'T00:00:00');
-      const endDateObj = new Date(endDateStr + 'T23:59:59');
-
-      console.log('📅 Parsed date range:', { 
-        start: startDateObj.toISOString(), 
-        end: endDateObj.toISOString() 
-      });
-
-      // Filter and sum distances
-      let totalDistance = 0;
-      let matchedRows = 0;
-
-      data.forEach((row, index) => {
-        const rowVehicleNumber = (row[vehicleNumberIndex] || '').toString().trim();
-        const rowEndDate = row[endDateIndex];
-        const rowDistance = row[distanceIndex];
-
-        // Debug first few rows
-        if (index < 3) {
-          console.log(`📝 Row ${index} sample:`, { 
-            vehicle: rowVehicleNumber, 
-            endDate: rowEndDate, 
-            distance: rowDistance 
-          });
-        }
-
-        // Match vehicle number (case-insensitive, remove spaces)
-        const normalizedRowVehicle = rowVehicleNumber.toLowerCase().replace(/\s+/g, '');
-        const normalizedSearchVehicle = vehicleNumber.toLowerCase().replace(/\s+/g, '');
-        
-        if (normalizedRowVehicle !== normalizedSearchVehicle) {
-          return;
-        }
-
-        // Parse and match date
-        let rowDate;
-        try {
-          const dateStr = (rowEndDate || '').toString().trim();
-          
-          // Try multiple date formats
-          // Format 1: "09/07/2025,8:40PM" or "09/07/2025, 8:40 PM"
-          if (dateStr.includes('/')) {
-            const parts = dateStr.split(',')[0].split('/');
-            if (parts.length === 3) {
-              const day = parseInt(parts[0]);
-              const month = parseInt(parts[1]) - 1; // Month is 0-indexed
-              const year = parseInt(parts[2]);
-              rowDate = new Date(year, month, day);
-            }
-          }
-          // Format 2: Excel serial date
-          else if (!isNaN(dateStr) && parseFloat(dateStr) > 25569) {
-            const excelDate = parseFloat(dateStr);
-            rowDate = new Date(Math.round((excelDate - 25569) * 86400 * 1000));
-          }
-          // Format 3: ISO or standard date string
-          else {
-            rowDate = new Date(dateStr);
-          }
-
-          if (!rowDate || isNaN(rowDate.getTime())) {
-            if (index < 3) {
-              console.warn(`⚠️ Could not parse date for row ${index}:`, dateStr);
-            }
-            return;
-          }
-
-          // Reset time to midnight for comparison
-          rowDate.setHours(0, 0, 0, 0);
-          const compareStart = new Date(startDateObj);
-          compareStart.setHours(0, 0, 0, 0);
-          const compareEnd = new Date(endDateObj);
-          compareEnd.setHours(23, 59, 59, 999);
-
-          // Check if date is within range
-          if (rowDate >= compareStart && rowDate <= compareEnd) {
-            // Parse distance (remove 'km', 'KM', spaces and convert to number)
-            const distanceStr = (rowDistance || '').toString().trim();
-            const distanceValue = parseFloat(distanceStr.replace(/[^0-9.]/g, ''));
-            
-            if (!isNaN(distanceValue) && distanceValue > 0) {
-              totalDistance += distanceValue;
-              matchedRows++;
-              console.log(`✅ Matched row ${index + 2}:`, { 
-                vehicle: rowVehicleNumber, 
-                date: rowDate.toLocaleDateString(), 
-                distance: distanceValue + ' km',
-                runningTotal: totalDistance.toFixed(2) + ' km'
-              });
-            }
-          }
-        } catch (error) {
-          if (index < 3) {
-            console.warn(`⚠️ Error parsing row ${index}:`, error);
-          }
-        }
-      });
-
-      console.log(`\n🎯 FINAL RESULT: Total distance from Google Sheets: ${totalDistance.toFixed(2)} km (from ${matchedRows} trips)`);
-      setTotalDistanceFromSheets(totalDistance);
-    } catch (error) {
-      console.error('❌ Error fetching distance from Google Sheets:', error);
-      // Don't show error to user, just log it
-      setTotalDistanceFromSheets(0);
-    }
-  };
-
-  // New function to create route history from Google Sheets when GPS data is not available
+  // Function to create route history exclusively from Google Sheets data
   const createHistoryFromGoogleSheets = async (vehicleNumber, startDateStr, endDateStr) => {
     try {
       console.log('🔄 Creating route history from Google Sheets data...');
@@ -572,8 +400,7 @@ export default function VehicleHistoryModal({
         }
       });
 
-      // Set the total distance from sheets
-      setTotalDistanceFromSheets(totalDistance);
+      // Total distance is now stored in the history data structure below
 
       // Create history data structure similar to what comes from API
       const historyData = {
@@ -639,22 +466,16 @@ export default function VehicleHistoryModal({
       setError(null);
       
       try {
-        console.log('Processing route with professional directions...');
+        console.log('Processing route from Google Sheets data...');
         // Add small delay for user feedback
         await new Promise(resolve => setTimeout(resolve, 500));
         
-        // Add totalDistanceFromSheets to historyData before showing on map
-        const enhancedHistoryData = {
-          ...historyData,
-          totalDistanceFromSheets: totalDistanceFromSheets
-        };
-        
-        console.log('Calling onShowHistory with data to show professional route on map');
-        console.log('Total distance from Google Sheets:', totalDistanceFromSheets, 'km');
-        onShowHistory(enhancedHistoryData);
+        console.log('Calling onShowHistory with Google Sheets route data');
+        console.log('Total distance from trip reports:', historyData.summary?.totalDistance, 'km');
+        onShowHistory(historyData);
         
         // Show success message
-        console.log('Professional route visualization initiated successfully');
+        console.log('Route visualization from Google Sheets initiated successfully');
       } catch (error) {
         console.error('Error processing route:', error);
         setError('Failed to process route. Please try again.');
@@ -670,13 +491,9 @@ export default function VehicleHistoryModal({
   const handleReplayRoute = () => {
     console.log('handleReplayRoute called, historyData:', historyData);
     if (historyData && onReplayRoute) {
-      console.log('Calling onReplayRoute with data to start replay');
-      // Add totalDistanceFromSheets to historyData
-      const enhancedHistoryData = {
-        ...historyData,
-        totalDistanceFromSheets: totalDistanceFromSheets
-      };
-      onReplayRoute(enhancedHistoryData);
+      console.log('Calling onReplayRoute with Google Sheets data to start replay');
+      console.log('Route data includes distance:', historyData.summary?.totalDistance, 'km');
+      onReplayRoute(historyData);
     } else {
       console.log('No history data available to replay or no onReplayRoute handler');
     }
@@ -874,33 +691,25 @@ export default function VehicleHistoryModal({
               <div className="flex items-center gap-2 mb-4">
                 <div className="w-3 h-3 bg-green-500 rounded-full"></div>
                 <Typography variant="h6" color="green" className="font-bold">
-                  ✅ Professional Route Data Loaded!
+                  ✅ Route Data Loaded from Trip Reports!
                 </Typography>
               </div>
               
-              {/* <div className="mb-2 p-2 bg-gradient-to-r from-blue-50 to-green-50 rounded border border-blue-200">
+              <div className="mb-2 p-2 bg-gradient-to-r from-blue-50 to-green-50 rounded border border-blue-200">
                 <Typography variant="small" color="blue-gray" className="font-medium">
-                  {historyData.dataSource === 'google-sheets' ? (
-                    <>📊 Using Trip Reports Data (Google Sheets)</>
-                  ) : (
-                    <>🚗 Using Google Directions API for professional route visualization</>
-                  )}
+                  📊 Using Trip Reports Data (Google Sheets)
                 </Typography>
                 <Typography variant="small" color="gray">
-                  {historyData.dataSource === 'google-sheets' ? (
-                    'Route created from trip report data (GPS tracking not available for this period)'
-                  ) : (
-                    'Routes follow actual roads instead of straight lines'
-                  )}
+                  Route created from trip report data with checkpoints and coordinates
                 </Typography>
-              </div> */}
+              </div>
               
               <Typography variant="h6" color="blue-gray" className="mb-4">
                 Route Summary for {historyData.vehicleNumber}
               </Typography>
               
-              {/* Show total distance from Google Sheets if available */}
-              {totalDistanceFromSheets > 0 && (
+              {/* Show total distance */}
+              {historyData.summary?.totalDistance > 0 && (
                 <div className="mb-4 p-3 bg-gradient-to-r from-green-50 to-blue-50 rounded-lg border border-green-200">
                   <div className="flex items-center justify-between">
                     <div>
@@ -908,11 +717,11 @@ export default function VehicleHistoryModal({
                         📊 Total Distance
                       </Typography>
                       <Typography variant="small" color="gray" className="text-xs">
-                        Based on selected date range
+                        Based on selected date range from trip reports
                       </Typography>
                     </div>
                     <Typography variant="h5" color="green" className="font-bold">
-                      {totalDistanceFromSheets.toFixed(2)} km
+                      {historyData.summary.totalDistance.toFixed(2)} km
                     </Typography>
                   </div>
                 </div>
@@ -930,14 +739,10 @@ export default function VehicleHistoryModal({
                 
                 <div className="text-center">
                   <Typography color="blue-gray" className="font-semibold">
-                    {historyData.dataSource === 'google-sheets' && historyData.summary?.totalCheckpoints 
-                      ? historyData.summary.totalCheckpoints 
-                      : historyData.stoppages.length}
+                    {historyData.summary?.totalCheckpoints || 0}
                   </Typography>
                   <Typography variant="small" color="gray">
-                    {historyData.dataSource === 'google-sheets' && historyData.summary?.totalCheckpoints > 0 
-                      ? 'Checkpoints' 
-                      : 'Stoppages'}
+                    Checkpoints
                   </Typography>
                 </div>
                 
@@ -960,11 +765,11 @@ export default function VehicleHistoryModal({
                 </div>
               </div>
 
-              {/* Checkpoints List (for Google Sheets data) */}
-              {historyData.dataSource === 'google-sheets' && historyData.checkpoints && historyData.checkpoints.length > 0 && (
+              {/* Checkpoints List */}
+              {historyData.checkpoints && historyData.checkpoints.length > 0 && (
                 <div className="mb-4">
                   <Typography variant="h6" color="blue-gray" className="mb-3 flex items-center gap-2">
-                    🎯 Checkpoints
+                    🎯 Route Checkpoints
                   </Typography>
                   <div className="space-y-2 max-h-40 overflow-y-auto">
                     {historyData.checkpoints.map((checkpoint, index) => (
@@ -984,39 +789,6 @@ export default function VehicleHistoryModal({
                           value={`#${checkpoint.order || (index + 1)}`}
                           color="blue"
                           size="sm"
-                        />
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              )}
-
-              {/* Stoppages List (for GPS data) */}
-              {historyData.dataSource !== 'google-sheets' && historyData.stoppages && historyData.stoppages.length > 0 && (
-                <div>
-                  <Typography variant="h6" color="blue-gray" className="mb-3 flex items-center gap-2">
-                    <MapPinIcon className="h-5 w-5" />
-                    Stoppages
-                  </Typography>
-                  <div className="space-y-2 max-h-40 overflow-y-auto">
-                    {historyData.stoppages.map((stoppage, index) => (
-                      <div
-                        key={index}
-                        className="flex items-center justify-between p-3 bg-gray-50 rounded-lg"
-                      >
-                        <div className="flex-1">
-                          <Typography variant="small" color="blue-gray" className="font-medium">
-                            {stoppage.location.address}
-                          </Typography>
-                          <Typography variant="small" color="gray">
-                            {formatDate(stoppage.startTime)} - {formatDate(stoppage.endTime)}
-                          </Typography>
-                        </div>
-                        <Chip
-                          value={formatDuration(stoppage.duration)}
-                          color="red"
-                          size="sm"
-                          icon={<ClockIcon className="h-3 w-3" />}
                         />
                       </div>
                     ))}
