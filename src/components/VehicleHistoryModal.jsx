@@ -224,6 +224,7 @@ export default function VehicleHistoryModal({
       // Find matching trips
       const matchingTrips = [];
       let totalDistance = 0;
+      let totalDuration = 0; // Add total duration calculation
 
       data.forEach((row, index) => {
         const rowVehicleNumber = (row[vehicleNumberIndex] || '').toString().trim();
@@ -276,6 +277,37 @@ export default function VehicleHistoryModal({
               totalDistance += distanceValue;
             }
 
+            // Parse duration and add to total
+            const durationStr = (row[durationIndex] || '').toString().trim();
+            let durationValue = 0;
+            
+            // Handle different duration formats (e.g., "5:30HRS", "2:15", "3.5", "180 minutes")
+            if (durationStr) {
+              // Remove non-numeric characters except : and .
+              let cleanDuration = durationStr.replace(/[^0-9:.]/g, '');
+              
+              if (cleanDuration.includes(':')) {
+                // Handle "HH:MM" format
+                const parts = cleanDuration.split(':');
+                if (parts.length >= 2) {
+                  const hours = parseFloat(parts[0]) || 0;
+                  const minutes = parseFloat(parts[1]) || 0;
+                  durationValue = hours + (minutes / 60); // Convert to hours
+                }
+              } else if (cleanDuration) {
+                // Handle decimal hours or minutes
+                const numValue = parseFloat(cleanDuration);
+                if (!isNaN(numValue)) {
+                  // Assume it's in hours if value is reasonable, otherwise minutes
+                  durationValue = numValue > 24 ? numValue / 60 : numValue;
+                }
+              }
+              
+              if (!isNaN(durationValue) && durationValue > 0) {
+                totalDuration += durationValue;
+              }
+            }
+
             // Parse checkpoints
             const checkpoints = [];
             checkpointIndices.forEach(checkpoint => {
@@ -310,6 +342,7 @@ export default function VehicleHistoryModal({
               endLng: parseFloat(row[endLngIndex]) || null,
               status: row[statusIndex] || 'Unknown',
               duration: row[durationIndex] || 'Unknown',
+              durationValue: durationValue, // Store parsed duration value
               checkpoints: checkpoints
             };
 
@@ -332,7 +365,7 @@ export default function VehicleHistoryModal({
         return null;
       }
 
-      console.log(`🎯 Found ${matchingTrips.length} trips with total distance: ${totalDistance.toFixed(2)} km`);
+      console.log(`🎯 Found ${matchingTrips.length} trips with total distance: ${totalDistance.toFixed(2)} km and total duration: ${totalDuration.toFixed(2)} hours`);
 
       // Create synthetic GPS locations from trip data including checkpoints
       const locations = [];
@@ -417,6 +450,7 @@ export default function VehicleHistoryModal({
           totalTrips: matchingTrips.length
         },
         totalDistanceFromSheets: totalDistance,
+        totalDurationFromSheets: totalDuration, // Add total duration from sheets
         dataSource: 'google-sheets', // Flag to indicate data source
         trips: matchingTrips // Store original trip data for reference
       };

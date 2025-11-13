@@ -152,11 +152,71 @@ export default function TripReport() {
       return;
     }
 
+    // Calculate Grand Totals
+    const distanceIndex = columns.findIndex(col => col.toLowerCase().includes('distance'));
+    const durationIndex = columns.findIndex(col => col.toLowerCase().includes('duration'));
+    
+    let totalDistance = 0;
+    let totalDuration = 0;
+    
+    dataToDownload.forEach(row => {
+      // Calculate total distance
+      if (distanceIndex !== -1) {
+        const distanceStr = String(row[distanceIndex] || '').trim();
+        const distanceValue = parseFloat(distanceStr.replace(/[^0-9.]/g, ''));
+        if (!isNaN(distanceValue) && distanceValue > 0) {
+          totalDistance += distanceValue;
+        }
+      }
+      
+      // Calculate total duration
+      if (durationIndex !== -1) {
+        const durationStr = String(row[durationIndex] || '').trim();
+        let durationValue = 0;
+        
+        if (durationStr) {
+          let cleanDuration = durationStr.replace(/[^0-9:.]/g, '');
+          
+          if (cleanDuration.includes(':')) {
+            const parts = cleanDuration.split(':');
+            if (parts.length >= 2) {
+              const hours = parseFloat(parts[0]) || 0;
+              const minutes = parseFloat(parts[1]) || 0;
+              durationValue = hours + (minutes / 60);
+            }
+          } else if (cleanDuration) {
+            const numValue = parseFloat(cleanDuration);
+            if (!isNaN(numValue)) {
+              durationValue = numValue > 24 ? numValue / 60 : numValue;
+            }
+          }
+          
+          if (!isNaN(durationValue) && durationValue > 0) {
+            totalDuration += durationValue;
+          }
+        }
+      }
+    });
+
+    // Format total duration
+    const totalHours = Math.floor(totalDuration);
+    const totalMinutes = Math.round((totalDuration - totalHours) * 60);
+    const formattedDuration = `${totalHours}h ${totalMinutes}m`;
+
     // Create workbook and worksheet
     const wb = XLSX.utils.book_new();
     
-    // Convert data to worksheet format with headers
-    const wsData = [columns, ...dataToDownload];
+    // Prepare data with Grand Total
+    const wsData = [
+      columns, 
+      ...dataToDownload,
+      [], // Empty row
+      ['GRAND TOTAL', '', '', '', '', '', '', '', '', '', '', ''], // Empty cells for spacing
+      ['Total Distance:', `${totalDistance.toFixed(2)} km`, '', '', '', '', '', '', '', '', '', ''],
+      ['Total Duration:', formattedDuration, '', '', '', '', '', '', '', '', '', ''],
+      ['Total Records:', dataToDownload.length, '', '', '', '', '', '', '', '', '', '']
+    ];
+    
     const ws = XLSX.utils.aoa_to_sheet(wsData);
     
     // Add worksheet to workbook
@@ -179,7 +239,58 @@ export default function TripReport() {
       return;
     }
 
-    // Create CSV content
+    // Calculate Grand Totals
+    const distanceIndex = columns.findIndex(col => col.toLowerCase().includes('distance'));
+    const durationIndex = columns.findIndex(col => col.toLowerCase().includes('duration'));
+    
+    let totalDistance = 0;
+    let totalDuration = 0;
+    
+    dataToDownload.forEach(row => {
+      // Calculate total distance
+      if (distanceIndex !== -1) {
+        const distanceStr = String(row[distanceIndex] || '').trim();
+        const distanceValue = parseFloat(distanceStr.replace(/[^0-9.]/g, ''));
+        if (!isNaN(distanceValue) && distanceValue > 0) {
+          totalDistance += distanceValue;
+        }
+      }
+      
+      // Calculate total duration
+      if (durationIndex !== -1) {
+        const durationStr = String(row[durationIndex] || '').trim();
+        let durationValue = 0;
+        
+        if (durationStr) {
+          let cleanDuration = durationStr.replace(/[^0-9:.]/g, '');
+          
+          if (cleanDuration.includes(':')) {
+            const parts = cleanDuration.split(':');
+            if (parts.length >= 2) {
+              const hours = parseFloat(parts[0]) || 0;
+              const minutes = parseFloat(parts[1]) || 0;
+              durationValue = hours + (minutes / 60);
+            }
+          } else if (cleanDuration) {
+            const numValue = parseFloat(cleanDuration);
+            if (!isNaN(numValue)) {
+              durationValue = numValue > 24 ? numValue / 60 : numValue;
+            }
+          }
+          
+          if (!isNaN(durationValue) && durationValue > 0) {
+            totalDuration += durationValue;
+          }
+        }
+      }
+    });
+
+    // Format total duration
+    const totalHours = Math.floor(totalDuration);
+    const totalMinutes = Math.round((totalDuration - totalHours) * 60);
+    const formattedDuration = `${totalHours}h ${totalMinutes}m`;
+
+    // Create CSV content with Grand Total
     const csvContent = [
       columns.join(','), // Headers
       ...dataToDownload.map(row => 
@@ -190,7 +301,12 @@ export default function TripReport() {
           }
           return cell;
         }).join(',')
-      )
+      ),
+      '', // Empty row
+      'GRAND TOTAL', // Section header
+      `Total Distance,${totalDistance.toFixed(2)} km`, 
+      `Total Duration,${formattedDuration}`,
+      `Total Records,${dataToDownload.length}`
     ].join('\n');
 
     // Create blob and download
@@ -241,6 +357,67 @@ export default function TripReport() {
       doc.setFont(undefined, 'normal');
       const currentDate = new Date().toLocaleDateString();
       doc.text(`Generated on: ${currentDate}`, 14, 28);
+      
+      // Add date range filter info if applied
+      if (startDate && endDate) {
+        doc.setFontSize(9);
+        doc.setTextColor(50, 50, 50);
+        doc.text(`Date Range: ${startDate} to ${endDate}`, 14, 34);
+      }
+      
+      // Calculate Grand Totals
+      const distanceIndex = columns.findIndex(col => col.toLowerCase().includes('distance'));
+      const durationIndex = columns.findIndex(col => col.toLowerCase().includes('duration'));
+      
+      let totalDistance = 0;
+      let totalDuration = 0; // in hours
+      
+      dataToDownload.forEach(row => {
+        // Calculate total distance
+        if (distanceIndex !== -1) {
+          const distanceStr = String(row[distanceIndex] || '').trim();
+          const distanceValue = parseFloat(distanceStr.replace(/[^0-9.]/g, ''));
+          if (!isNaN(distanceValue) && distanceValue > 0) {
+            totalDistance += distanceValue;
+          }
+        }
+        
+        // Calculate total duration
+        if (durationIndex !== -1) {
+          const durationStr = String(row[durationIndex] || '').trim();
+          let durationValue = 0;
+          
+          // Handle different duration formats
+          if (durationStr) {
+            let cleanDuration = durationStr.replace(/[^0-9:.]/g, '');
+            
+            if (cleanDuration.includes(':')) {
+              // Handle "HH:MM" format
+              const parts = cleanDuration.split(':');
+              if (parts.length >= 2) {
+                const hours = parseFloat(parts[0]) || 0;
+                const minutes = parseFloat(parts[1]) || 0;
+                durationValue = hours + (minutes / 60);
+              }
+            } else if (cleanDuration) {
+              // Handle decimal hours or minutes
+              const numValue = parseFloat(cleanDuration);
+              if (!isNaN(numValue)) {
+                durationValue = numValue > 24 ? numValue / 60 : numValue;
+              }
+            }
+            
+            if (!isNaN(durationValue) && durationValue > 0) {
+              totalDuration += durationValue;
+            }
+          }
+        }
+      });
+      
+      // Format total duration
+      const totalHours = Math.floor(totalDuration);
+      const totalMinutes = Math.round((totalDuration - totalHours) * 60);
+      const formattedDuration = `${totalHours}h ${totalMinutes}m`;
       
       // Find column indices for merging lat/long columns
       const startLatIndex = columns.findIndex(col => col.toLowerCase().includes('start location latitude'));
@@ -295,10 +472,10 @@ export default function TripReport() {
       });
       
       // Create table using autoTable method on doc
-      doc.autoTable({
+      const tableResult = doc.autoTable({
         head: [finalColumns],
         body: tableData,
-        startY: 35,
+        startY: startDate && endDate ? 45 : 40, // Adjust based on whether date range is shown
         styles: {
           fontSize: 8,
           cellPadding: 2,
@@ -312,7 +489,7 @@ export default function TripReport() {
         alternateRowStyles: {
           fillColor: [245, 247, 250], // Light gray for alternate rows
         },
-        margin: { top: 35, right: 14, bottom: 20, left: 14 },
+        margin: { top: 45, right: 14, bottom: 35, left: 14 }, // Increase bottom margin for Grand Total
         theme: 'grid',
         tableWidth: 'auto',
         columnStyles: {
@@ -324,6 +501,46 @@ export default function TripReport() {
           4: { cellWidth: 'auto' }, // end location
         },
       });
+      
+      // Add Grand Total section
+      const finalY = doc.lastAutoTable.finalY || 100;
+      const grandTotalY = finalY + 15;
+      
+      // Add Grand Total header
+      doc.setFontSize(14);
+      doc.setFont(undefined, 'bold');
+      doc.setTextColor(6, 71, 55);
+      doc.text('GRAND TOTAL', 14, grandTotalY);
+      
+      // Add Grand Total box
+      doc.setDrawColor(6, 71, 55);
+      doc.setFillColor(245, 247, 250);
+      doc.rect(14, grandTotalY + 5, 120, 25, 'FD'); // Filled rectangle
+      
+      // Add Grand Total content
+      doc.setFontSize(11);
+      doc.setFont(undefined, 'bold');
+      doc.setTextColor(6, 71, 55);
+      
+      // Total Distance
+      doc.text('Total Distance:', 20, grandTotalY + 15);
+      doc.setTextColor(0, 0, 0);
+      doc.text(`${totalDistance.toFixed(2)} km`, 70, grandTotalY + 15);
+      
+      // Total Duration
+      doc.setTextColor(6, 71, 55);
+      doc.text('Total Duration:', 20, grandTotalY + 22);
+      doc.setTextColor(0, 0, 0);
+      doc.text(formattedDuration, 70, grandTotalY + 22);
+      
+      // Add record count
+      doc.setFontSize(9);
+      doc.setFont(undefined, 'normal');
+      doc.setTextColor(100, 100, 100);
+      doc.text(`Total Records: ${dataToDownload.length}`, 20, grandTotalY + 35);
+      
+      // Reset text color for footer
+      doc.setTextColor(0, 0, 0);
       
       // Add footer with page numbers
       const pageCount = doc.internal.getNumberOfPages();

@@ -66,6 +66,7 @@ export default function RouteReplayControl({
   const stoppages = historyData?.stoppages || [];
   const totalPoints = locations.length;
   const totalDistanceFromSheets = historyData?.totalDistanceFromSheets || 0;
+  const totalDurationFromSheets = historyData?.totalDurationFromSheets || 0; // Get total duration from sheets
 
   // Initialize vehicle marker and calculate route distance
   useEffect(() => {
@@ -481,6 +482,14 @@ export default function RouteReplayControl({
     updateProgressLine(newIndex);
   };
 
+  // Helper function to format duration from hours to readable format
+  const formatSheetsDuration = (hours) => {
+    if (hours === 0) return "0h 0m";
+    const wholeHours = Math.floor(hours);
+    const minutes = Math.round((hours - wholeHours) * 60);
+    return `${wholeHours}h ${minutes}m`;
+  };
+
   const formatTime = (seconds) => {
     const minutes = Math.floor(seconds / 60);
     const remainingSeconds = seconds % 60;
@@ -584,10 +593,11 @@ export default function RouteReplayControl({
             </div>
             <div>
               <Typography variant="small" color="blue-gray" className="font-semibold">
-                {formatDuration(elapsedTime)}
+                {formatSheetsDuration(totalDurationFromSheets)}
               </Typography>
               <Typography variant="small" color="gray" className="text-xs">
-                Elapsed Time
+                Total Duration
+                <span className="ml-1 text-green-600" title="From trip reports data">📊</span>
               </Typography>
             </div>
           </div>
@@ -630,7 +640,7 @@ export default function RouteReplayControl({
           
           <div className="flex justify-between text-xs text-gray-500 mt-1">
             <span>Point {currentIndex + 1} of {totalPoints}</span>
-            <span>{formatDuration(elapsedTime)}</span>
+            <span>Progress: {Math.round(progress)}%</span>
           </div>
         </div>
 
