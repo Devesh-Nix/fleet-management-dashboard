@@ -16,6 +16,8 @@ import Login from "./pages/Login";
 import Alerts from "./pages/Alerts";
 import Reports from "./pages/Reports";
 import BulkUploadGeofences from "./pages/FleetOperations/BulkUploadGeofences";
+import SuperadminLoginPage from "./pages/SuperadminLogin";
+import SuperadminDashboardPage from "./pages/SuperadminDashboard";
 
 // Import the ProtectedRoute component changed to use relative imports
 import ProtectedRoute from "./pages/ProtectedRoute";
@@ -25,6 +27,11 @@ export default function App() {
     <Routes>
       {/* Public Route */}
       <Route path="/login" element={<Login />} />
+
+      {/* Superadmin Routes */}
+      <Route path="/superadmin/login" element={<SuperadminLoginPage />} />
+      <Route path="/superadmin/dashboard" element={<SuperadminDashboardPage />} />
+      <Route path="/superadmin" element={<SuperadminDashboardPage />} />
 
       {/* Protected Routes */}
       <Route
