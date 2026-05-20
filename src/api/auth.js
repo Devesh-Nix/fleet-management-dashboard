@@ -9,3 +9,4 @@ export async function superadminLogin(email, password) {
   if (!res.ok) throw new Error((await res.json()).message || "Login failed");
   return res.json();
 } 
+ 
